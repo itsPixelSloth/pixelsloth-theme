@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const PIXELSLOTH_GITHUB_REPO = 'itsPixelSloth/pixelsloth-theme';
 
-/** Latest version number and branch found on GitHub (cached for an hour). */
+/** Latest version number and branch found on GitHub (cached for half an hour). */
 function pixelsloth_remote_version( $force = false ) {
 	$cached = get_transient( 'pixelsloth_remote_version' );
 	if ( ! $force && is_array( $cached ) ) {
@@ -30,7 +30,7 @@ function pixelsloth_remote_version( $force = false ) {
 			break;
 		}
 	}
-	set_transient( 'pixelsloth_remote_version', $out, $out['version'] ? HOUR_IN_SECONDS : 15 * MINUTE_IN_SECONDS );
+	set_transient( 'pixelsloth_remote_version', $out, $out['version'] ? 30 * MINUTE_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
 	return $out;
 }
 
@@ -42,6 +42,8 @@ add_filter(
 		}
 		$slug    = get_stylesheet();
 		$current = wp_get_theme( $slug )->get( 'Version' );
+		// WordPress.org may have an unrelated theme with the same short name. Never accept its offer.
+		unset( $transient->response[ $slug ] );
 		$remote  = pixelsloth_remote_version( ! empty( $_GET['force-check'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( $remote['version'] && $current && version_compare( $remote['version'], $current, '>' ) ) {
 			$transient->response[ $slug ] = array(
@@ -76,4 +78,26 @@ add_filter(
 	},
 	10,
 	4
+);
+
+/** Do not even tell WordPress.org that this theme is installed, so it can never offer a look-alike. */
+add_filter(
+	'http_request_args',
+	function ( $args, $url ) {
+		if ( false === strpos( $url, 'api.wordpress.org/themes/update-check' ) || empty( $args['body']['themes'] ) ) {
+			return $args;
+		}
+		$themes = json_decode( $args['body']['themes'], true );
+		if ( is_array( $themes ) ) {
+			$slug = get_stylesheet();
+			unset( $themes['themes'][ $slug ] );
+			if ( isset( $themes['active'] ) && $themes['active'] === $slug ) {
+				unset( $themes['active'] );
+			}
+			$args['body']['themes'] = wp_json_encode( $themes );
+		}
+		return $args;
+	},
+	5,
+	2
 );
