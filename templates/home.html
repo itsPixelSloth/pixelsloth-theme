@@ -1,0 +1,51 @@
+<!-- wp:template-part {"slug":"header","tagName":"header","className":"ps-header"} /-->
+
+<!-- wp:group {"tagName":"main","className":"ps-main","layout":{"type":"default"}} -->
+<main class="wp-block-group ps-main"><!-- wp:group {"className":"ps-page-hero","layout":{"type":"default"}} -->
+<div class="wp-block-group ps-page-hero"><!-- wp:paragraph {"className":"ps-eyebrow"} -->
+<p class="ps-eyebrow">Updates</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading {"level":1} -->
+<h1 class="wp-block-heading">Blog</h1>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Behind the scenes, new releases and timelapses.</p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:group -->
+
+<!-- wp:group {"align":"wide","className":"ps-section","layout":{"type":"default"}} -->
+<div class="wp-block-group alignwide ps-section"><!-- wp:query {"queryId":3,"query":{"perPage":9,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":true},"className":"ps-query"} -->
+<div class="wp-block-query ps-query"><!-- wp:post-template {"className":"ps-post-grid","layout":{"type":"grid","columnCount":3}} -->
+<!-- wp:group {"className":"ps-post-card","layout":{"type":"default"}} -->
+<div class="wp-block-group ps-post-card"><!-- wp:post-featured-image {"isLink":true,"aspectRatio":"5/3","scale":"cover","className":"ps-thumb"} /-->
+
+<!-- wp:group {"className":"ps-post-body","layout":{"type":"default"}} -->
+<div class="wp-block-group ps-post-body"><!-- wp:post-terms {"term":"category","className":"ps-eyebrow"} /-->
+
+<!-- wp:post-title {"level":3,"isLink":true} /-->
+
+<!-- wp:post-date /--></div>
+<!-- /wp:group --></div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->
+
+<!-- wp:query-pagination {"paginationArrow":"arrow","layout":{"type":"flex","justifyContent":"center"}} -->
+<!-- wp:query-pagination-previous /-->
+
+<!-- wp:query-pagination-numbers /-->
+
+<!-- wp:query-pagination-next /-->
+<!-- /wp:query-pagination -->
+
+<!-- wp:query-no-results -->
+<!-- wp:paragraph -->
+<p>Nothing here yet. Check back soon!</p>
+<!-- /wp:paragraph -->
+<!-- /wp:query-no-results --></div>
+<!-- /wp:query --></div>
+<!-- /wp:group --></main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","tagName":"footer","className":"ps-footer"} /-->

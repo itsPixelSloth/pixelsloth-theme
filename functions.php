@@ -1,0 +1,430 @@
+<?php
+/**
+ * Pixel Sloth theme setup.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+const PIXELSLOTH_FONTS_URL = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap';
+
+add_action(
+	'after_setup_theme',
+	function () {
+		add_theme_support( 'editor-styles' );
+		add_theme_support( 'responsive-embeds' );
+		add_theme_support( 'post-thumbnails' );
+		add_editor_style( array( 'style.css', PIXELSLOTH_FONTS_URL ) );
+	}
+);
+
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		$version = wp_get_theme()->get( 'Version' );
+
+		wp_enqueue_style( 'pixelsloth-fonts', PIXELSLOTH_FONTS_URL, array(), null );
+		wp_enqueue_style( 'pixelsloth-style', get_stylesheet_uri(), array( 'pixelsloth-fonts' ), $version );
+		wp_enqueue_script(
+			'pixelsloth-js',
+			get_theme_file_uri( 'assets/theme.js' ),
+			array(),
+			$version,
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
+);
+
+// Lets the CSS know JavaScript is running, so scroll animations never hide content if JS fails.
+add_action(
+	'wp_head',
+	function () {
+		echo "<script>document.documentElement.classList.add('js');</script>\n";
+	},
+	1
+);
+
+add_action(
+	'wp_head',
+	function () {
+		echo '<meta name="theme-color" content="#0a0a0c">' . "\n";
+	}
+);
+
+/**
+ * Posts in the "Blog" category automatically use the Blog Article layout.
+ * Every other post uses the Portfolio showcase layout.
+ * (You can also pick the layout by hand in the post's settings under "Template".)
+ */
+add_filter(
+	'single_template_hierarchy',
+	function ( $templates ) {
+		if ( is_singular( 'post' ) && has_category( 'blog' ) ) {
+			array_unshift( $templates, 'single-blog.php' );
+		}
+		return $templates;
+	}
+);
+
+/**
+ * Keep the two kinds of posts apart.
+ * - Portfolio grids hide posts in the "Blog" category.
+ * - The Blog page shows only posts in the "Blog" category.
+ * If no "Blog" category exists yet, nothing is filtered.
+ */
+add_filter(
+	'query_loop_block_query_vars',
+	function ( $query, $block ) {
+		$class = isset( $block->parsed_block['attrs']['className'] ) ? $block->parsed_block['attrs']['className'] : '';
+		$blog  = get_category_by_slug( 'blog' );
+
+		if ( $blog && false !== strpos( $class, 'ps-q-portfolio' ) ) {
+			$query['category__not_in'] = array_merge( isset( $query['category__not_in'] ) ? (array) $query['category__not_in'] : array(), array( $blog->term_id ) );
+		}
+
+		if ( false !== strpos( $class, 'ps-q-more' ) ) {
+			$current = get_the_ID();
+			if ( $current ) {
+				$query['post__not_in'] = array_merge( isset( $query['post__not_in'] ) ? (array) $query['post__not_in'] : array(), array( $current ) );
+			}
+		}
+
+		return $query;
+	},
+	10,
+	2
+);
+
+add_action(
+	'pre_get_posts',
+	function ( $q ) {
+		if ( is_admin() || ! $q->is_main_query() || ! $q->is_home() ) {
+			return;
+		}
+		$blog = get_category_by_slug( 'blog' );
+		if ( $blog ) {
+			$q->set( 'cat', $blog->term_id );
+		}
+	}
+);
+
+/**
+ * Portfolio items from a plugin (for example the Arter plugin).
+ *
+ * If a plugin registers its own public "portfolio" content type that has published items,
+ * the Portfolio page, the home page "Creations" grid and the filter buttons use it.
+ * If not, regular posts are used instead.
+ */
+function pixelsloth_portfolio_type() {
+	static $type = null;
+	if ( null !== $type ) {
+		return $type;
+	}
+	$type  = '';
+	$skip  = array( 'post', 'page', 'attachment', 'elementor_library', 'product' );
+	$types = get_post_types( array( 'public' => true, '_builtin' => false ), 'names' );
+	foreach ( array( 'portfolio', 'project', 'work', 'gallery' ) as $needle ) {
+		foreach ( $types as $candidate ) {
+			if ( in_array( $candidate, $skip, true ) || false === stripos( $candidate, $needle ) ) {
+				continue;
+			}
+			$counts = wp_count_posts( $candidate );
+			if ( isset( $counts->publish ) && (int) $counts->publish > 0 ) {
+				$type = $candidate;
+				break 2;
+			}
+		}
+	}
+	return $type;
+}
+
+function pixelsloth_portfolio_taxonomy() {
+	$type = pixelsloth_portfolio_type();
+	if ( ! $type ) {
+		return 'category';
+	}
+	$taxes = get_object_taxonomies( $type, 'objects' );
+	foreach ( $taxes as $name => $tax ) {
+		if ( $tax->public && $tax->hierarchical ) {
+			return $name;
+		}
+	}
+	foreach ( $taxes as $name => $tax ) {
+		if ( $tax->public && 'post_tag' !== $name ) {
+			return $name;
+		}
+	}
+	return 'category';
+}
+
+// Portfolio grids read from the plugin's portfolio items when they exist.
+add_filter(
+	'query_loop_block_query_vars',
+	function ( $query, $block ) {
+		$class = isset( $block->parsed_block['attrs']['className'] ) ? $block->parsed_block['attrs']['className'] : '';
+		$type  = pixelsloth_portfolio_type();
+		if ( $type && false !== strpos( $class, 'ps-q-portfolio' ) ) {
+			$query['post_type'] = $type;
+			unset( $query['category__not_in'] );
+		}
+		return $query;
+	},
+	20,
+	2
+);
+
+// [ps_filters] : the category buttons above the portfolio grid.
+add_shortcode(
+	'ps_filters',
+	function () {
+		$tax   = pixelsloth_portfolio_taxonomy();
+		$args  = array( 'taxonomy' => $tax, 'hide_empty' => true );
+		$blog  = get_category_by_slug( 'blog' );
+		if ( 'category' === $tax && $blog ) {
+			$args['exclude'] = array( $blog->term_id );
+		}
+		$terms = get_terms( $args );
+		$out   = '<div class="ps-filters"><p class="ps-pill-link"><a href="' . esc_url( home_url( '/portfolio/' ) ) . '">All</a></p>';
+		if ( ! is_wp_error( $terms ) && $terms ) {
+			$out .= '<ul class="wp-block-categories-list wp-block-categories">';
+			foreach ( $terms as $term ) {
+				$link = get_term_link( $term );
+				if ( is_wp_error( $link ) ) {
+					continue;
+				}
+				$out .= '<li><a href="' . esc_url( $link ) . '">' . esc_html( $term->name ) . '</a></li>';
+			}
+			$out .= '</ul>';
+		}
+		return $out . '</div>';
+	}
+);
+
+// [ps_terms] : the category links for the current item (works for posts and plugin portfolio items).
+add_shortcode(
+	'ps_terms',
+	function ( $atts ) {
+		$atts  = shortcode_atts( array( 'class' => '' ), $atts );
+		$post  = get_post();
+		if ( ! $post ) {
+			return '';
+		}
+		$tax   = 'post' === $post->post_type ? 'category' : pixelsloth_portfolio_taxonomy();
+		$terms = get_the_terms( $post, $tax );
+		if ( ! $terms || is_wp_error( $terms ) ) {
+			return '';
+		}
+		$links = array();
+		foreach ( $terms as $term ) {
+			$link = get_term_link( $term );
+			if ( ! is_wp_error( $link ) ) {
+				$links[] = '<a href="' . esc_url( $link ) . '" rel="tag">' . esc_html( $term->name ) . '</a>';
+			}
+		}
+		$class = trim( 'wp-block-post-terms ' . sanitize_html_class( $atts['class'] ) );
+		return '<div class="' . esc_attr( $class ) . '">' . implode( ' ', $links ) . '</div>';
+	}
+);
+
+
+/* ------------------------------------------------------------------
+ * Staff page: only logged-in staff can open it.
+ * ------------------------------------------------------------------ */
+
+function pixelsloth_staff_cap() {
+	return apply_filters( 'pixelsloth_staff_cap', 'edit_posts' );
+}
+
+function pixelsloth_is_staff_page() {
+	if ( ! is_page() ) {
+		return false;
+	}
+	return 'page-staff' === get_page_template_slug( get_queried_object_id() );
+}
+
+// Visitors go to the login page; logged-in users without staff rights go to the home page.
+add_action(
+	'template_redirect',
+	function () {
+		if ( ! pixelsloth_is_staff_page() ) {
+			return;
+		}
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+		if ( ! is_user_logged_in() ) {
+			auth_redirect();
+		}
+		if ( ! current_user_can( pixelsloth_staff_cap() ) ) {
+			wp_safe_redirect( home_url( '/' ) );
+			exit;
+		}
+	},
+	1
+);
+
+// Keep the page out of search engines and out of the site's own search.
+add_filter(
+	'wp_robots',
+	function ( $robots ) {
+		if ( pixelsloth_is_staff_page() ) {
+			$robots['noindex']  = true;
+			$robots['nofollow'] = true;
+		}
+		return $robots;
+	}
+);
+
+add_action(
+	'pre_get_posts',
+	function ( $q ) {
+		if ( is_admin() || ! $q->is_main_query() || ! $q->is_search() ) {
+			return;
+		}
+		$ids = get_posts(
+			array(
+				'post_type'      => 'page',
+				'meta_key'       => '_wp_page_template',
+				'meta_value'     => 'page-staff',
+				'fields'         => 'ids',
+				'posts_per_page' => 5,
+			)
+		);
+		if ( $ids ) {
+			$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), $ids ) );
+		}
+	}
+);
+
+// The "Staff" menu link only shows for logged-in staff.
+add_filter(
+	'render_block',
+	function ( $content, $block ) {
+		if ( 'core/navigation-link' === $block['blockName'] && isset( $block['attrs']['className'] ) && false !== strpos( $block['attrs']['className'], 'ps-staff-link' ) ) {
+			if ( ! is_user_logged_in() || ! current_user_can( pixelsloth_staff_cap() ) ) {
+				return '';
+			}
+		}
+		return $content;
+	},
+	10,
+	2
+);
+
+// Creates the "Staff" page once, so there is nothing to set up by hand.
+add_action(
+	'admin_init',
+	function () {
+		if ( get_option( 'pixelsloth_staff_page_done' ) || ! current_user_can( 'publish_pages' ) ) {
+			return;
+		}
+		update_option( 'pixelsloth_staff_page_done', 1 );
+		if ( get_page_by_path( 'staff' ) ) {
+			return;
+		}
+		$id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Staff',
+				'post_name'    => 'staff',
+				'post_content' => '',
+			)
+		);
+		if ( $id && ! is_wp_error( $id ) ) {
+			update_post_meta( $id, '_wp_page_template', 'page-staff' );
+		}
+	}
+);
+
+// Any plugin portfolio type, even before it has published items (used for the "New Portfolio Item" button).
+function pixelsloth_portfolio_type_any() {
+	$skip = array( 'post', 'page', 'attachment', 'elementor_library', 'product' );
+	$all  = get_post_types( array( 'public' => true, '_builtin' => false ), 'names' );
+	foreach ( array( 'portfolio', 'project', 'work', 'gallery' ) as $needle ) {
+		foreach ( $all as $candidate ) {
+			if ( ! in_array( $candidate, $skip, true ) && false !== stripos( $candidate, $needle ) ) {
+				return $candidate;
+			}
+		}
+	}
+	return '';
+}
+
+// "New Blog Post" opens the editor with the Blog category already ticked.
+add_action(
+	'wp_insert_post',
+	function ( $post_id, $post ) {
+		if ( 'auto-draft' !== $post->post_status || 'post' !== $post->post_type || empty( $_GET['ps_blog'] ) || ! current_user_can( 'edit_posts' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$term = get_category_by_slug( 'blog' );
+		if ( ! $term ) {
+			$new = wp_insert_term( 'Blog', 'category', array( 'slug' => 'blog' ) );
+			if ( is_wp_error( $new ) ) {
+				return;
+			}
+			$term_id = (int) $new['term_id'];
+		} else {
+			$term_id = (int) $term->term_id;
+		}
+		wp_set_post_categories( $post_id, array( $term_id ) );
+	},
+	10,
+	2
+);
+
+// [ps_staff_hello]
+add_shortcode(
+	'ps_staff_hello',
+	function () {
+		$user = wp_get_current_user();
+		$name = $user && $user->exists() ? $user->display_name : '';
+		return '<p>' . ( $name ? 'Welcome back, ' . esc_html( $name ) . '. ' : '' ) . 'Everything you need to run the site, in one place.</p>';
+	}
+);
+
+// [ps_staff_links group="create|manage"] : buttons that only show what the person is allowed to do.
+add_shortcode(
+	'ps_staff_links',
+	function ( $atts ) {
+		$atts = shortcode_atts( array( 'group' => 'create' ), $atts );
+		if ( ! is_user_logged_in() ) {
+			return '';
+		}
+		$cpt = pixelsloth_portfolio_type_any();
+		$items = array();
+
+		if ( 'create' === $atts['group'] ) {
+			$items[] = array( '✍️', 'New Blog Post', 'Write an article. It is filed under Blog automatically.', admin_url( 'post-new.php?ps_blog=1' ), 'edit_posts' );
+			$items[] = array( '🎨', 'New Portfolio Item', 'Add a new creation to the portfolio.', admin_url( $cpt ? 'post-new.php?post_type=' . $cpt : 'post-new.php' ), 'edit_posts' );
+			$items[] = array( '📄', 'New Page', 'Build a new page.', admin_url( 'post-new.php?post_type=page' ), 'publish_pages' );
+			$items[] = array( '🖼️', 'Upload Media', 'Add images and files to the library.', admin_url( 'media-new.php' ), 'upload_files' );
+		} else {
+			$items[] = array( '🎛️', 'Edit Site Design', 'Open the Site Editor: pages, header, footer, colors.', admin_url( 'site-editor.php' ), 'edit_theme_options' );
+			$items[] = array( '📝', 'All Posts', 'Edit or delete blog posts.', admin_url( 'edit.php' ), 'edit_posts' );
+			$items[] = array( '🗂️', 'All Portfolio Items', 'Edit or delete portfolio items.', admin_url( $cpt ? 'edit.php?post_type=' . $cpt : 'edit.php' ), 'edit_posts' );
+			$items[] = array( '💬', 'Comments', 'Approve or remove comments.', admin_url( 'edit-comments.php' ), 'moderate_comments' );
+			$items[] = array( '🔌', 'Plugins', 'Install and update plugins.', admin_url( 'plugins.php' ), 'activate_plugins' );
+			$items[] = array( '🏠', 'WordPress Dashboard', 'The full admin area.', admin_url(), 'read' );
+		}
+
+		$out = '';
+		foreach ( $items as $it ) {
+			if ( ! current_user_can( $it[4] ) ) {
+				continue;
+			}
+			$out .= '<a class="ps-card ps-tile" href="' . esc_url( $it[3] ) . '"><span class="ps-icon">' . $it[0] . '</span><span class="ps-tile-name">' . esc_html( $it[1] ) . '</span><span class="ps-tile-desc">' . esc_html( $it[2] ) . '</span><span class="ps-tile-go">Open &rarr;</span></a>';
+		}
+		$cols = 'create' === $atts['group'] ? 'ps-grid-4' : 'ps-grid-3';
+		return $out ? '<div class="ps-grid ' . $cols . ' ps-tiles">' . $out . '</div>' : '';
+	}
+);
+
+require_once get_theme_file_path( 'inc/staff-panels.php' );
+require_once get_theme_file_path( 'inc/updater.php' );
