@@ -455,9 +455,15 @@
 	/* Blog articles: reading progress bar. */
 	var bar = document.querySelector('.ps-progress i');
 	if (bar) {
+		var barWrap = bar.parentNode;
 		var updateBar = function () {
 			var h = document.documentElement.scrollHeight - window.innerHeight;
 			bar.style.width = (h > 0 ? Math.min(window.scrollY / h, 1) * 100 : 0) + '%';
+			/* Sit on the bottom edge of the header, whatever its height or the admin bar. */
+			if (header) {
+				var bottom = header.getBoundingClientRect().bottom;
+				barWrap.style.top = Math.max(0, bottom - barWrap.offsetHeight) + 'px';
+			}
 		};
 		updateBar();
 		window.addEventListener('scroll', updateBar, { passive: true });
