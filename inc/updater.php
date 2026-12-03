@@ -14,10 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 const PIXELSLOTH_GITHUB_REPO = 'itsPixelSloth/pixelsloth-theme';
 
 /** Latest version number and branch found on GitHub (cached for half an hour). */
-function pixelsloth_remote_version( $force = false ) {
+function pixelsloth_remote_version( $force = false, $cache_only = false ) {
 	$cached = get_transient( 'pixelsloth_remote_version' );
 	if ( ! $force && is_array( $cached ) ) {
 		return $cached;
+	}
+	if ( $cache_only ) {
+		return array( 'version' => '', 'branch' => '' );
 	}
 	$out = array( 'version' => '', 'branch' => '' );
 	foreach ( array( 'main', 'master' ) as $branch ) {
@@ -30,21 +33,27 @@ function pixelsloth_remote_version( $force = false ) {
 			break;
 		}
 	}
-	set_transient( 'pixelsloth_remote_version', $out, $out['version'] ? 30 * MINUTE_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
+	set_transient( 'pixelsloth_remote_version', $out, $out['version'] ? 10 * MINUTE_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
 	return $out;
 }
 
-add_filter(
-	'pre_set_site_transient_update_themes',
-	function ( $transient ) {
+$pixelsloth_offer = function ( $transient, $cache_only = false ) {
 		if ( ! is_object( $transient ) ) {
 			return $transient;
 		}
+		global $pagenow;
 		$slug    = get_stylesheet();
 		$current = wp_get_theme( $slug )->get( 'Version' );
+		// On the Updates and Themes screens we may ask GitHub (at most every few minutes); elsewhere only use what we already know.
+		if ( $cache_only && is_admin() && in_array( $pagenow, array( 'update-core.php', 'themes.php' ), true ) ) {
+			$cache_only = false;
+		}
+		$remote = pixelsloth_remote_version( ! empty( $_GET['force-check'] ), $cache_only ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( $cache_only && ! $remote['version'] ) {
+			return $transient;
+		}
 		// WordPress.org may have an unrelated theme with the same short name. Never accept its offer.
 		unset( $transient->response[ $slug ] );
-		$remote  = pixelsloth_remote_version( ! empty( $_GET['force-check'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( $remote['version'] && $current && version_compare( $remote['version'], $current, '>' ) ) {
 			$transient->response[ $slug ] = array(
 				'theme'        => $slug,
@@ -56,8 +65,10 @@ add_filter(
 			);
 		}
 		return $transient;
-	}
-);
+};
+// When WordPress refreshes its update list, and also whenever the list is read (so a fresh GitHub version shows without waiting for the next refresh).
+add_filter( 'pre_set_site_transient_update_themes', function ( $t ) use ( $pixelsloth_offer ) { return $pixelsloth_offer( $t, false ); } );
+add_filter( 'site_transient_update_themes', function ( $t ) use ( $pixelsloth_offer ) { return $pixelsloth_offer( $t, true ); } );
 
 /** GitHub names the unzipped folder "repo-branch"; WordPress needs it to match the installed theme folder. */
 add_filter(
