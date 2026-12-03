@@ -317,6 +317,23 @@ add_filter(
 	2
 );
 
+// The "Staff Login" link only shows to people who are not signed in. It opens the login page and returns to the Staff Hub.
+add_filter(
+	'render_block',
+	function ( $content, $block ) {
+		if ( 'core/navigation-link' === $block['blockName'] && isset( $block['attrs']['className'] ) && false !== strpos( $block['attrs']['className'], 'ps-login-link' ) ) {
+			if ( is_user_logged_in() ) {
+				return '';
+			}
+			$url = esc_url( wp_login_url( pixelsloth_staff_url() ) );
+			return preg_replace( '/href="[^"]*"/', 'href="' . $url . '"', $content, 1 );
+		}
+		return $content;
+	},
+	10,
+	2
+);
+
 // Creates the "Staff" page once, so there is nothing to set up by hand.
 add_action(
 	'admin_init',
