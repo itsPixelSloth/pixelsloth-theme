@@ -1,0 +1,338 @@
+<?php
+/**
+ * Staff Hub: Discord alerts through a channel webhook.
+ * Events: commission changes, due-date reminders, published posts, staff logins and site edits.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function pixelsloth_discord_event_names() {
+	return array(
+		'commission' => 'Commission changes',
+		'due'        => 'Due-date reminders',
+		'posts'      => 'New published posts',
+		'activity'   => 'Logins and site edits',
+	);
+}
+
+function pixelsloth_discord_settings() {
+	$o = get_option( 'pixelsloth_discord', array() );
+	$o = is_array( $o ) ? $o : array();
+	$d = array(
+		'url'    => '',
+		'events' => array( 'commission' => 1, 'due' => 1, 'posts' => 1, 'activity' => 1 ),
+	);
+	$o = array_merge( $d, $o );
+	if ( ! is_array( $o['events'] ) ) {
+		$o['events'] = $d['events'];
+	}
+	return $o;
+}
+
+function pixelsloth_discord_valid_url( $u ) {
+	return (bool) preg_match( '#^https://(?:(?:ptb|canary)\.)?(?:discord|discordapp)\.com/api/webhooks/\d+/[A-Za-z0-9_\-]+$#', (string) $u );
+}
+
+function pixelsloth_discord_public( $s ) {
+	$ok = pixelsloth_discord_valid_url( $s['url'] );
+	return array(
+		'connected' => $ok,
+		'hint'      => $ok ? '…' . substr( $s['url'], -4 ) : '',
+		'events'    => array_map( 'intval', $s['events'] ),
+	);
+}
+
+/**
+ * Posts one message (an "embed") to the channel. Returns true when it was handed to Discord.
+ * Mentions are switched off so text from the board can never ping @everyone.
+ */
+function pixelsloth_discord_send( $event, $title, $desc = '', $fields = array(), $color = 0xEF4A56, $link = '', $wait = false ) {
+	$s = pixelsloth_discord_settings();
+	if ( ! pixelsloth_discord_valid_url( $s['url'] ) ) {
+		return false;
+	}
+	if ( $event && empty( $s['events'][ $event ] ) ) {
+		return false;
+	}
+	if ( ! $wait ) {
+		$key = 'ps_dc_' . md5( $title . '|' . $desc );
+		if ( get_transient( $key ) ) {
+			return false;
+		}
+		set_transient( $key, 1, 8 );
+	}
+	$embed = array(
+		'title'     => pixelsloth_mb_cut( $title, 250 ),
+		'color'     => $color,
+		'timestamp' => gmdate( 'c' ),
+		'footer'    => array( 'text' => 'Pixel Sloth staff' ),
+	);
+	if ( '' !== $desc ) {
+		$embed['description'] = pixelsloth_mb_cut( $desc, 1800 );
+	}
+	if ( $link ) {
+		$embed['url'] = $link;
+	}
+	$f = array();
+	foreach ( array_slice( $fields, 0, 10 ) as $name => $value ) {
+		if ( '' === (string) $value ) {
+			continue;
+		}
+		$f[] = array( 'name' => pixelsloth_mb_cut( (string) $name, 250 ), 'value' => pixelsloth_mb_cut( (string) $value, 1000 ), 'inline' => true );
+	}
+	if ( $f ) {
+		$embed['fields'] = $f;
+	}
+	$res = wp_remote_post(
+		$s['url'],
+		array(
+			'timeout'  => $wait ? 10 : 3,
+			'blocking' => $wait,
+			'headers'  => array( 'Content-Type' => 'application/json' ),
+			'body'     => wp_json_encode(
+				array(
+					'username'         => 'Pixel Sloth Staff',
+					'allowed_mentions' => array( 'parse' => array() ),
+					'embeds'           => array( $embed ),
+				)
+			),
+		)
+	);
+	if ( ! $wait ) {
+		return ! is_wp_error( $res );
+	}
+	if ( is_wp_error( $res ) ) {
+		return $res->get_error_message();
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	return ( $code >= 200 && $code < 300 ) ? true : 'Discord answered with code ' . $code . '.';
+}
+
+function pixelsloth_discord_who() {
+	$u = wp_get_current_user();
+	return $u && $u->exists() ? $u->display_name : 'Someone';
+}
+
+/* ---------- Commission changes ---------- */
+function pixelsloth_discord_commission( $e, $item ) {
+	$type = isset( $e['t'] ) ? $e['t'] : '';
+	if ( ! in_array( $type, array( 'added', 'moved', 'deleted', 'cleared' ), true ) ) {
+		return;
+	}
+	$names  = pixelsloth_commission_status_names();
+	$status = isset( $e['status'], $names[ $e['status'] ] ) ? $names[ $e['status'] ] : '';
+	$title  = isset( $e['title'] ) ? $e['title'] : 'Commission';
+	$who    = isset( $e['who'] ) && $e['who'] ? $e['who'] : 'Someone';
+	$fields = array();
+	if ( ! empty( $item['client'] ) && ! empty( $item['title'] ) ) {
+		$fields['Client'] = $item['client'];
+	}
+	if ( ! empty( $item['due'] ) ) {
+		$fields['Due'] = pixelsloth_due_label( $item['due'] );
+	}
+	if ( ! empty( $item['price'] ) ) {
+		$fields['Price'] = pixelsloth_money( $item['price'] );
+	}
+	switch ( $type ) {
+		case 'added':
+			pixelsloth_discord_send( 'commission', '➕ New commission: ' . $title, $who . ' added it to the board' . ( $status ? ' (' . $status . ')' : '' ) . '.', $fields, 0x57F287, pixelsloth_commissions_url() );
+			break;
+		case 'moved':
+			pixelsloth_discord_send( 'commission', ( 'done' === $e['status'] ? '✅ ' : '🔄 ' ) . $title . ' → ' . $status, $who . ' moved it.', $fields, 'done' === $e['status'] ? 0x57F287 : 0xFEE75C, pixelsloth_commissions_url() );
+			break;
+		case 'deleted':
+			pixelsloth_discord_send( 'commission', '🗑️ Commission removed: ' . $title, $who . ' removed it from the board.', array(), 0xED4245, pixelsloth_commissions_url() );
+			break;
+		case 'cleared':
+			pixelsloth_discord_send( 'commission', '🧹 Finished commissions cleared', $who . ' cleared the Done column.', array(), 0x99AAB5, pixelsloth_commissions_url() );
+			break;
+	}
+}
+
+/* ---------- Due-date reminder (once a morning) ---------- */
+add_action(
+	'init',
+	function () {
+		$s    = pixelsloth_discord_settings();
+		$want = pixelsloth_discord_valid_url( $s['url'] ) && ! empty( $s['events']['due'] );
+		$next = wp_next_scheduled( 'pixelsloth_discord_due' );
+		if ( $want && ! $next ) {
+			$t = new DateTime( 'today 09:00', wp_timezone() );
+			if ( $t->getTimestamp() <= time() ) {
+				$t->modify( '+1 day' );
+			}
+			wp_schedule_event( $t->getTimestamp(), 'daily', 'pixelsloth_discord_due' );
+		} elseif ( ! $want && $next ) {
+			wp_clear_scheduled_hook( 'pixelsloth_discord_due' );
+		}
+	}
+);
+
+add_action(
+	'pixelsloth_discord_due',
+	function () {
+		$today = wp_date( 'Y-m-d' );
+		if ( get_option( 'pixelsloth_discord_last_due' ) === $today ) {
+			return;
+		}
+		$rows = array();
+		foreach ( pixelsloth_commissions() as $c ) {
+			if ( isset( $c['status'], $c['due'] ) && 'done' !== $c['status'] && $c['due'] && $c['due'] <= $today ) {
+				$rows[] = $c;
+			}
+		}
+		if ( ! $rows ) {
+			return;
+		}
+		usort( $rows, function ( $a, $b ) { return strcmp( $a['due'], $b['due'] ); } );
+		$lines = array();
+		foreach ( array_slice( $rows, 0, 15 ) as $c ) {
+			$who     = ! empty( $c['title'] ) && ! empty( $c['client'] ) ? ' (' . $c['client'] . ')' : '';
+			$lines[] = '• ' . pixelsloth_commission_name( $c ) . $who . ' · ' . pixelsloth_due_label( $c['due'] );
+		}
+		update_option( 'pixelsloth_discord_last_due', $today, false );
+		pixelsloth_discord_send( 'due', '⏰ Commissions due today or overdue', implode( "\n", $lines ), array(), 0xEF4A56, pixelsloth_commissions_url() );
+	}
+);
+
+/* ---------- New published posts ---------- */
+add_action(
+	'transition_post_status',
+	function ( $new, $old, $post ) {
+		if ( 'publish' !== $new || 'publish' === $old || wp_is_post_revision( $post ) || ! in_array( $post->post_type, pixelsloth_staff_types(), true ) ) {
+			return;
+		}
+		$title = get_the_title( $post ) ? get_the_title( $post ) : '(no title)';
+		pixelsloth_discord_send( 'posts', '📝 Published: ' . $title, pixelsloth_discord_who() . ' published a new ' . strtolower( pixelsloth_type_label( $post ) ) . '.', array( 'Type' => pixelsloth_type_label( $post ) ), 0x5865F2, get_permalink( $post ) );
+	},
+	10,
+	3
+);
+
+/* ---------- Staff logins and site edits ---------- */
+add_action(
+	'wp_login',
+	function ( $login, $user ) {
+		if ( ! user_can( $user, pixelsloth_staff_cap() ) ) {
+			return;
+		}
+		$key = 'ps_dc_login_' . (int) $user->ID;
+		if ( get_transient( $key ) ) {
+			return;
+		}
+		set_transient( $key, 1, 6 * HOUR_IN_SECONDS );
+		pixelsloth_discord_send( 'activity', '🔑 ' . $user->display_name . ' logged in', 'Signed in to the website.', array(), 0x99AAB5 );
+	},
+	10,
+	2
+);
+
+add_action(
+	'post_updated',
+	function ( $id, $after, $before ) {
+		if ( 'publish' !== $after->post_status || 'publish' !== $before->post_status || wp_is_post_revision( $id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+			return;
+		}
+		if ( ! in_array( $after->post_type, array_merge( pixelsloth_staff_types(), array( 'page' ) ), true ) ) {
+			return;
+		}
+		$key = 'ps_dc_edit_' . (int) $id;
+		if ( get_transient( $key ) ) {
+			return;
+		}
+		set_transient( $key, 1, 30 * MINUTE_IN_SECONDS );
+		$title = get_the_title( $id ) ? get_the_title( $id ) : '(no title)';
+		pixelsloth_discord_send( 'activity', '✏️ Updated: ' . $title, pixelsloth_discord_who() . ' edited a published ' . strtolower( pixelsloth_type_label( $after ) ) . '.', array(), 0x99AAB5, get_permalink( $id ) );
+	},
+	10,
+	3
+);
+
+add_action(
+	'upgrader_process_complete',
+	function ( $upgrader, $extra ) {
+		if ( empty( $extra['action'] ) || 'update' !== $extra['action'] || empty( $extra['type'] ) ) {
+			return;
+		}
+		$names = array();
+		if ( 'theme' === $extra['type'] ) {
+			$slugs = isset( $extra['themes'] ) ? (array) $extra['themes'] : ( isset( $extra['theme'] ) ? array( $extra['theme'] ) : array() );
+			foreach ( $slugs as $slug ) {
+				$t       = wp_get_theme( $slug );
+				$names[] = $t->exists() ? $t->get( 'Name' ) . ' ' . $t->get( 'Version' ) : $slug;
+			}
+		} elseif ( 'plugin' === $extra['type'] ) {
+			$files = isset( $extra['plugins'] ) ? (array) $extra['plugins'] : ( isset( $extra['plugin'] ) ? array( $extra['plugin'] ) : array() );
+			foreach ( $files as $file ) {
+				$names[] = dirname( $file ) && '.' !== dirname( $file ) ? dirname( $file ) : basename( $file, '.php' );
+			}
+		} elseif ( 'core' === $extra['type'] ) {
+			$names[] = 'WordPress';
+		}
+		if ( ! $names ) {
+			return;
+		}
+		pixelsloth_discord_send( 'activity', '⬆️ Site update installed', pixelsloth_discord_who() . ' updated: ' . implode( ', ', array_slice( $names, 0, 8 ) ), array(), 0xFEE75C );
+	},
+	10,
+	2
+);
+
+/* ---------- Settings box (administrators only) ---------- */
+add_filter(
+	'pixelsloth_staff_panel',
+	function ( $html, $type ) {
+		if ( 'discord' !== $type ) {
+			return $html;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return '';
+		}
+		return pixelsloth_panel_box( 'discord', 'Discord alerts', '<div data-ps-discord="' . esc_attr( wp_json_encode( pixelsloth_discord_public( pixelsloth_discord_settings() ) ) ) . '"></div>' );
+	},
+	10,
+	2
+);
+
+add_action(
+	'wp_ajax_ps_discord_save',
+	function () {
+		pixelsloth_ajax_guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Only administrators can change this.', 403 );
+		}
+		$s = pixelsloth_discord_settings();
+		if ( ! empty( $_POST['clear'] ) ) {
+			$s['url'] = '';
+		} elseif ( isset( $_POST['url'] ) && '' !== trim( (string) wp_unslash( $_POST['url'] ) ) ) {
+			$url = trim( (string) wp_unslash( $_POST['url'] ) );
+			if ( ! pixelsloth_discord_valid_url( $url ) ) {
+				wp_send_json_error( 'That does not look like a Discord webhook link. It starts with https://discord.com/api/webhooks/', 400 );
+			}
+			$s['url'] = $url;
+		}
+		$ev = isset( $_POST['events'] ) ? json_decode( wp_unslash( $_POST['events'] ), true ) : array();
+		foreach ( array_keys( pixelsloth_discord_event_names() ) as $k ) {
+			$s['events'][ $k ] = ! empty( $ev[ $k ] ) ? 1 : 0;
+		}
+		update_option( 'pixelsloth_discord', $s, false );
+		wp_send_json_success( pixelsloth_discord_public( $s ) );
+	}
+);
+
+add_action(
+	'wp_ajax_ps_discord_test',
+	function () {
+		pixelsloth_ajax_guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Only administrators can do this.', 403 );
+		}
+		$r = pixelsloth_discord_send( '', '✅ Test from your website', pixelsloth_discord_who() . ' sent a test message from the Staff Hub. Alerts are working.', array(), 0x57F287, home_url( '/' ), true );
+		if ( true === $r ) {
+			wp_send_json_success( 'Sent! Check your Discord channel.' );
+		}
+		wp_send_json_error( is_string( $r ) ? $r : 'Add a webhook link first.', 400 );
+	}
+);

@@ -343,6 +343,32 @@ add_action(
 	}
 );
 
+// Creates the public "Commission Info" page once (/commission-info/).
+add_action(
+	'admin_init',
+	function () {
+		if ( get_option( 'pixelsloth_info_page_done' ) || ! current_user_can( 'publish_pages' ) ) {
+			return;
+		}
+		update_option( 'pixelsloth_info_page_done', 1 );
+		if ( get_page_by_path( 'commission-info' ) ) {
+			return;
+		}
+		$id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Commission Info',
+				'post_name'    => 'commission-info',
+				'post_content' => '',
+			)
+		);
+		if ( $id && ! is_wp_error( $id ) ) {
+			update_post_meta( $id, '_wp_page_template', 'page-commission-info' );
+		}
+	}
+);
+
 // Creates the "Commissions" sub-page (a child of Staff) once.
 add_action(
 	'admin_init',
@@ -461,3 +487,5 @@ add_shortcode(
 require_once get_theme_file_path( 'inc/staff-panels.php' );
 require_once get_theme_file_path( 'inc/updater.php' );
 require_once get_theme_file_path( 'inc/staff-board.php' );
+require_once get_theme_file_path( 'inc/discord.php' );
+require_once get_theme_file_path( 'inc/portfolio-extras.php' );

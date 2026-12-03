@@ -126,6 +126,13 @@ add_shortcode(
 			return '';
 		}
 		$atts = shortcode_atts( array( 'type' => '' ), $atts );
+		$extra = apply_filters( 'pixelsloth_staff_panel', '', $atts['type'] );
+		if ( '' !== $extra ) {
+			return $extra;
+		}
+		if ( 'discord' === $atts['type'] ) {
+			return '';
+		}
 		$types = pixelsloth_staff_types();
 		$cpt   = pixelsloth_portfolio_type_any();
 
@@ -233,9 +240,10 @@ add_shortcode(
 				return pixelsloth_panel_box( 'due', 'Due soon', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'No deadlines set on open commissions.' ) );
 
 			case 'cstats':
-				$list    = pixelsloth_commissions();
-				$month   = wp_date( 'Y-m' );
-				$fin     = 0;
+				$list  = pixelsloth_commissions();
+				$month = wp_date( 'Y-m' );
+				$fin   = 0;
+				$seen  = array();
 				foreach ( pixelsloth_commission_log() as $e ) {
 					if ( isset( $e['t'], $e['status'], $e['at'] ) && 'moved' === $e['t'] && 'done' === $e['status'] && wp_date( 'Y-m', (int) $e['at'] ) === $month ) {
 						$fin++;
@@ -247,11 +255,12 @@ add_shortcode(
 						$days[] = ( $c['at'] - $c['created'] ) / DAY_IN_SECONDS;
 					}
 				}
-				$avg  = $days ? ( round( array_sum( $days ) / count( $days ) * 10 ) / 10 ) . 'd' : '–';
-				$tile = function ( $n, $label ) {
+				$avg   = $days ? ( round( array_sum( $days ) / count( $days ) * 10 ) / 10 ) . 'd' : '–';
+				$money = pixelsloth_commission_money();
+				$tile  = function ( $n, $label ) {
 					return '<div class="ps-stat-i"><b>' . esc_html( (string) $n ) . '</b><span>' . esc_html( $label ) . '</span></div>';
 				};
-				$html = $tile( pixelsloth_open_commissions(), 'Open' ) . $tile( count( pixelsloth_overdue_commissions() ), 'Overdue' ) . $tile( $fin, 'Finished this month' ) . $tile( $avg, 'Avg. turnaround' );
+				$html = $tile( pixelsloth_open_commissions(), 'Open' ) . $tile( count( pixelsloth_overdue_commissions() ), 'Overdue' ) . $tile( pixelsloth_money( $money['earned'] ), 'Earned this month' ) . $tile( pixelsloth_money( $money['open'] ), 'In the pipeline' ) . $tile( $fin, 'Finished this month' ) . $tile( $avg, 'Avg. turnaround' );
 				return pixelsloth_panel_box( 'glance', 'Board stats', '<div class="ps-stats">' . $html . '</div>' );
 
 			case 'cnotes':

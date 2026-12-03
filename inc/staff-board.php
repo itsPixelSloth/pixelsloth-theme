@@ -51,20 +51,62 @@ function pixelsloth_commission_log() {
 	return is_array( $log ) ? $log : array();
 }
 
-function pixelsloth_commission_log_add( $type, $title, $status = '' ) {
-	$log = pixelsloth_commission_log();
-	$u   = wp_get_current_user();
-	array_unshift(
-		$log,
-		array(
-			't'      => $type,
-			'title'  => pixelsloth_mb_cut( (string) $title, 120 ),
-			'status' => $status,
-			'who'    => $u && $u->exists() ? $u->display_name : '',
-			'at'     => time(),
-		)
+function pixelsloth_commission_log_add( $type, $title, $status = '', $item = array() ) {
+	$log   = pixelsloth_commission_log();
+	$u     = wp_get_current_user();
+	$entry = array(
+		't'      => $type,
+		'title'  => pixelsloth_mb_cut( (string) $title, 120 ),
+		'status' => $status,
+		'who'    => $u && $u->exists() ? $u->display_name : '',
+		'at'     => time(),
+		'id'     => isset( $item['id'] ) ? $item['id'] : '',
+		'price'  => isset( $item['price'] ) ? $item['price'] : '',
 	);
-	update_option( 'pixelsloth_commission_log', array_slice( $log, 0, 40 ), false );
+	array_unshift( $log, $entry );
+	update_option( 'pixelsloth_commission_log', array_slice( $log, 0, 300 ), false );
+	if ( function_exists( 'pixelsloth_discord_commission' ) ) {
+		pixelsloth_discord_commission( $entry, $item );
+	}
+}
+
+/** Prices are kept as plain numbers ("25" or "12.5"). Empty means no price yet. */
+function pixelsloth_clean_price( $v ) {
+	$v = preg_replace( '/[^0-9.]/', '', (string) $v );
+	if ( '' === $v || ! is_numeric( $v ) ) {
+		return '';
+	}
+	$n = min( 999999, round( (float) $v, 2 ) );
+	return (string) $n;
+}
+
+function pixelsloth_money( $v ) {
+	$n = (float) $v;
+	return '$' . ( floor( $n ) === $n ? number_format( $n, 0 ) : number_format( $n, 2 ) );
+}
+
+/** Money for the current month from finished commissions (newest event per commission decides). Also what is still open. */
+function pixelsloth_commission_money() {
+	$month = wp_date( 'Y-m' );
+	$seen  = array();
+	$earn  = 0.0;
+	foreach ( pixelsloth_commission_log() as $e ) {
+		$id = isset( $e['id'] ) ? $e['id'] : '';
+		if ( '' === $id || isset( $seen[ $id ] ) || ! in_array( isset( $e['t'] ) ? $e['t'] : '', array( 'added', 'moved', 'edited', 'deleted' ), true ) ) {
+			continue;
+		}
+		$seen[ $id ] = true;
+		if ( 'deleted' !== $e['t'] && isset( $e['status'] ) && 'done' === $e['status'] && wp_date( 'Y-m', (int) $e['at'] ) === $month ) {
+			$earn += (float) ( isset( $e['price'] ) ? $e['price'] : 0 );
+		}
+	}
+	$open = 0.0;
+	foreach ( pixelsloth_commissions() as $c ) {
+		if ( isset( $c['status'] ) && 'done' !== $c['status'] ) {
+			$open += (float) ( isset( $c['price'] ) ? $c['price'] : 0 );
+		}
+	}
+	return array( 'earned' => $earn, 'open' => $open );
 }
 
 function pixelsloth_commission_name( $c ) {
@@ -146,6 +188,7 @@ add_action(
 			'title'   => pixelsloth_mb_cut( isset( $raw['title'] ) ? sanitize_text_field( $raw['title'] ) : '', 120 ),
 			'status'  => $status,
 			'due'     => $due,
+			'price'   => pixelsloth_clean_price( isset( $raw['price'] ) ? $raw['price'] : '' ),
 			'contact' => pixelsloth_mb_cut( isset( $raw['contact'] ) ? sanitize_text_field( $raw['contact'] ) : '', 120 ),
 			'notes'   => pixelsloth_mb_cut( isset( $raw['notes'] ) ? sanitize_textarea_field( $raw['notes'] ) : '', 1000 ),
 		);
@@ -179,7 +222,7 @@ add_action(
 			$log_type        = 'added';
 		}
 		update_option( 'pixelsloth_commissions', array_values( $list ), false );
-		pixelsloth_commission_log_add( $log_type, pixelsloth_commission_name( $item ), $item['status'] );
+		pixelsloth_commission_log_add( $log_type, pixelsloth_commission_name( $item ), $item['status'], $item );
 		wp_send_json_success( array_values( $list ) );
 	}
 );
@@ -194,7 +237,7 @@ add_action(
 			if ( ! isset( $c['id'] ) || $c['id'] !== $id ) {
 				$list[] = $c;
 			} else {
-				pixelsloth_commission_log_add( 'deleted', pixelsloth_commission_name( $c ) );
+				pixelsloth_commission_log_add( 'deleted', pixelsloth_commission_name( $c ), '', $c );
 			}
 		}
 		update_option( 'pixelsloth_commissions', $list, false );

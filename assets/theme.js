@@ -244,7 +244,7 @@
 			var openForm = function (it, startStatus) {
 				closeModal();
 				var isNew = !it;
-				it = it || { client: '', title: '', status: startStatus || 'new', due: '', contact: '', notes: '' };
+				it = it || { client: '', title: '', status: startStatus || 'new', due: '', price: '', contact: '', notes: '' };
 				modal = el('div', 'ps-modal');
 				var box = el('div', 'ps-modal-box');
 				box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
@@ -254,17 +254,19 @@
 				var status = el('select', 'ps-field');
 				COLS.forEach(function (c) { var o = el('option', null, c.name); o.value = c.key; if (c.key === it.status) { o.selected = true; } status.appendChild(o); });
 				var due = el('input', 'ps-field'); due.type = 'date'; due.value = it.due || '';
+				var price = el('input', 'ps-field'); price.type = 'number'; price.min = '0'; price.step = '0.01'; price.inputMode = 'decimal'; price.value = it.price || ''; price.placeholder = '0';
 				var contact = el('input', 'ps-field'); contact.type = 'text'; contact.maxLength = 120; contact.value = it.contact || ''; contact.placeholder = 'Discord name, email...';
 				var notes = el('textarea', 'ps-field'); notes.rows = 4; notes.maxLength = 1000; notes.value = it.notes || ''; notes.placeholder = 'Details, links, reminders';
 				box.appendChild(field('Client', client)); box.appendChild(field('What they want', title));
 				var two = el('div', 'ps-form-two'); two.appendChild(field('Status', status)); two.appendChild(field('Due date', due)); box.appendChild(two);
-				box.appendChild(field('Contact', contact)); box.appendChild(field('Notes', notes));
+				var two2 = el('div', 'ps-form-two'); two2.appendChild(field('Price ($)', price)); two2.appendChild(field('Contact', contact)); box.appendChild(two2);
+				box.appendChild(field('Notes', notes));
 				var bar = el('div', 'ps-modal-bar');
 				var ok = el('button', 'ps-mini ps-mini--hot', 'Save'); ok.type = 'button';
 				var no = el('button', 'ps-mini', 'Cancel'); no.type = 'button';
 				ok.onclick = function () {
 					if (!client.value.trim() && !title.value.trim()) { client.focus(); return; }
-					var next = { id: it.id || '', client: client.value.trim(), title: title.value.trim(), status: status.value, due: due.value, contact: contact.value.trim(), notes: notes.value };
+					var next = { id: it.id || '', client: client.value.trim(), title: title.value.trim(), status: status.value, due: due.value, price: price.value, contact: contact.value.trim(), notes: notes.value };
 					closeModal(); saveItem(next);
 				};
 				no.onclick = closeModal;
@@ -303,6 +305,7 @@
 					var late = it.status !== 'done' && it.due < today();
 					meta.appendChild(el('span', 'ps-chipx' + (late ? ' is-late' : ''), (late ? 'Overdue ' : 'Due ') + niceDate(it.due)));
 				}
+				if (it.price) { meta.appendChild(el('span', 'ps-chipx ps-chipx--price', '$' + (function (n) { return n % 1 === 0 ? String(n) : n.toFixed(2); })(parseFloat(it.price)))); }
 				if (it.contact) { meta.appendChild(el('span', 'ps-chipx', it.contact)); }
 				if (meta.childNodes.length) { inn.appendChild(meta); }
 				if (it.notes) { inn.appendChild(el('div', 'ps-bcard-notes', it.notes)); }
@@ -395,6 +398,57 @@
 			area.addEventListener('input', function () { status.textContent = 'Typing…'; clearTimeout(timer); timer = setTimeout(saveNotes, 1200); });
 			area.addEventListener('blur', saveNotes);
 			nt.appendChild(area); nt.appendChild(status);
+		}
+
+		/* Discord alerts settings (administrators only; the box only exists for them). */
+		var dc = document.querySelector('[data-ps-discord]');
+		if (dc) {
+			var dstate = {};
+			try { dstate = JSON.parse(dc.getAttribute('data-ps-discord')) || {}; } catch (e) {}
+			var EVN = [['commission', 'Commission changes'], ['due', 'Due-date reminders (9am)'], ['posts', 'New published posts'], ['activity', 'Logins and site edits']];
+			var msg = el('div', 'ps-dc-msg');
+			var say = function (t, bad) { msg.textContent = t; msg.className = 'ps-dc-msg' + (bad ? ' is-bad' : ''); };
+			var drawDc = function () {
+				dc.textContent = '';
+				var line = el('div', 'ps-dc-state');
+				line.appendChild(el('i', 'ps-dot ' + (dstate.connected ? 'is-on' : 'is-off')));
+				line.appendChild(el('span', null, dstate.connected ? 'Connected (' + dstate.hint + ')' : 'Not connected yet'));
+				dc.appendChild(line);
+				var url = el('input', 'ps-field'); url.type = 'url'; url.autocomplete = 'off'; url.spellcheck = false;
+				url.placeholder = dstate.connected ? 'Paste a new webhook link to replace it' : 'Paste your Discord webhook link';
+				dc.appendChild(url);
+				var checks = el('div', 'ps-dc-checks');
+				var boxes = {};
+				EVN.forEach(function (e) {
+					var lab = el('label', 'ps-dc-check');
+					var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(dstate.events && dstate.events[e[0]]); boxes[e[0]] = cb;
+					lab.appendChild(cb); lab.appendChild(el('span', null, e[1])); checks.appendChild(lab);
+				});
+				dc.appendChild(checks);
+				var bar = el('div', 'ps-dc-bar');
+				var save = el('button', 'ps-mini ps-mini--hot', 'Save'); save.type = 'button';
+				var test = el('button', 'ps-mini', 'Send test'); test.type = 'button';
+				bar.appendChild(save); bar.appendChild(test);
+				if (dstate.connected) { var off = el('button', 'ps-mini ps-mini--danger', 'Disconnect'); off.type = 'button'; bar.appendChild(off); }
+				dc.appendChild(bar); dc.appendChild(msg);
+				var how = el('details', 'ps-dc-how');
+				how.appendChild(el('summary', null, 'How do I get a webhook link?'));
+				var ol = el('ol');
+				['In Discord, open the channel you want alerts in.', 'Click the gear next to the channel name, then Integrations, then Webhooks.', 'Click New Webhook, then Copy Webhook URL.', 'Paste it here and press Save, then Send test.'].forEach(function (t) { ol.appendChild(el('li', null, t)); });
+				how.appendChild(ol); dc.appendChild(how);
+				var evs = function () { var o = {}; Object.keys(boxes).forEach(function (k) { o[k] = boxes[k].checked ? 1 : 0; }); return JSON.stringify(o); };
+				var apply = function (res, okMsg) {
+					if (res && res.success) { dstate = res.data; drawDc(); say(okMsg); } else { say((res && res.data) || 'Could not save.', true); }
+				};
+				save.onclick = function () { say('Saving…'); post('ps_discord_save', { url: url.value.trim(), events: evs() }).then(function (r) { apply(r, 'Saved.'); }).catch(function () { say('Could not save. Check your connection.', true); }); };
+				test.onclick = function () {
+					say('Sending…');
+					var go = function () { post('ps_discord_test', {}).then(function (r) { say(r && r.data, !(r && r.success)); }).catch(function () { say('Could not send.', true); }); };
+					if (url.value.trim() || !dstate.connected) { post('ps_discord_save', { url: url.value.trim(), events: evs() }).then(function (r) { if (r && r.success) { dstate = r.data; go(); } else { say((r && r.data) || 'Could not save.', true); } }); } else { go(); }
+				};
+				if (off) { off.onclick = function () { if (window.confirm('Stop sending alerts to Discord?')) { post('ps_discord_save', { clear: 1, events: evs() }).then(function (r) { apply(r, 'Disconnected.'); }); } }; }
+			};
+			drawDc();
 		}
 	})();
 
@@ -500,5 +554,59 @@
 		if (stat && !stat.classList.contains('ps-reveal')) {
 			runCounter(c);
 		}
+	});
+})();
+
+/* Click-to-zoom lightbox for images on portfolio item pages. */
+(function () {
+	'use strict';
+	var imgs = Array.prototype.slice.call(document.querySelectorAll('.ps-product-main .ps-showcase img, .ps-product-main .ps-prose img'));
+	if (!imgs.length) { return; }
+	var box, big, cap, count, idx = 0, lastFocus;
+	function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (txt) { n.textContent = txt; } return n; }
+	function fullSrc(img) {
+		var a = img.closest('a');
+		if (a && /\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(a.getAttribute('href') || '')) { return a.href; }
+		return img.currentSrc || img.src;
+	}
+	function show(i) {
+		idx = (i + imgs.length) % imgs.length;
+		var im = imgs[idx];
+		big.src = fullSrc(im);
+		big.alt = im.alt || '';
+		cap.textContent = im.alt || '';
+		count.textContent = imgs.length > 1 ? (idx + 1) + ' / ' + imgs.length : '';
+	}
+	function close() {
+		if (!box) { return; }
+		document.removeEventListener('keydown', onKey);
+		document.body.classList.remove('ps-lb-open');
+		box.parentNode.removeChild(box); box = null;
+		if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
+	}
+	function onKey(e) {
+		if (e.key === 'Escape') { close(); }
+		else if (e.key === 'ArrowRight' && imgs.length > 1) { show(idx + 1); }
+		else if (e.key === 'ArrowLeft' && imgs.length > 1) { show(idx - 1); }
+	}
+	function open(i) {
+		lastFocus = document.activeElement;
+		box = el('div', 'ps-lb'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Image viewer');
+		big = el('img', 'ps-lb-img'); cap = el('div', 'ps-lb-cap'); count = el('div', 'ps-lb-count');
+		var x = el('button', 'ps-lb-btn ps-lb-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close;
+		box.appendChild(big); box.appendChild(cap); box.appendChild(count); box.appendChild(x);
+		if (imgs.length > 1) {
+			var p = el('button', 'ps-lb-btn ps-lb-prev', '‹'); p.type = 'button'; p.setAttribute('aria-label', 'Previous image'); p.onclick = function (e) { e.stopPropagation(); show(idx - 1); };
+			var n = el('button', 'ps-lb-btn ps-lb-next', '›'); n.type = 'button'; n.setAttribute('aria-label', 'Next image'); n.onclick = function (e) { e.stopPropagation(); show(idx + 1); };
+			box.appendChild(p); box.appendChild(n);
+		}
+		box.addEventListener('click', function (e) { if (e.target === box || e.target === big) { close(); } });
+		document.body.appendChild(box); document.body.classList.add('ps-lb-open');
+		document.addEventListener('keydown', onKey);
+		show(i); x.focus();
+	}
+	imgs.forEach(function (im, i) {
+		im.classList.add('ps-zoomable');
+		im.addEventListener('click', function (e) { e.preventDefault(); open(i); });
 	});
 })();

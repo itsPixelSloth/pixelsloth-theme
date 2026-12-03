@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.8.0
+Version: 1.9.0
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2461,3 +2461,56 @@ select.ps-field { appearance: auto; }
 .ps-comm-layout .ps-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) { .ps-comm-layout .ps-board { grid-template-columns: minmax(0, 1fr); } }
 .ps-badge--late { border-color: var(--ps-border-hot); color: var(--wp--preset--color--accent-soft); }
+
+/* Discord alerts box */
+.ps-dc-state { display: flex; align-items: center; gap: 0.55rem; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.7rem; }
+.ps-dc-checks { display: grid; gap: 0.35rem; margin: 0.7rem 0; }
+.ps-dc-check { display: flex; align-items: center; gap: 0.55rem; font-size: 0.86rem; color: var(--wp--preset--color--contrast); cursor: pointer; }
+.ps-dc-check input { accent-color: var(--wp--preset--color--accent); width: 1rem; height: 1rem; }
+.ps-dc-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ps-dc-msg { min-height: 1.2em; margin-top: 0.6rem; font-size: 0.8rem; color: var(--wp--preset--color--muted); }
+.ps-dc-msg.is-bad { color: #fca5a5; }
+.ps-dc-how { margin-top: 0.7rem; font-size: 0.8rem; color: var(--wp--preset--color--muted); }
+.ps-dc-how summary { cursor: pointer; }
+.ps-dc-how ol { margin: 0.5rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.25rem; }
+.ps-chipx--price { border-color: rgba(87, 242, 135, 0.35); color: #86efac; }
+
+/* Portfolio cards: second image + "View" chip on hover */
+.ps-thumb { position: relative; }
+.ps-thumb a { display: block; position: relative; }
+.ps-thumb-alt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.45s ease, transform 0.7s var(--ps-ease), filter 0.4s ease; }
+.ps-post-card:hover .ps-thumb-alt { opacity: 1; }
+.ps-thumb a::after {
+	content: "View \2192"; position: absolute; right: 0.8rem; bottom: 0.8rem;
+	font-size: 0.78rem; font-weight: 600; color: #fff;
+	background: rgba(9, 9, 11, 0.72); border: 1px solid var(--ps-border-hot); border-radius: 999px; padding: 0.28rem 0.7rem;
+	opacity: 0; transform: translateY(6px); transition: opacity 0.3s ease, transform 0.3s var(--ps-ease); pointer-events: none;
+}
+.ps-post-card:hover .ps-thumb a::after, .ps-thumb a:focus-visible::after { opacity: 1; transform: none; }
+
+/* Item page: zoom + lightbox + related row */
+.ps-zoomable { cursor: zoom-in; }
+body.ps-lb-open { overflow: hidden; }
+.ps-lb { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; background: rgba(5, 5, 7, 0.92); padding: 3.5rem 1rem 3rem; animation: ps-lb-in 0.2s ease; }
+@keyframes ps-lb-in { from { opacity: 0; } to { opacity: 1; } }
+.ps-lb-img { max-width: min(96vw, 1400px); max-height: 82vh; object-fit: contain; border-radius: 10px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8); cursor: zoom-out; image-rendering: auto; }
+.ps-lb-cap { position: absolute; left: 0; right: 0; bottom: 0.9rem; text-align: center; color: var(--wp--preset--color--muted); font-size: 0.9rem; padding: 0 4rem; }
+.ps-lb-count { position: absolute; left: 1.2rem; top: 1.1rem; color: var(--wp--preset--color--muted); font-size: 0.85rem; }
+.ps-lb-btn { position: absolute; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--ps-border); color: #fff; width: 2.8rem; height: 2.8rem; border-radius: 50%; font-size: 1.6rem; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: background 0.2s ease, border-color 0.2s ease; }
+.ps-lb-btn:hover { background: rgba(239, 74, 86, 0.3); border-color: var(--ps-border-hot); }
+.ps-lb-x { top: 0.9rem; right: 1rem; }
+.ps-lb-prev { left: 1rem; top: 50%; transform: translateY(-50%); }
+.ps-lb-next { right: 1rem; top: 50%; transform: translateY(-50%); }
+.ps-related-wrap { padding-top: 1rem !important; }
+.ps-related .ps-eyebrow { display: block; }
+.ps-rel-h { margin: 0.2rem 0 1.4rem; }
+.ps-rel-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.ps-rel { display: flex; flex-direction: column; background: var(--ps-surface); border: 1px solid var(--ps-border); border-radius: var(--ps-radius); overflow: hidden; text-decoration: none; transition: transform 0.35s var(--ps-ease), border-color 0.3s ease, box-shadow 0.35s ease; }
+.ps-rel:hover { transform: translateY(-6px); border-color: var(--ps-border-hot); box-shadow: 0 20px 50px -24px var(--ps-glow); }
+.ps-rel-img { display: block; aspect-ratio: 5 / 3; background: #000; overflow: hidden; }
+.ps-rel-img img, .ps-rel-none { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ps-ease); }
+.ps-rel:hover .ps-rel-img img { transform: scale(1.06); }
+.ps-rel-t { padding: 0.9rem 1.1rem 1.1rem; font-weight: 700; color: var(--ps-text); line-height: 1.3; }
+.ps-rel:hover .ps-rel-t { color: var(--ps-red-light); }
+@media (max-width: 820px) { .ps-rel-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ps-thumb-alt, .ps-thumb a::after, .ps-rel, .ps-rel-img img { transition: none; } .ps-lb { animation: none; } }
