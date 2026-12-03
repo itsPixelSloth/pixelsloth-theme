@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.7.2
+Version: 1.7.3
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2350,19 +2350,22 @@ textarea.ps-field { resize: vertical; line-height: 1.5; }
 	margin-right: auto;
 }
 .ps-bcol-n { font-size: 0.8rem; color: var(--wp--preset--color--muted); background: rgba(255, 255, 255, 0.06); border-radius: 999px; padding: 0.05rem 0.55rem; }
-.ps-bcol-body { display: grid; gap: 0.6rem; }
+.ps-bcol-body { display: grid; gap: 0.45rem; }
 .ps-bcol-empty { color: var(--wp--preset--color--muted); font-size: 0.85rem; padding: 0.4rem 0.2rem; }
 .ps-bcard {
 	background: var(--ps-surface);
 	border: 1px solid var(--ps-border);
 	border-radius: 12px;
 	padding: 0.8rem 0.85rem;
-	display: grid; gap: 0.4rem;
+	display: block;
 	cursor: grab;
 	transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 .ps-bcard:hover { border-color: var(--ps-border-hot); box-shadow: 0 10px 30px -14px var(--ps-glow); }
 .ps-bcard.is-drag { opacity: 0.45; }
+.ps-bcard-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.ps-bcard-due { flex: none; font-size: 0.72rem; color: var(--wp--preset--color--muted); }
+.ps-bcard-due.is-late { color: var(--wp--preset--color--accent-soft); }
 .ps-bcard-title { font-weight: 700; font-size: 0.98rem; line-height: 1.3; color: var(--wp--preset--color--contrast); word-break: break-word; }
 .ps-bcard-client { font-size: 0.85rem; color: var(--wp--preset--color--muted); }
 .ps-bcard-meta { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -2407,3 +2410,18 @@ select.ps-field { appearance: auto; }
 /* Board sits directly above the buttons and sidebar */
 .ps-board-wrap { padding-top: 1.2rem !important; padding-bottom: 0 !important; }
 .ps-board-wrap + .ps-staff-layout { padding-top: 2.5rem !important; }
+
+/* Stacked board cards: collapsed to a title row, open on hover / tap. First card is open until you hover the column. */
+.ps-bcard { padding: 0.65rem 0.85rem; }
+.ps-bcard-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease; }
+.ps-bcard-in { overflow: hidden; min-height: 0; display: grid; gap: 0.4rem; }
+.ps-bcard-more .ps-bcard-in { padding-top: 0; transition: padding-top 0.28s ease; }
+.ps-bcol-body:not(:hover) .ps-bcard:first-child .ps-bcard-more,
+.ps-bcard:hover .ps-bcard-more,
+.ps-bcard:focus-within .ps-bcard-more,
+.ps-bcard.is-open .ps-bcard-more { grid-template-rows: 1fr; }
+.ps-bcol-body:not(:hover) .ps-bcard:first-child .ps-bcard-in,
+.ps-bcard:hover .ps-bcard-in,
+.ps-bcard:focus-within .ps-bcard-in,
+.ps-bcard.is-open .ps-bcard-in { padding-top: 0.45rem; }
+@media (prefers-reduced-motion: reduce) { .ps-bcard-more, .ps-bcard-in { transition: none; } }

@@ -288,24 +288,38 @@
 				card.draggable = true; card.setAttribute('data-id', it.id);
 				card.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move'; card.classList.add('is-drag'); busy = true; });
 				card.addEventListener('dragend', function () { card.classList.remove('is-drag'); busy = false; });
-				card.appendChild(el('div', 'ps-bcard-title', it.title || it.client));
-				if (it.title && it.client) { card.appendChild(el('div', 'ps-bcard-client', it.client)); }
+				var headr = el('div', 'ps-bcard-head');
+				headr.appendChild(el('div', 'ps-bcard-title', it.title || it.client));
+				if (it.due) {
+					var late0 = it.status !== 'done' && it.due < today();
+					headr.appendChild(el('span', 'ps-bcard-due' + (late0 ? ' is-late' : ''), niceDate(it.due)));
+				}
+				card.appendChild(headr);
+				var more = el('div', 'ps-bcard-more'); var inn = el('div', 'ps-bcard-in'); more.appendChild(inn);
+				card.appendChild(more);
+				if (it.title && it.client) { inn.appendChild(el('div', 'ps-bcard-client', it.client)); }
 				var meta = el('div', 'ps-bcard-meta');
 				if (it.due) {
 					var late = it.status !== 'done' && it.due < today();
 					meta.appendChild(el('span', 'ps-chipx' + (late ? ' is-late' : ''), (late ? 'Overdue ' : 'Due ') + niceDate(it.due)));
 				}
 				if (it.contact) { meta.appendChild(el('span', 'ps-chipx', it.contact)); }
-				if (meta.childNodes.length) { card.appendChild(meta); }
-				if (it.notes) { card.appendChild(el('div', 'ps-bcard-notes', it.notes)); }
+				if (meta.childNodes.length) { inn.appendChild(meta); }
+				if (it.notes) { inn.appendChild(el('div', 'ps-bcard-notes', it.notes)); }
 				var foot = el('div', 'ps-bcard-foot');
 				var sel = el('select', 'ps-bselect'); sel.setAttribute('aria-label', 'Move to');
 				COLS.forEach(function (c) { var o = el('option', null, c.name); o.value = c.key; if (c.key === it.status) { o.selected = true; } sel.appendChild(o); });
 				sel.onchange = function () { var n = {}; Object.keys(it).forEach(function (k) { n[k] = it[k]; }); n.status = sel.value; saveItem(n); };
 				var ed = el('button', 'ps-mini', 'Edit'); ed.type = 'button'; ed.onclick = function () { openForm(it); };
 				foot.appendChild(sel); foot.appendChild(ed);
-				card.appendChild(foot);
-				if (it.by) { card.appendChild(el('div', 'ps-bcard-by', 'Updated by ' + it.by)); }
+				inn.appendChild(foot);
+				if (it.by) { inn.appendChild(el('div', 'ps-bcard-by', 'Updated by ' + it.by)); }
+				card.addEventListener('click', function (e) {
+					if (e.target.closest('select, button')) { return; }
+					var was = card.classList.contains('is-open');
+					Array.prototype.forEach.call(card.parentNode.children, function (c) { c.classList.remove('is-open'); });
+					if (!was) { card.classList.add('is-open'); }
+				});
 				return card;
 			};
 			var render = function () {
