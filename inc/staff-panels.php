@@ -147,6 +147,7 @@ add_shortcode(
 					$html .= $tile( $items, 'Portfolio items', admin_url( 'edit.php?post_type=' . $cpt ) );
 				}
 				$html .= $tile( $drafts, 'Drafts waiting', admin_url( 'edit.php?post_status=draft&post_type=post' ) );
+				$html .= $tile( pixelsloth_open_commissions(), 'Open commissions', '#commissions' );
 				$html .= $tile( (int) $cm->moderated, 'Comments to approve', admin_url( 'edit-comments.php?comment_status=moderated' ) );
 				if ( current_user_can( 'update_plugins' ) ) {
 					$up = 0;

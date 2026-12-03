@@ -428,3 +428,4 @@ add_shortcode(
 
 require_once get_theme_file_path( 'inc/staff-panels.php' );
 require_once get_theme_file_path( 'inc/updater.php' );
+require_once get_theme_file_path( 'inc/staff-board.php' );
