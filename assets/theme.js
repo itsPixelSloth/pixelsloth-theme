@@ -168,7 +168,7 @@
 			try { list = JSON.parse(sn.getAttribute('data-ps-snippets')) || []; } catch (e) {}
 			var editing = -1;
 			var save = function () {
-				post('ps_save_snippets', { data: JSON.stringify(list) }).then(function (res) {
+				post('ps_save_snippets', { data: JSON.stringify(list), scope: sn.getAttribute('data-ps-scope') || '' }).then(function (res) {
 					if (res && res.success) { list = res.data; }
 					render();
 				}).catch(function () {});
@@ -387,7 +387,7 @@
 				if (area.value === last) { return; }
 				status.textContent = 'Saving…';
 				var val = area.value;
-				post('ps_save_notes', { text: val }).then(function (res) {
+				post('ps_save_notes', { text: val, scope: nt.getAttribute('data-ps-scope') || '' }).then(function (res) {
 					if (res && res.success) { last = val; status.textContent = 'Saved by ' + res.data.by + ', just now'; }
 					else { status.textContent = 'Could not save. Try again.'; }
 				}).catch(function () { status.textContent = 'Could not save. Check your connection.'; });

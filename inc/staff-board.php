@@ -30,6 +30,95 @@ function pixelsloth_mb_cut( $s, $len ) {
 	return function_exists( 'mb_substr' ) ? mb_substr( $s, 0, $len ) : substr( $s, 0, $len );
 }
 
+function pixelsloth_commission_status_names() {
+	return array( 'new' => 'New', 'active' => 'In progress', 'waiting' => 'Waiting on client', 'done' => 'Done' );
+}
+
+/** Address of the Commissions page (a child of the Staff page). */
+function pixelsloth_commissions_url() {
+	$page = get_page_by_path( 'staff/commissions' );
+	return $page ? get_permalink( $page ) : home_url( '/staff/commissions/' );
+}
+
+function pixelsloth_staff_url() {
+	$page = get_page_by_path( 'staff' );
+	return $page ? get_permalink( $page ) : home_url( '/staff/' );
+}
+
+/** Short history of board changes (newest first, last 40). */
+function pixelsloth_commission_log() {
+	$log = get_option( 'pixelsloth_commission_log', array() );
+	return is_array( $log ) ? $log : array();
+}
+
+function pixelsloth_commission_log_add( $type, $title, $status = '' ) {
+	$log = pixelsloth_commission_log();
+	$u   = wp_get_current_user();
+	array_unshift(
+		$log,
+		array(
+			't'      => $type,
+			'title'  => pixelsloth_mb_cut( (string) $title, 120 ),
+			'status' => $status,
+			'who'    => $u && $u->exists() ? $u->display_name : '',
+			'at'     => time(),
+		)
+	);
+	update_option( 'pixelsloth_commission_log', array_slice( $log, 0, 40 ), false );
+}
+
+function pixelsloth_commission_name( $c ) {
+	if ( ! empty( $c['title'] ) ) {
+		return $c['title'];
+	}
+	return ! empty( $c['client'] ) ? $c['client'] : 'Commission';
+}
+
+/** Open commissions that are past their due date. */
+function pixelsloth_overdue_commissions() {
+	$today = wp_date( 'Y-m-d' );
+	$out   = array();
+	foreach ( pixelsloth_commissions() as $c ) {
+		if ( isset( $c['status'], $c['due'] ) && 'done' !== $c['status'] && $c['due'] && $c['due'] < $today ) {
+			$out[] = $c;
+		}
+	}
+	return $out;
+}
+
+/** "Today", "Tomorrow", "Overdue 2d", or "Mon, Dec 8". */
+function pixelsloth_due_label( $due ) {
+	$today = strtotime( wp_date( 'Y-m-d' ) . ' 12:00:00 UTC' );
+	$d     = strtotime( $due . ' 12:00:00 UTC' );
+	$diff  = (int) round( ( $d - $today ) / DAY_IN_SECONDS );
+	if ( $diff < 0 ) {
+		return 'Overdue ' . abs( $diff ) . 'd';
+	}
+	if ( 0 === $diff ) {
+		return 'Today';
+	}
+	if ( 1 === $diff ) {
+		return 'Tomorrow';
+	}
+	return wp_date( 'D, M j', $d );
+}
+
+function pixelsloth_event_text( $e ) {
+	$name = isset( $e['title'] ) ? $e['title'] : 'Commission';
+	$names = pixelsloth_commission_status_names();
+	switch ( isset( $e['t'] ) ? $e['t'] : '' ) {
+		case 'added':
+			return $name . ' added';
+		case 'moved':
+			return $name . ' → ' . ( isset( $names[ $e['status'] ] ) ? $names[ $e['status'] ] : 'moved' );
+		case 'deleted':
+			return $name . ' removed';
+		case 'cleared':
+			return 'Finished commissions cleared';
+	}
+	return $name . ' edited';
+}
+
 add_shortcode(
 	'ps_staff_board',
 	function () {
@@ -67,10 +156,14 @@ add_action(
 		$item['by']   = $user->display_name;
 		$item['at']   = time();
 		$found        = false;
+		$log_type     = 'edited';
 		foreach ( $list as $i => $c ) {
 			if ( $id && isset( $c['id'] ) && $c['id'] === $id ) {
 				$item['id']      = $id;
 				$item['created'] = isset( $c['created'] ) ? $c['created'] : time();
+				if ( isset( $c['status'] ) && $c['status'] !== $item['status'] ) {
+					$log_type = 'moved';
+				}
 				$list[ $i ]      = $item;
 				$found           = true;
 				break;
@@ -83,8 +176,10 @@ add_action(
 			$item['id']      = wp_generate_uuid4();
 			$item['created'] = time();
 			$list[]          = $item;
+			$log_type        = 'added';
 		}
 		update_option( 'pixelsloth_commissions', array_values( $list ), false );
+		pixelsloth_commission_log_add( $log_type, pixelsloth_commission_name( $item ), $item['status'] );
 		wp_send_json_success( array_values( $list ) );
 	}
 );
@@ -98,6 +193,8 @@ add_action(
 		foreach ( pixelsloth_commissions() as $c ) {
 			if ( ! isset( $c['id'] ) || $c['id'] !== $id ) {
 				$list[] = $c;
+			} else {
+				pixelsloth_commission_log_add( 'deleted', pixelsloth_commission_name( $c ) );
 			}
 		}
 		update_option( 'pixelsloth_commissions', $list, false );
@@ -109,13 +206,19 @@ add_action(
 	'wp_ajax_ps_commission_clear_done',
 	function () {
 		pixelsloth_ajax_guard();
-		$list = array();
+		$list    = array();
+		$cleared = 0;
 		foreach ( pixelsloth_commissions() as $c ) {
 			if ( ! isset( $c['status'] ) || 'done' !== $c['status'] ) {
 				$list[] = $c;
+			} else {
+				$cleared++;
 			}
 		}
 		update_option( 'pixelsloth_commissions', $list, false );
+		if ( $cleared ) {
+			pixelsloth_commission_log_add( 'cleared', 'Finished' );
+		}
 		wp_send_json_success( $list );
 	}
 );
@@ -125,5 +228,52 @@ add_action(
 	function () {
 		pixelsloth_ajax_guard();
 		wp_send_json_success( pixelsloth_commissions() );
+	}
+);
+
+/** [ps_staff_commission_row]: the slim summary strip on the Staff Hub. */
+add_shortcode(
+	'ps_staff_commission_row',
+	function () {
+		if ( ! pixelsloth_staff_can() ) {
+			return '';
+		}
+		$list    = pixelsloth_commissions();
+		$open    = pixelsloth_open_commissions();
+		$overdue = count( pixelsloth_overdue_commissions() );
+		$tomorrow = wp_date( 'Y-m-d', time() + DAY_IN_SECONDS );
+		$soon    = array();
+		foreach ( $list as $c ) {
+			if ( isset( $c['status'], $c['due'] ) && 'done' !== $c['status'] && $c['due'] && $c['due'] >= wp_date( 'Y-m-d' ) && $c['due'] <= $tomorrow ) {
+				$soon[] = $c;
+			}
+		}
+		usort( $soon, function ( $a, $b ) { return strcmp( $a['due'], $b['due'] ); } );
+
+		$ev = '';
+		foreach ( array_slice( $soon, 0, 2 ) as $c ) {
+			$ev .= '<span class="ps-ev ps-ev--warn"><i class="ps-ev-dot"></i><span class="ps-ev-t">' . esc_html( pixelsloth_commission_name( $c ) . ' due ' . strtolower( pixelsloth_due_label( $c['due'] ) ) ) . '</span></span>';
+		}
+		foreach ( array_slice( pixelsloth_commission_log(), 0, 3 ) as $e ) {
+			$meta = trim( ( ! empty( $e['who'] ) ? $e['who'] . ' · ' : '' ) . human_time_diff( (int) $e['at'], time() ) . ' ago' );
+			$ev  .= '<span class="ps-ev"><i class="ps-ev-dot"></i><span class="ps-ev-t">' . esc_html( pixelsloth_event_text( $e ) ) . '</span><span class="ps-ev-m">' . esc_html( $meta ) . '</span></span>';
+		}
+		if ( '' === $ev ) {
+			$ev = '<span class="ps-ev ps-ev--none">No commission activity yet. Add the first one on the board.</span>';
+		}
+		$sub = $overdue ? '<span class="ps-crow-late">' . esc_html( $overdue . ' overdue' ) . '</span>' : '<span>Nothing overdue</span>';
+
+		return '<div class="ps-crow"><div class="ps-crow-sum"><span class="ps-crow-label">Commissions</span><b>' . esc_html( (string) $open ) . ' open</b>' . $sub . '</div><div class="ps-crow-events">' . $ev . '</div><a class="ps-mini ps-mini--hot ps-crow-go" href="' . esc_url( pixelsloth_commissions_url() ) . '">Open board &rarr;</a></div>';
+	}
+);
+
+/** [ps_staff_back]: link from the Commissions page back to the Hub. */
+add_shortcode(
+	'ps_staff_back',
+	function () {
+		if ( ! pixelsloth_staff_can() ) {
+			return '';
+		}
+		return '<a class="ps-back" href="' . esc_url( pixelsloth_staff_url() ) . '">&larr; Staff Hub</a>';
 	}
 );

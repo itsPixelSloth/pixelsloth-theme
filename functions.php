@@ -243,7 +243,7 @@ function pixelsloth_is_staff_page() {
 	if ( ! is_page() ) {
 		return false;
 	}
-	return 'page-staff' === get_page_template_slug( get_queried_object_id() );
+	return in_array( get_page_template_slug( get_queried_object_id() ), array( 'page-staff', 'page-staff-commissions' ), true );
 }
 
 // Visitors go to the login page; logged-in users without staff rights go to the home page.
@@ -290,7 +290,8 @@ add_action(
 			array(
 				'post_type'      => 'page',
 				'meta_key'       => '_wp_page_template',
-				'meta_value'     => 'page-staff',
+				'meta_value'     => array( 'page-staff', 'page-staff-commissions' ),
+				'meta_compare'   => 'IN',
 				'fields'         => 'ids',
 				'posts_per_page' => 5,
 			)
@@ -338,6 +339,37 @@ add_action(
 		);
 		if ( $id && ! is_wp_error( $id ) ) {
 			update_post_meta( $id, '_wp_page_template', 'page-staff' );
+		}
+	}
+);
+
+// Creates the "Commissions" sub-page (a child of Staff) once.
+add_action(
+	'admin_init',
+	function () {
+		if ( get_option( 'pixelsloth_commissions_page_done' ) || ! current_user_can( 'publish_pages' ) ) {
+			return;
+		}
+		$staff = get_page_by_path( 'staff' );
+		if ( ! $staff ) {
+			return; // Try again after the Staff page exists.
+		}
+		update_option( 'pixelsloth_commissions_page_done', 1 );
+		if ( get_page_by_path( 'staff/commissions' ) ) {
+			return;
+		}
+		$id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Commissions',
+				'post_name'    => 'commissions',
+				'post_parent'  => $staff->ID,
+				'post_content' => '',
+			)
+		);
+		if ( $id && ! is_wp_error( $id ) ) {
+			update_post_meta( $id, '_wp_page_template', 'page-staff-commissions' );
 		}
 	}
 );

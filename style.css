@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.7.5
+Version: 1.8.0
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2425,3 +2425,39 @@ select.ps-field { appearance: auto; }
 .ps-bcard:focus-within .ps-bcard-in,
 .ps-bcard.is-open .ps-bcard-in { padding-top: 0.45rem; }
 @media (prefers-reduced-motion: reduce) { .ps-bcard-more, .ps-bcard-in { transition: none; } }
+
+/* Staff Hub: slim commission summary row */
+.ps-crow-wrap { padding-top: 1.2rem !important; padding-bottom: 0 !important; }
+.ps-crow-wrap + .ps-staff-layout { padding-top: 2.5rem !important; }
+.ps-crow {
+	display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.4rem;
+	background: var(--ps-surface); border: 1px solid var(--ps-border); border-radius: var(--ps-radius);
+	padding: 1rem 1.3rem;
+}
+.ps-crow-sum { display: grid; gap: 0.1rem; padding-right: 1.4rem; border-right: 1px solid var(--ps-border); }
+.ps-crow-label { font-family: "Pixelify Sans", "Space Grotesk", sans-serif; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--wp--preset--color--accent-soft); }
+.ps-crow-sum b { font-size: 1.5rem; line-height: 1.15; color: var(--wp--preset--color--contrast); }
+.ps-crow-sum span { font-size: 0.8rem; color: var(--wp--preset--color--muted); }
+.ps-crow-sum .ps-crow-late { color: var(--wp--preset--color--accent-soft); font-weight: 600; }
+.ps-crow-events { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; min-width: 0; }
+.ps-ev { display: inline-flex; align-items: baseline; gap: 0.5rem; font-size: 0.88rem; min-width: 0; }
+.ps-ev-dot { flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--wp--preset--color--muted); align-self: center; }
+.ps-ev-t { color: var(--wp--preset--color--contrast); font-weight: 600; word-break: break-word; }
+.ps-ev-m { color: var(--wp--preset--color--muted); font-size: 0.78rem; }
+.ps-ev--warn .ps-ev-dot { background: var(--wp--preset--color--accent); box-shadow: 0 0 8px var(--wp--preset--color--accent); }
+.ps-ev--warn .ps-ev-t { color: var(--wp--preset--color--accent-soft); }
+.ps-ev--none { color: var(--wp--preset--color--muted); }
+.ps-crow-go { white-space: nowrap; text-decoration: none; }
+@media (max-width: 820px) {
+	.ps-crow { grid-template-columns: 1fr; gap: 0.9rem; }
+	.ps-crow-sum { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--ps-border); padding-bottom: 0.8rem; }
+	.ps-crow-go { justify-self: start; }
+}
+
+/* Commissions page */
+.ps-back { display: inline-block; margin-bottom: 0.8rem; font-size: 0.9rem; color: var(--wp--preset--color--muted); text-decoration: none; }
+.ps-back:hover { color: var(--wp--preset--color--accent-soft); }
+.ps-comm-layout { padding-top: 1.5rem !important; }
+.ps-comm-layout .ps-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .ps-comm-layout .ps-board { grid-template-columns: minmax(0, 1fr); } }
+.ps-badge--late { border-color: var(--ps-border-hot); color: var(--wp--preset--color--accent-soft); }

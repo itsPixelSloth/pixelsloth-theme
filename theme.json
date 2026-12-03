@@ -112,6 +112,7 @@
 		{ "name": "page-portfolio", "title": "Portfolio", "postTypes": ["page"] },
 		{ "name": "page-contact", "title": "Contact", "postTypes": ["page"] },
 		{ "name": "page-staff", "title": "Staff", "postTypes": ["page"] },
+		{ "name": "page-staff-commissions", "title": "Staff Commissions", "postTypes": ["page"] },
 			{ "name": "single-blog", "title": "Blog Article", "postTypes": ["post"] }
 	]
 }
