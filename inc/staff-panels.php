@@ -50,7 +50,7 @@ function pixelsloth_default_snippets() {
 		array( 'label' => 'Hashtags', 'text' => '#minecraft #blockbench #minecraftmodels #3dart #lowpoly #pixelart #portfolio #gamedev' ),
 		array( 'label' => 'Website', 'text' => 'https://pixelsloth.net' ),
 		array( 'label' => 'Email', 'text' => 'Hello@pixelsloth.net' ),
-		array( 'label' => 'Discord', 'text' => 'https://discord.com/users/1363549814188544121' ),
+		array( 'label' => 'Discord', 'text' => 'https://discord.gg/tdxnx3m2de' ),
 		array( 'label' => 'Commission reply', 'text' => "Thanks for reaching out! Tell me what you need, the style you're after and your deadline, and I'll get back to you with a quote." ),
 	);
 }
