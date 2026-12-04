@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.9.8
+Version: 1.9.9
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2548,7 +2548,7 @@ body.ps-lb-open { overflow: hidden; }
 .ps-product-main .ps-prose a:hover, .ps-product-main .ps-prose a:hover * { color: #fff !important; }
 .ps-product-main .ps-prose .wp-block-button__link, .ps-product-main .ps-prose .wp-block-button__link * { color: #fff !important; }
 
-/* Progress bar: sits inside the header, on its bottom edge, and scales with a transform (smooth on phones). */
+/* Progress bar: sits inside the header, on its bottom edge. The red strip slides in (a transform, no layout work), so it stays smooth. */
 .ps-header .ps-progress.is-in-header,
 .admin-bar .ps-header .ps-progress.is-in-header {
 	position: absolute;
@@ -2557,12 +2557,24 @@ body.ps-lb-open { overflow: hidden; }
 	left: 0;
 	right: 0;
 	z-index: 3;
+	height: 3px;
+	overflow: hidden;
+	pointer-events: none;
 }
-.ps-progress i {
+.ps-progress.is-in-header i {
+	display: block;
 	width: 100%;
-	transform: scaleX(0);
-	transform-origin: 0 50%;
+	height: 100%;
+	box-shadow: none;
+	transform: translate3d(-100%, 0, 0);
 	will-change: transform;
+}
+@keyframes ps-progress-slide { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@supports (animation-timeline: scroll()) {
+	.ps-progress.is-native i {
+		animation: ps-progress-slide linear both;
+		animation-timeline: scroll(root block);
+	}
 }
 
 /* Colours pasted into item text (blue headings, coloured bold text, <font> tags) follow the theme instead. */

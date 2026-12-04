@@ -452,25 +452,37 @@
 		}
 	})();
 
-	/* Reading progress bar. It lives inside the header so the browser keeps it glued to the header's bottom edge by itself,
-	   and it is drawn with a transform (no layout work while scrolling), so it stays smooth on phones. */
-	var bar = document.querySelector('.ps-progress i');
-	if (bar) {
-		var barWrap = bar.parentNode;
-		if (header) { header.appendChild(barWrap); barWrap.classList.add('is-in-header'); }
-		var maxScroll = 0, ticking = false;
-		var measure = function () { maxScroll = document.documentElement.scrollHeight - window.innerHeight; };
-		var paint = function () {
-			ticking = false;
-			var p = maxScroll > 0 ? Math.min(Math.max(window.scrollY / maxScroll, 0), 1) : 0;
-			bar.style.transform = 'scaleX(' + p + ')';
-		};
-		var onScroll = function () { if (!ticking) { ticking = true; window.requestAnimationFrame(paint); } };
-		measure(); paint();
-		window.addEventListener('scroll', onScroll, { passive: true });
-		window.addEventListener('resize', function () { measure(); onScroll(); });
-		window.addEventListener('load', function () { measure(); onScroll(); });
-		if ('ResizeObserver' in window) { new ResizeObserver(function () { measure(); onScroll(); }).observe(document.body); }
+	/* Reading progress bar on every page. It lives inside the header (so the browser keeps it on the header's bottom edge)
+	   and is driven by the browser's own scroll animation where supported, which is perfectly smooth on phones.
+	   Older browsers fall back to a small script that only moves a transform. */
+	var barWrap = document.querySelector('.ps-progress');
+	if (!barWrap && header) {
+		barWrap = document.createElement('div');
+		barWrap.className = 'ps-progress';
+		barWrap.setAttribute('aria-hidden', 'true');
+		barWrap.appendChild(document.createElement('i'));
+	}
+	if (barWrap && header) {
+		header.appendChild(barWrap);
+		barWrap.classList.add('is-in-header');
+		var bar = barWrap.querySelector('i');
+		var native = window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()');
+		if (native) {
+			barWrap.classList.add('is-native');
+		} else if (bar) {
+			var maxScroll = 0, ticking = false;
+			var measure = function () { maxScroll = document.documentElement.scrollHeight - document.documentElement.clientHeight; };
+			var paint = function () {
+				ticking = false;
+				var p = maxScroll > 0 ? Math.min(Math.max(window.pageYOffset / maxScroll, 0), 1) : 0;
+				bar.style.transform = 'translate3d(' + (p * 100 - 100) + '%,0,0)';
+			};
+			var onScroll = function () { if (!ticking) { ticking = true; window.requestAnimationFrame(paint); } };
+			measure(); paint();
+			window.addEventListener('scroll', onScroll, { passive: true });
+			window.addEventListener('resize', function () { measure(); onScroll(); });
+			window.addEventListener('load', function () { measure(); onScroll(); });
+		}
 	}
 
 	/* Cards: a soft red spotlight follows the mouse. */
