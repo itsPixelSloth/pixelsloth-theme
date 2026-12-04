@@ -143,7 +143,7 @@ function pixelsloth_discord_commission( $e, $item ) {
 			pixelsloth_discord_send( 'commission', '➕ New commission: ' . $title, $who . ' added it to the board' . ( $status ? ' (' . $status . ')' : '' ) . '.', $fields, 0x57F287, pixelsloth_commissions_url() );
 			break;
 		case 'moved':
-			pixelsloth_discord_send( 'commission', ( 'done' === $e['status'] ? '✅ ' : '🔄 ' ) . $title . ' → ' . $status, $who . ' moved it.', $fields, 'done' === $e['status'] ? 0x57F287 : 0xFEE75C, pixelsloth_commissions_url() );
+			pixelsloth_discord_send( 'commission', ( 'done' === $e['status'] ? '✅ ' : '🔄 ' ) . $title . ' → ' . $status, $who . ' moved it.', $fields, array( 'new' => 0x3BA5F5, 'active' => 0xF5A524, 'waiting' => 0xA970FF, 'done' => 0x57F287 )[ $e['status'] ] ?? 0x3BA5F5, pixelsloth_commissions_url() );
 			break;
 		case 'deleted':
 			pixelsloth_discord_send( 'commission', '🗑️ Commission removed: ' . $title, $who . ' removed it from the board.', array(), 0xED4245, pixelsloth_commissions_url() );
@@ -196,7 +196,7 @@ add_action(
 			$lines[] = '• ' . pixelsloth_commission_name( $c ) . $who . ' · ' . pixelsloth_due_label( $c['due'] );
 		}
 		update_option( 'pixelsloth_discord_last_due', $today, false );
-		pixelsloth_discord_send( 'due', '⏰ Commissions due today or overdue', implode( "\n", $lines ), array(), 0xEF4A56, pixelsloth_commissions_url() );
+		pixelsloth_discord_send( 'due', '⏰ Commissions due today or overdue', implode( "\n", $lines ), array(), 0xFF6B35, pixelsloth_commissions_url() );
 	}
 );
 
@@ -226,7 +226,7 @@ add_action(
 			return;
 		}
 		set_transient( $key, 1, 6 * HOUR_IN_SECONDS );
-		pixelsloth_discord_send( 'activity', '🔑 ' . $user->display_name . ' logged in', 'Signed in to the website.', array(), 0x99AAB5 );
+		pixelsloth_discord_send( 'activity', '🔑 ' . $user->display_name . ' logged in', 'Signed in to the website.', array(), 0x2DD4BF );
 	},
 	10,
 	2
@@ -247,7 +247,7 @@ add_action(
 		}
 		set_transient( $key, 1, 30 * MINUTE_IN_SECONDS );
 		$title = get_the_title( $id ) ? get_the_title( $id ) : '(no title)';
-		pixelsloth_discord_send( 'activity', '✏️ Updated: ' . $title, pixelsloth_discord_who() . ' edited a published ' . strtolower( pixelsloth_type_label( $after ) ) . '.', array(), 0x99AAB5, get_permalink( $id ) );
+		pixelsloth_discord_send( 'activity', '✏️ Updated: ' . $title, pixelsloth_discord_who() . ' edited a published ' . strtolower( pixelsloth_type_label( $after ) ) . '.', array(), 0xEB459E, get_permalink( $id ) );
 	},
 	10,
 	3
