@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.9.6
+Version: 1.9.7
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2538,3 +2538,12 @@ body.ps-lb-open { overflow: hidden; }
 /* "Staff Login" nav link: quieter than the main links */
 .ps-nav .ps-login-link a { opacity: 0.75; font-size: 0.92em; }
 .ps-nav .ps-login-link a:hover { opacity: 1; }
+
+/* Headings and links in portfolio item text always use the theme colours, even when the text was pasted in with its own (for example blue) colours. */
+.ps-product-main .ps-prose h2, .ps-product-main .ps-prose h3, .ps-product-main .ps-prose h4, .ps-product-main .ps-prose h5, .ps-product-main .ps-prose h6,
+.ps-product-main .ps-prose h2 *, .ps-product-main .ps-prose h3 *, .ps-product-main .ps-prose h4 *, .ps-product-main .ps-prose h5 *, .ps-product-main .ps-prose h6 * {
+	color: var(--ps-red-light) !important;
+}
+.ps-product-main .ps-prose a, .ps-product-main .ps-prose a * { color: var(--ps-red-light) !important; }
+.ps-product-main .ps-prose a:hover, .ps-product-main .ps-prose a:hover * { color: #fff !important; }
+.ps-product-main .ps-prose .wp-block-button__link, .ps-product-main .ps-prose .wp-block-button__link * { color: #fff !important; }
