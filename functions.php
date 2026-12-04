@@ -536,3 +536,36 @@ add_filter(
 	10,
 	2
 );
+
+/**
+ * Holiday sale banner under the homepage "Services" heading.
+ * Added here instead of in the homepage template, so it shows even if the homepage was saved in the Site Editor.
+ * Disappears by itself after the end date (site time zone). To change it, edit the text and date below.
+ */
+function pixelsloth_sale_banner_html() {
+	$ends = '2026-12-25';
+	$text = 'Through <strong>December 25th</strong>, all prices are <strong>50% off</strong>!';
+	$tag  = 'Holiday Sale';
+	if ( wp_date( 'Y-m-d' ) > $ends ) {
+		return '';
+	}
+	return '<div class="wp-block-group ps-sale-banner"><p><span class="ps-sale-tag">' . esc_html( $tag ) . '</span> ' . wp_kses( $text, array( 'strong' => array() ) ) . '</p></div>';
+}
+
+add_filter(
+	'render_block',
+	function ( $content, $block ) {
+		static $done = false;
+		if ( $done || 'core/group' !== $block['blockName'] || ! is_front_page() ) {
+			return $content;
+		}
+		$class = isset( $block['attrs']['className'] ) ? (string) $block['attrs']['className'] : '';
+		if ( false === strpos( $class, 'ps-section-head' ) || ! preg_match( '#<h2[^>]*>\s*Services\s*</h2>#i', $content ) ) {
+			return $content;
+		}
+		$done = true;
+		return $content . pixelsloth_sale_banner_html();
+	},
+	10,
+	2
+);
