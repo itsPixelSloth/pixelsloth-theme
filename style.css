@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.11.11
+Version: 1.11.12
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -708,6 +708,53 @@ mark.ps-grad {
 	background: var(--ps-red);
 	border-radius: 0 0 10px 10px;
 	box-shadow: 0 0 16px var(--ps-glow);
+}
+
+/* Sale / alert banner above the services cards. Hides itself after the date in its "ps-ends-YYYY-MM-DD" class. */
+.ps-sale-banner {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0 0 1.5rem !important;
+	padding: 0.85rem 1.25rem;
+	text-align: center;
+	border: 1px solid var(--ps-border-hot);
+	border-radius: 14px;
+	background: linear-gradient(90deg, rgba(239, 74, 86, 0.18), rgba(239, 74, 86, 0.06) 50%, rgba(239, 74, 86, 0.18));
+	box-shadow: 0 0 34px -12px var(--ps-glow);
+}
+
+.ps-sale-banner p {
+	margin: 0;
+	font-size: 0.98rem;
+	line-height: 1.6;
+	color: #f4f4f5;
+}
+
+.ps-sale-banner strong {
+	color: var(--ps-red);
+}
+
+.ps-sale-tag {
+	display: inline-block;
+	margin-right: 0.7rem;
+	padding: 0.2rem 0.75rem;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	vertical-align: 0.1em;
+	color: #fff;
+	background: var(--ps-red);
+	border-radius: 8px;
+	box-shadow: 0 0 16px var(--ps-glow);
+}
+
+@media (max-width: 600px) {
+	.ps-sale-tag {
+		display: table;
+		margin: 0 auto 0.45rem;
+	}
 }
 
 /* Testimonials */

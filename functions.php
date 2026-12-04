@@ -522,3 +522,17 @@ add_filter(
 	},
 	20
 );
+
+// A sale banner hides itself after the day in its "ps-ends-YYYY-MM-DD" class (site time zone), so it never shows an expired sale.
+add_filter(
+	'render_block',
+	function ( $content, $block ) {
+		$class = isset( $block['attrs']['className'] ) ? (string) $block['attrs']['className'] : '';
+		if ( false !== strpos( $class, 'ps-sale-banner' ) && preg_match( '/ps-ends-(\d{4}-\d{2}-\d{2})/', $class, $m ) && wp_date( 'Y-m-d' ) > $m[1] ) {
+			return '';
+		}
+		return $content;
+	},
+	10,
+	2
+);
