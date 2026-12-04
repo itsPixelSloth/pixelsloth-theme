@@ -172,7 +172,7 @@ add_shortcode(
 				}
 				$html .= $tile( $drafts, 'Drafts waiting', admin_url( 'edit.php?post_status=draft&post_type=post' ) );
 				$html .= $tile( pixelsloth_open_commissions(), 'Open commissions', pixelsloth_commissions_url() );
-				$html .= $tile( pixelsloth_views_today(), 'Views today' );
+				$html .= $tile( pixelsloth_views_today(), 'Views today', ( class_exists( 'Jetpack' ) && current_user_can( 'manage_options' ) ) ? admin_url( 'admin.php?page=stats' ) : home_url( '/' ) );
 				if ( current_user_can( 'update_plugins' ) ) {
 					$up = 0;
 					$pl = get_site_transient( 'update_plugins' );
