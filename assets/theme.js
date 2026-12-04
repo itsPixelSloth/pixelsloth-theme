@@ -110,6 +110,155 @@
 		requestAnimationFrame(loop);
 	})();
 
+	/* Seasonal effects inside the site alert banner (snow, hearts, fireworks...).
+	   Drawn on a small canvas behind the text. Off when the visitor's device asks for reduced motion,
+	   and paused when the banner is off screen or the tab is hidden. psFx(box, type) returns a "stop" function. */
+	var psFx = function (host, type) {
+		var none = function () {};
+		if (reduce || !host || !type || type === 'none') { return none; }
+		var cv = document.createElement('canvas');
+		var ctx = cv.getContext && cv.getContext('2d');
+		if (!ctx) { return none; }
+		cv.className = 'ps-fx-canvas';
+		cv.setAttribute('aria-hidden', 'true');
+		host.classList.add('has-fx');
+		host.insertBefore(cv, host.firstChild);
+
+		var W = 0, H = 0, parts = [], raf = 0, last = 0, seen = true, stopped = false, burstIn = 0, t = 0;
+		var R = function (a, b) { return a + Math.random() * (b - a); };
+		var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
+		var size = function () {
+			var dpr = Math.min(window.devicePixelRatio || 1, 2);
+			W = host.clientWidth; H = host.clientHeight;
+			cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		};
+		var COLORS = {
+			hearts: ['#ef4a56', '#ff8a93', '#f472b6', '#fda4af'],
+			confetti: ['#ef4a56', '#facc15', '#4ade80', '#60a5fa', '#c084fc', '#ffffff'],
+			clovers: ['#22c55e', '#4ade80', '#16a34a'],
+			flowers: ['#f9a8d4', '#fbcfe8', '#ffffff', '#fde68a'],
+			leaves: ['#f97316', '#ea580c', '#b45309', '#facc15', '#dc2626'],
+			bats: ['#a78bfa', '#8b5cf6'],
+			fireworks: ['#ef4a56', '#facc15', '#60a5fa', '#4ade80', '#f472b6', '#ffffff']
+		};
+		/* How many pieces for this banner's size (fewer on small screens). */
+		var amount = function () {
+			var per = { snow: 1100, hearts: 4500, confetti: 2200, clovers: 4500, flowers: 3000, leaves: 3500, bats: 14000 }[type] || 3000;
+			return Math.max(4, Math.min(80, Math.round((W * H) / per)));
+		};
+		var spawn = function (fresh) {
+			var p = { x: R(0, W), y: fresh ? R(0, H) : -12, r: R(0, 6.28), vr: R(-0.04, 0.04), ph: R(0, 6.28), c: pick(COLORS[type] || ['#fff']) };
+			if (type === 'snow') { p.s = R(0.8, 2.4); p.vy = R(0.2, 0.55); p.a = R(0.45, 0.9); }
+			else if (type === 'hearts') { p.s = R(5, 9); p.vy = -R(0.15, 0.4); p.a = R(0.35, 0.7); p.y = fresh ? R(0, H) : H + 10; }
+			else if (type === 'confetti') { p.s = R(3, 6); p.vy = R(0.35, 0.8); p.a = R(0.55, 0.9); p.vr = R(-0.12, 0.12); }
+			else if (type === 'clovers') { p.s = R(3, 5); p.vy = R(0.2, 0.45); p.a = R(0.4, 0.75); }
+			else if (type === 'flowers') { p.s = R(2.5, 4.5); p.vy = R(0.2, 0.45); p.a = R(0.45, 0.85); p.vr = R(-0.05, 0.05); }
+			else if (type === 'leaves') { p.s = R(3.5, 6); p.vy = R(0.25, 0.55); p.a = R(0.45, 0.85); p.vr = R(-0.06, 0.06); }
+			else if (type === 'bats') { p.s = R(6, 10); p.vx = (Math.random() < 0.5 ? -1 : 1) * R(0.4, 0.9); p.vy = 0; p.a = R(0.45, 0.75); p.x = fresh ? R(0, W) : (p.vx > 0 ? -15 : W + 15); p.y = R(H * 0.15, H * 0.85); }
+			return p;
+		};
+		var burst = function () {
+			var x = R(W * 0.06, W * 0.94), y = R(H * 0.2, H * 0.6), c = pick(COLORS.fireworks), n = 30, sp = Math.max(0.8, H / 32);
+			for (var i = 0; i < n; i++) {
+				var ang = (i / n) * 6.28 + R(-0.1, 0.1), v = sp * R(0.6, 1.1);
+				parts.push({ x: x, y: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: 1, fade: R(0.012, 0.018), s: R(1.3, 2.2), c: Math.random() < 0.2 ? '#ffffff' : c });
+			}
+		};
+		var heart = function (s) {
+			ctx.beginPath();
+			ctx.moveTo(0, s * 0.35);
+			ctx.bezierCurveTo(-s * 0.9, -s * 0.25, -s * 0.35, -s * 0.95, 0, -s * 0.4);
+			ctx.bezierCurveTo(s * 0.35, -s * 0.95, s * 0.9, -s * 0.25, 0, s * 0.35);
+			ctx.fill();
+		};
+		var clover = function (s) {
+			for (var k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(Math.cos(k * 1.571) * s * 0.55, Math.sin(k * 1.571) * s * 0.55, s * 0.55, 0, 6.28); ctx.fill(); }
+		};
+		var bat = function (s, flap) {
+			var f = flap * s * 0.45;
+			ctx.beginPath();
+			ctx.moveTo(0, -s * 0.15);
+			ctx.lineTo(-s * 0.35, -s * 0.1 - f * 0.4); ctx.lineTo(-s, -f); ctx.lineTo(-s * 0.75, s * 0.15); ctx.lineTo(-s * 0.5, s * 0.05); ctx.lineTo(-s * 0.25, s * 0.25);
+			ctx.lineTo(0, s * 0.15);
+			ctx.lineTo(s * 0.25, s * 0.25); ctx.lineTo(s * 0.5, s * 0.05); ctx.lineTo(s * 0.75, s * 0.15); ctx.lineTo(s, -f); ctx.lineTo(s * 0.35, -s * 0.1 - f * 0.4);
+			ctx.closePath(); ctx.fill();
+			ctx.beginPath(); ctx.ellipse(0, 0, s * 0.16, s * 0.28, 0, 0, 6.28); ctx.fill();
+		};
+		var draw = function (p) {
+			ctx.save();
+			ctx.globalAlpha = p.a;
+			ctx.fillStyle = p.c;
+			ctx.translate(p.x, p.y);
+			if (type === 'snow') { ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.28); ctx.fill(); }
+			else if (type === 'hearts') { ctx.rotate(Math.sin(p.ph) * 0.25); heart(p.s); }
+			else if (type === 'confetti') { ctx.rotate(p.r); ctx.scale(1, Math.cos(p.ph * 2)); ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); }
+			else if (type === 'clovers') { ctx.rotate(p.r); clover(p.s); }
+			else if (type === 'flowers') { ctx.rotate(p.r); ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.55, 0, 0, 6.28); ctx.fill(); }
+			else if (type === 'leaves') { ctx.rotate(p.r); ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.45, 0, 0, 6.28); ctx.fill(); }
+			else if (type === 'bats') { if (p.vx < 0) { ctx.scale(-1, 1); } bat(p.s, Math.sin(p.ph * 3)); }
+			ctx.restore();
+		};
+		var frame = function (now) {
+			raf = 0;
+			if (stopped) { return; }
+			var dt = last ? Math.min(3, (now - last) / 16.67) : 1;
+			last = now; t += dt;
+			if (host.clientWidth !== W || host.clientHeight !== H) { size(); }
+			ctx.clearRect(0, 0, W, H);
+			if (type === 'fireworks') {
+				burstIn -= dt;
+				if (burstIn <= 0) { burst(); burstIn = R(25, 60); }
+				for (var i = parts.length - 1; i >= 0; i--) {
+					var q = parts[i];
+					q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= Math.pow(0.96, dt); q.vy = q.vy * Math.pow(0.96, dt) + 0.02 * dt;
+					q.life -= q.fade * dt;
+					if (q.life <= 0) { parts.splice(i, 1); continue; }
+					ctx.globalAlpha = q.life * 0.9; ctx.fillStyle = q.c;
+					ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, 6.28); ctx.fill();
+				}
+				ctx.globalAlpha = 1;
+			} else {
+				var want = amount();
+				while (parts.length < want) { parts.push(spawn(true)); }
+				if (parts.length > want) { parts.length = want; }
+				for (var j = 0; j < parts.length; j++) {
+					var p = parts[j];
+					p.ph += 0.03 * dt; p.r += p.vr * dt;
+					if (type === 'bats') {
+						p.x += p.vx * dt; p.y += Math.sin(p.ph) * 0.25 * dt;
+						if (p.x < -20 || p.x > W + 20) { parts[j] = spawn(false); }
+					} else {
+						p.y += p.vy * dt; p.x += Math.sin(p.ph) * 0.25 * dt;
+						if (type === 'hearts' && p.y < H * 0.3) { p.a = Math.max(0, p.a - 0.01 * dt); }
+						if (p.y > H + 12 || p.y < -12 || p.a <= 0 || p.x < -12 || p.x > W + 12) { parts[j] = spawn(false); }
+					}
+					draw(p);
+				}
+			}
+			go();
+		};
+		var go = function () { if (!raf && !stopped && seen && !document.hidden) { raf = window.requestAnimationFrame(frame); } };
+		var onVis = function () { last = 0; go(); };
+		document.addEventListener('visibilitychange', onVis);
+		var io = null;
+		if ('IntersectionObserver' in window) {
+			io = new IntersectionObserver(function (en) { seen = en[0].isIntersecting; last = 0; go(); });
+			io.observe(host);
+		}
+		size();
+		go();
+		return function () {
+			stopped = true;
+			if (raf) { window.cancelAnimationFrame(raf); }
+			if (io) { io.disconnect(); }
+			document.removeEventListener('visibilitychange', onVis);
+			if (cv.parentNode) { cv.parentNode.removeChild(cv); }
+			host.classList.remove('has-fx');
+		};
+	};
+	Array.prototype.forEach.call(document.querySelectorAll('.ps-sale-banner[data-ps-fx]'), function (b) { psFx(b, b.getAttribute('data-ps-fx')); });
+
 	/* Staff Hub: server status refresh, quick-copy snippets, shared notes. */
 	(function () {
 		var cfg = window.PS_STAFF;
@@ -224,7 +373,10 @@
 			var alerts = [];
 			try { alerts = JSON.parse(al.getAttribute('data-ps-alerts')) || []; } catch (e) {}
 			var aToday = al.getAttribute('data-ps-today') || '';
-			var aModal = null;
+			var aModal = null, aStopFx = null;
+			var fxList = {};
+			try { fxList = JSON.parse(al.getAttribute('data-ps-fx-list')) || {}; } catch (e) {}
+			var fxLabel = function (fx) { return fxList[fx] && fx !== 'none' ? 'Effect: ' + fxList[fx] : 'No effect'; };
 			var aDate = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
 			var aNice = function (s) { return aDate(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
 			var aDays = function (s) { return Math.round((aDate(s) - aDate(aToday)) / 86400000); };
@@ -247,7 +399,7 @@
 				if (res && res.success) { alerts = res.data; aRender(); return; }
 				window.alert((res && typeof res.data === 'string') ? res.data : 'Could not save. Try again.');
 			};
-			var aClose = function () { if (aModal) { document.body.removeChild(aModal); aModal = null; document.removeEventListener('keydown', aKey); } };
+			var aClose = function () { if (aStopFx) { aStopFx(); aStopFx = null; } if (aModal) { document.body.removeChild(aModal); aModal = null; document.removeEventListener('keydown', aKey); } };
 			var aKey = function (e) { if (e.key === 'Escape') { aClose(); } };
 			var aField = function (labelText, node, hint) {
 				var w = el('label', 'ps-form-row'); w.appendChild(el('span', 'ps-form-label', labelText)); w.appendChild(node);
@@ -257,7 +409,7 @@
 			var aOpen = function (a) {
 				aClose();
 				var isNew = !a;
-				a = a || { tag: 'Sale', text: '', start: aToday, end: '' };
+				a = a || { tag: 'Sale', text: '', start: aToday, end: '', fx: 'none' };
 				aModal = el('div', 'ps-modal');
 				var box = el('div', 'ps-modal-box');
 				box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
@@ -272,6 +424,13 @@
 				two.appendChild(aField('Starts', start, 'Empty = right away'));
 				two.appendChild(aField('Ends (last day shown)', end, 'Empty = until you delete it'));
 				box.appendChild(two);
+				var fx = el('select', 'ps-field');
+				Object.keys(fxList).forEach(function (k) {
+					var o = el('option', null, fxList[k]);
+					o.value = k; fx.appendChild(o);
+				});
+				fx.value = fxList[a.fx] ? a.fx : 'none';
+				box.appendChild(aField('Effect', fx, 'Plays inside the banner. Visitors who turned off animations on their device won\u2019t see it.'));
 				box.appendChild(el('span', 'ps-form-label', 'Preview'));
 				var prev = el('div', 'ps-sale-banner ps-alert-preview');
 				var pp = el('p'); prev.appendChild(pp);
@@ -282,13 +441,15 @@
 				};
 				tag.addEventListener('input', drawPrev); text.addEventListener('input', drawPrev); drawPrev();
 				box.appendChild(prev);
+				var fxPrev = function () { if (aStopFx) { aStopFx(); } aStopFx = psFx(prev, fx.value); };
+				fx.addEventListener('change', fxPrev);
 				var bar = el('div', 'ps-modal-bar');
 				var ok = el('button', 'ps-mini ps-mini--hot', isNew ? 'Create alert' : 'Save'); ok.type = 'button';
 				var no = el('button', 'ps-mini', 'Cancel'); no.type = 'button';
 				ok.onclick = function () {
 					if (!text.value.trim()) { text.focus(); return; }
 					if (start.value && end.value && end.value < start.value) { window.alert('The end date is before the start date.'); end.focus(); return; }
-					var next = { id: a.id || '', tag: tag.value.trim(), text: text.value.trim(), start: start.value, end: end.value };
+					var next = { id: a.id || '', tag: tag.value.trim(), text: text.value.trim(), start: start.value, end: end.value, fx: fx.value };
 					aClose();
 					post('ps_alert_save', { data: JSON.stringify(next) }).then(aApply).catch(function () { window.alert('Could not save. Check your connection.'); });
 				};
@@ -304,6 +465,7 @@
 				aModal.addEventListener('mousedown', function (e) { if (e.target === aModal) { aClose(); } });
 				document.body.appendChild(aModal);
 				document.addEventListener('keydown', aKey);
+				fxPrev();
 				text.focus();
 			};
 			var aDelete = function (a) {
@@ -321,6 +483,7 @@
 					row.appendChild(top);
 					var msg = el('div', 'ps-alert-text'); aFill(msg, a.text); row.appendChild(msg);
 					row.appendChild(el('div', 'ps-alert-when', aWhen(a)));
+					row.appendChild(el('div', 'ps-alert-when', fxLabel(a.fx)));
 					var acts = el('div', 'ps-alert-acts');
 					var ed = el('button', 'ps-mini', 'Edit'); ed.type = 'button'; ed.onclick = function () { aOpen(a); };
 					var dl = el('button', 'ps-mini ps-mini--danger', 'Delete'); dl.type = 'button'; dl.onclick = function () { aDelete(a); };

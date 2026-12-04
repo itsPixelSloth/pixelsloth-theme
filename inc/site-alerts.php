@@ -68,6 +68,28 @@ function pixelsloth_alerts_for_staff() {
 	return $out;
 }
 
+/* ---------- Seasonal effects (snow, hearts, fireworks...) that play inside the banner ---------- */
+
+/** Effect choices for the Staff Hub dropdown. Staff pick one per alert; new and older alerts start with no effect. */
+function pixelsloth_alert_effects() {
+	return array(
+		'none'      => 'No effect',
+		'snow'      => 'Falling snow',
+		'hearts'    => 'Floating hearts',
+		'fireworks' => 'Fireworks',
+		'confetti'  => 'Confetti',
+		'clovers'   => 'Four-leaf clovers',
+		'flowers'   => 'Spring petals',
+		'leaves'    => 'Autumn leaves',
+		'bats'      => 'Spooky bats',
+	);
+}
+
+/** The effect chosen for an alert ("none" for no effect). */
+function pixelsloth_alert_effect_now( $a ) {
+	return isset( $a['fx'] ) && isset( pixelsloth_alert_effects()[ $a['fx'] ] ) ? $a['fx'] : 'none';
+}
+
 /** Message text with **double stars** turned into red highlighted words. */
 function pixelsloth_alert_text_html( $text ) {
 	return preg_replace( '/\*\*(.+?)\*\*/s', '<strong>$1</strong>', esc_html( $text ) );
@@ -81,7 +103,9 @@ function pixelsloth_alerts_html() {
 			continue;
 		}
 		$tag   = '' !== trim( $a['tag'] ) ? '<span class="ps-sale-tag">' . esc_html( $a['tag'] ) . '</span> ' : '';
-		$html .= '<div class="wp-block-group ps-sale-banner"><p>' . $tag . pixelsloth_alert_text_html( $a['text'] ) . '</p></div>';
+		$fx    = pixelsloth_alert_effect_now( $a );
+		$fx    = 'none' !== $fx ? ' data-ps-fx="' . esc_attr( $fx ) . '"' : '';
+		$html .= '<div class="wp-block-group ps-sale-banner"' . $fx . '><p>' . $tag . pixelsloth_alert_text_html( $a['text'] ) . '</p></div>';
 	}
 	return $html;
 }
@@ -109,7 +133,7 @@ add_filter(
 /* ---------- Staff Hub section (main column, right after the "Create" buttons) ---------- */
 
 function pixelsloth_alerts_panel() {
-	return '<h2 class="wp-block-heading ps-staff-title">Site alerts</h2><div class="ps-alerts-main" data-ps-alerts="' . esc_attr( wp_json_encode( pixelsloth_alerts_for_staff() ) ) . '" data-ps-today="' . esc_attr( wp_date( 'Y-m-d' ) ) . '"></div>';
+	return '<h2 class="wp-block-heading ps-staff-title">Site alerts</h2><div class="ps-alerts-main" data-ps-alerts="' . esc_attr( wp_json_encode( pixelsloth_alerts_for_staff() ) ) . '" data-ps-today="' . esc_attr( wp_date( 'Y-m-d' ) ) . '" data-ps-fx-list="' . esc_attr( wp_json_encode( pixelsloth_alert_effects() ) ) . '"></div>';
 }
 
 // Added after the "Create" buttons' output rather than as its own block, so it appears even if the Staff page was saved in the Site Editor.
@@ -159,6 +183,7 @@ add_action(
 			'text'  => mb_substr( sanitize_text_field( isset( $in['text'] ) ? $in['text'] : '' ), 0, 200 ),
 			'start' => isset( $in['start'] ) ? sanitize_text_field( $in['start'] ) : '',
 			'end'   => isset( $in['end'] ) ? sanitize_text_field( $in['end'] ) : '',
+			'fx'    => isset( $in['fx'] ) && is_string( $in['fx'] ) && isset( pixelsloth_alert_effects()[ $in['fx'] ] ) ? $in['fx'] : 'none',
 		);
 		if ( '' === trim( $a['text'] ) ) {
 			wp_send_json_error( 'Write a message for the alert.', 400 );
