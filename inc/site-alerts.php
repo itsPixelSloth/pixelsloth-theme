@@ -106,18 +106,18 @@ add_filter(
 	2
 );
 
-/* ---------- Staff Hub box (shown right under "Site at a glance") ---------- */
+/* ---------- Staff Hub section (main column, right after the "Create" buttons) ---------- */
 
 function pixelsloth_alerts_panel() {
-	return pixelsloth_panel_box( 'alerts', 'Site alerts', '<div data-ps-alerts="' . esc_attr( wp_json_encode( pixelsloth_alerts_for_staff() ) ) . '" data-ps-today="' . esc_attr( wp_date( 'Y-m-d' ) ) . '"></div>' );
+	return '<h2 class="wp-block-heading ps-staff-title">Site alerts</h2><div class="ps-alerts-main" data-ps-alerts="' . esc_attr( wp_json_encode( pixelsloth_alerts_for_staff() ) ) . '" data-ps-today="' . esc_attr( wp_date( 'Y-m-d' ) ) . '"></div>';
 }
 
-// Added after the "glance" box's output rather than as its own block, so it appears even if the Staff page was saved in the Site Editor.
+// Added after the "Create" buttons' output rather than as its own block, so it appears even if the Staff page was saved in the Site Editor.
 add_filter(
 	'do_shortcode_tag',
 	function ( $output, $tag, $attr ) {
 		static $done = false;
-		if ( $done || 'ps_staff_panel' !== $tag || ! is_array( $attr ) || empty( $attr['type'] ) || 'glance' !== $attr['type'] || ! pixelsloth_staff_can() ) {
+		if ( $done || 'ps_staff_links' !== $tag || ! is_array( $attr ) || empty( $attr['group'] ) || 'create' !== $attr['group'] || ! pixelsloth_staff_can() ) {
 			return $output;
 		}
 		$done = true;
