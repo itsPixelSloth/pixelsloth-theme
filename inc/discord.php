@@ -22,6 +22,7 @@ function pixelsloth_discord_settings() {
 	$o = is_array( $o ) ? $o : array();
 	$d = array(
 		'url'    => '',
+		'purl'   => '',
 		'events' => array( 'commission' => 1, 'due' => 1, 'posts' => 1, 'activity' => 1 ),
 	);
 	$o = array_merge( $d, $o );
@@ -41,6 +42,8 @@ function pixelsloth_discord_public( $s ) {
 		'connected' => $ok,
 		'hint'      => $ok ? '…' . substr( $s['url'], -4 ) : '',
 		'events'    => array_map( 'intval', $s['events'] ),
+		'pconnected' => pixelsloth_discord_valid_url( $s['purl'] ),
+		'phint'     => pixelsloth_discord_valid_url( $s['purl'] ) ? '…' . substr( $s['purl'], -4 ) : '',
 	);
 }
 
@@ -332,6 +335,142 @@ add_action(
 		$r = pixelsloth_discord_send( '', '✅ Test from your website', pixelsloth_discord_who() . ' sent a test message from the Staff Hub. Alerts are working.', array(), 0x57F287, home_url( '/' ), true );
 		if ( true === $r ) {
 			wp_send_json_success( 'Sent! Check your Discord channel.' );
+		}
+		wp_send_json_error( is_string( $r ) ? $r : 'Add a webhook link first.', 400 );
+	}
+);
+
+/* ---------- New portfolio items go to the public #portfolio channel (its own webhook) ---------- */
+function pixelsloth_discord_portfolio_send( $post, $wait = false ) {
+	$s = pixelsloth_discord_settings();
+	if ( ! pixelsloth_discord_valid_url( $s['purl'] ) ) {
+		return false;
+	}
+	$post  = get_post( $post );
+	$title = get_the_title( $post ) ? get_the_title( $post ) : 'New creation';
+	$embed = array(
+		'title'     => pixelsloth_mb_cut( $title, 250 ),
+		'url'       => get_permalink( $post ),
+		'color'     => 0xEF4A56,
+		'timestamp' => gmdate( 'c' ),
+		'footer'    => array( 'text' => 'pixelsloth.net' ),
+	);
+	$txt = trim( wp_strip_all_tags( has_excerpt( $post ) ? get_the_excerpt( $post ) : strip_shortcodes( $post->post_content ) ) );
+	$txt = trim( preg_replace( '/\s+/', ' ', $txt ) );
+	if ( '' !== $txt ) {
+		$embed['description'] = pixelsloth_mb_cut( $txt, 300 );
+	}
+	$img = get_the_post_thumbnail_url( $post, 'large' );
+	if ( $img ) {
+		$embed['image'] = array( 'url' => $img );
+	}
+	$terms = get_the_terms( $post, pixelsloth_portfolio_taxonomy() );
+	if ( $terms && ! is_wp_error( $terms ) ) {
+		$embed['fields'] = array( array( 'name' => 'Category', 'value' => pixelsloth_mb_cut( implode( ', ', wp_list_pluck( $terms, 'name' ) ), 200 ), 'inline' => true ) );
+	}
+	$res = wp_remote_post(
+		$s['purl'],
+		array(
+			'timeout'  => $wait ? 10 : 3,
+			'blocking' => $wait,
+			'headers'  => array( 'Content-Type' => 'application/json' ),
+			'body'     => wp_json_encode(
+				array(
+					'username'         => 'Pixel Sloth',
+					'content'          => '🎨 New in the portfolio!',
+					'allowed_mentions' => array( 'parse' => array() ),
+					'embeds'           => array( $embed ),
+				)
+			),
+		)
+	);
+	if ( ! $wait ) {
+		return ! is_wp_error( $res );
+	}
+	if ( is_wp_error( $res ) ) {
+		return $res->get_error_message();
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	return ( $code >= 200 && $code < 300 ) ? true : 'Discord answered with code ' . $code . '.';
+}
+
+function pixelsloth_discord_portfolio_maybe( $post ) {
+	$post = get_post( $post );
+	$cpt  = pixelsloth_portfolio_type_any();
+	if ( ! $post || ! $cpt || $cpt !== $post->post_type || 'publish' !== $post->post_status || wp_is_post_revision( $post ) ) {
+		return;
+	}
+	if ( get_post_meta( $post->ID, '_ps_discord_shared', true ) || ! pixelsloth_discord_valid_url( pixelsloth_discord_settings()['purl'] ) ) {
+		return;
+	}
+	update_post_meta( $post->ID, '_ps_discord_shared', time() ); // once per item, ever
+	pixelsloth_discord_portfolio_send( $post );
+}
+
+// Runs after the editor has saved the image and categories too, so the card is complete.
+add_action(
+	'wp_after_insert_post',
+	function ( $id, $post, $update, $before ) {
+		if ( $before && 'publish' === $before->post_status ) {
+			return;
+		}
+		pixelsloth_discord_portfolio_maybe( $post );
+	},
+	20,
+	4
+);
+
+// Scheduled items publish through a different path.
+add_action(
+	'transition_post_status',
+	function ( $new, $old, $post ) {
+		if ( 'future' === $old && 'publish' === $new ) {
+			pixelsloth_discord_portfolio_maybe( $post );
+		}
+	},
+	20,
+	3
+);
+
+add_action(
+	'wp_ajax_ps_discord_portfolio_save',
+	function () {
+		pixelsloth_ajax_guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Only administrators can change this.', 403 );
+		}
+		$s = pixelsloth_discord_settings();
+		if ( ! empty( $_POST['clear'] ) ) {
+			$s['purl'] = '';
+		} else {
+			$url = isset( $_POST['url'] ) ? trim( (string) wp_unslash( $_POST['url'] ) ) : '';
+			if ( '' === $url ) {
+				wp_send_json_error( 'Paste the webhook link for your #portfolio channel first.', 400 );
+			}
+			if ( ! pixelsloth_discord_valid_url( $url ) ) {
+				wp_send_json_error( 'That does not look like a Discord webhook link. It starts with https://discord.com/api/webhooks/', 400 );
+			}
+			$s['purl'] = $url;
+		}
+		update_option( 'pixelsloth_discord', $s, false );
+		wp_send_json_success( pixelsloth_discord_public( $s ) );
+	}
+);
+
+add_action(
+	'wp_ajax_ps_discord_portfolio_test',
+	function () {
+		pixelsloth_ajax_guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Only administrators can do this.', 403 );
+		}
+		$q = new WP_Query( array( 'post_type' => pixelsloth_portfolio_type_any() ?: 'post', 'posts_per_page' => 1, 'post_status' => 'publish', 'meta_key' => '_thumbnail_id', 'no_found_rows' => true ) );
+		if ( ! $q->posts ) {
+			wp_send_json_error( 'Publish a portfolio item first, then I can send it as a test.', 400 );
+		}
+		$r = pixelsloth_discord_portfolio_send( $q->posts[0], true );
+		if ( true === $r ) {
+			wp_send_json_success( 'Sent your latest portfolio item as a test. Check #portfolio.' );
 		}
 		wp_send_json_error( is_string( $r ) ? $r : 'Add a webhook link first.', 400 );
 	}

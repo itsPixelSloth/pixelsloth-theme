@@ -431,6 +431,26 @@
 				bar.appendChild(save); bar.appendChild(test);
 				if (dstate.connected) { var off = el('button', 'ps-mini ps-mini--danger', 'Disconnect'); off.type = 'button'; bar.appendChild(off); }
 				dc.appendChild(bar); dc.appendChild(msg);
+				var pbox = el('div', 'ps-dc-portfolio');
+				pbox.appendChild(el('h4', 'ps-dc-sub', 'Public #portfolio channel'));
+				pbox.appendChild(el('p', 'ps-dc-note', 'Every new portfolio item you publish is posted there with its picture. Use a separate webhook from the staff channel above.'));
+				var pl = el('div', 'ps-dc-state'); pl.appendChild(el('i', 'ps-dot ' + (dstate.pconnected ? 'is-on' : 'is-off'))); pl.appendChild(el('span', null, dstate.pconnected ? 'Connected (' + dstate.phint + ')' : 'Not connected yet')); pbox.appendChild(pl);
+				var purl = el('input', 'ps-field'); purl.type = 'url'; purl.autocomplete = 'off'; purl.spellcheck = false; purl.placeholder = dstate.pconnected ? 'Paste a new webhook link to replace it' : 'Paste the #portfolio webhook link'; pbox.appendChild(purl);
+				var pbar = el('div', 'ps-dc-bar');
+				var psave = el('button', 'ps-mini ps-mini--hot', 'Save'); psave.type = 'button';
+				var ptest = el('button', 'ps-mini', 'Send latest item as test'); ptest.type = 'button';
+				pbar.appendChild(psave); pbar.appendChild(ptest);
+				if (dstate.pconnected) { var poff = el('button', 'ps-mini ps-mini--danger', 'Disconnect'); poff.type = 'button'; pbar.appendChild(poff); }
+				pbox.appendChild(pbar); dc.appendChild(pbox);
+				var pmsg = el('div', 'ps-dc-msg'); pbox.appendChild(pmsg);
+				var psay = function (m, bad) { pmsg.textContent = m; pmsg.className = 'ps-dc-msg' + (bad ? ' is-bad' : ''); };
+				psave.onclick = function () { psay('Saving…'); post('ps_discord_portfolio_save', { url: purl.value.trim() }).then(function (r) { if (r && r.success) { dstate = r.data; drawDc(); say('Portfolio channel saved.'); } else { psay((r && r.data) || 'Could not save.', true); } }).catch(function () { psay('Could not save. Check your connection.', true); }); };
+				ptest.onclick = function () {
+					psay('Sending…');
+					var go = function () { post('ps_discord_portfolio_test', {}).then(function (r) { psay(r && r.data, !(r && r.success)); }).catch(function () { psay('Could not send.', true); }); };
+					if (purl.value.trim()) { post('ps_discord_portfolio_save', { url: purl.value.trim() }).then(function (r) { if (r && r.success) { dstate = r.data; go(); } else { psay((r && r.data) || 'Could not save.', true); } }); } else if (!dstate.pconnected) { psay('Paste the webhook link and press Save first.', true); } else { go(); }
+				};
+				if (poff) { poff.onclick = function () { if (window.confirm('Stop posting new portfolio items to Discord?')) { post('ps_discord_portfolio_save', { clear: 1 }).then(function (r) { if (r && r.success) { dstate = r.data; drawDc(); say('Portfolio channel disconnected.'); } }); } }; }
 				var how = el('details', 'ps-dc-how');
 				how.appendChild(el('summary', null, 'How do I get a webhook link?'));
 				var ol = el('ol');
