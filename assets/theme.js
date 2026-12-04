@@ -440,6 +440,7 @@
 				var psave = el('button', 'ps-mini ps-mini--hot', 'Save'); psave.type = 'button';
 				var ptest = el('button', 'ps-mini', 'Send latest item as test'); ptest.type = 'button';
 				pbar.appendChild(psave); pbar.appendChild(ptest);
+				if (dstate.pconnected) { var pfill = el('button', 'ps-mini', 'Post last 10 items'); pfill.type = 'button'; pbar.appendChild(pfill); }
 				if (dstate.pconnected) { var poff = el('button', 'ps-mini ps-mini--danger', 'Disconnect'); poff.type = 'button'; pbar.appendChild(poff); }
 				pbox.appendChild(pbar); dc.appendChild(pbox);
 				var pmsg = el('div', 'ps-dc-msg'); pbox.appendChild(pmsg);
@@ -450,6 +451,7 @@
 					var go = function () { post('ps_discord_portfolio_test', {}).then(function (r) { psay(r && r.data, !(r && r.success)); }).catch(function () { psay('Could not send.', true); }); };
 					if (purl.value.trim()) { post('ps_discord_portfolio_save', { url: purl.value.trim() }).then(function (r) { if (r && r.success) { dstate = r.data; go(); } else { psay((r && r.data) || 'Could not save.', true); } }); } else if (!dstate.pconnected) { psay('Paste the webhook link and press Save first.', true); } else { go(); }
 				};
+				if (pfill) { pfill.onclick = function () { if (!window.confirm('Post your 10 newest portfolio items to #portfolio now? Each one is posted once, so this is safe to press again.')) { return; } pfill.disabled = true; psay('Posting… this takes about 15 seconds.'); post('ps_discord_portfolio_backfill', {}).then(function (r) { pfill.disabled = false; psay(r && r.data, !(r && r.success)); }).catch(function () { pfill.disabled = false; psay('Could not post. Check your connection.', true); }); }; }
 				if (poff) { poff.onclick = function () { if (window.confirm('Stop posting new portfolio items to Discord?')) { post('ps_discord_portfolio_save', { clear: 1 }).then(function (r) { if (r && r.success) { dstate = r.data; drawDc(); say('Portfolio channel disconnected.'); } }); } }; }
 				var how = el('details', 'ps-dc-how');
 				how.appendChild(el('summary', null, 'How do I get a webhook link?'));

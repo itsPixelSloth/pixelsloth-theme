@@ -341,7 +341,7 @@ add_action(
 );
 
 /* ---------- New portfolio items go to the public #portfolio channel (its own webhook) ---------- */
-function pixelsloth_discord_portfolio_send( $post, $wait = false ) {
+function pixelsloth_discord_portfolio_send( $post, $wait = false, $intro = '🎨 New in the portfolio!' ) {
 	$s = pixelsloth_discord_settings();
 	if ( ! pixelsloth_discord_valid_url( $s['purl'] ) ) {
 		return false;
@@ -377,7 +377,7 @@ function pixelsloth_discord_portfolio_send( $post, $wait = false ) {
 			'body'     => wp_json_encode(
 				array(
 					'username'         => 'Pixel Sloth',
-					'content'          => '🎨 New in the portfolio!',
+					'content'          => $intro,
 					'allowed_mentions' => array( 'parse' => array() ),
 					'embeds'           => array( $embed ),
 				)
@@ -473,5 +473,42 @@ add_action(
 			wp_send_json_success( 'Sent your latest portfolio item as a test. Check #portfolio.' );
 		}
 		wp_send_json_error( is_string( $r ) ? $r : 'Add a webhook link first.', 400 );
+	}
+);
+
+// One-time helper: posts the latest portfolio items (oldest first) so a new channel is not empty.
+add_action(
+	'wp_ajax_ps_discord_portfolio_backfill',
+	function () {
+		pixelsloth_ajax_guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Only administrators can do this.', 403 );
+		}
+		if ( ! pixelsloth_discord_valid_url( pixelsloth_discord_settings()['purl'] ) ) {
+			wp_send_json_error( 'Connect the #portfolio webhook first.', 400 );
+		}
+		@set_time_limit( 90 ); // phpcs:ignore
+		$q     = new WP_Query( array( 'post_type' => pixelsloth_portfolio_type_any() ?: 'post', 'posts_per_page' => 10, 'post_status' => 'publish', 'orderby' => 'date', 'order' => 'DESC', 'no_found_rows' => true ) );
+		$posts = array_reverse( $q->posts );
+		$sent  = 0;
+		$skip  = 0;
+		foreach ( $posts as $p ) {
+			if ( get_post_meta( $p->ID, '_ps_discord_shared', true ) ) {
+				$skip++;
+				continue;
+			}
+			$r = pixelsloth_discord_portfolio_send( $p, true, '🎨 From the portfolio' );
+			if ( true !== $r ) {
+				wp_send_json_error( ( $sent ? 'Posted ' . $sent . ', then stopped: ' : '' ) . ( is_string( $r ) ? $r : 'Discord did not accept it.' ), 400 );
+			}
+			update_post_meta( $p->ID, '_ps_discord_shared', time() );
+			$sent++;
+			usleep( 1300000 ); // stay under Discord's rate limit
+		}
+		$msg = 'Posted ' . $sent . ' item' . ( 1 === $sent ? '' : 's' ) . ' to #portfolio.';
+		if ( $skip ) {
+			$msg .= ' ' . $skip . ' already shared, skipped.';
+		}
+		wp_send_json_success( $msg );
 	}
 );
