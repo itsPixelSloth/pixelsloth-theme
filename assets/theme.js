@@ -98,10 +98,14 @@
 			if (!running) {
 				return;
 			}
+			requestAnimationFrame(loop);
+			/* The pixels only need about 30 updates a second; drawing less leaves the browser free for the hero animation. */
+			if (now - last < 32) {
+				return;
+			}
 			var dt = Math.min((now - last) / 1000, 0.1);
 			last = now;
 			draw(dt);
-			requestAnimationFrame(loop);
 		}
 		requestAnimationFrame(loop);
 	})();

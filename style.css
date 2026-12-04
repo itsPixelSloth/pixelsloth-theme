@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.11.6
+Version: 1.11.7
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -499,11 +499,12 @@ mark.ps-grad {
 .ps-hero-art::before {
 	content: "";
 	position: absolute;
-	inset: 8% 4%;
-	background: radial-gradient(circle, rgba(239, 74, 86, 0.45), transparent 65%);
-	filter: blur(40px);
+	inset: -4% -8%;
+	background: radial-gradient(closest-side, rgba(239, 74, 86, 0.4), rgba(239, 74, 86, 0.14) 55%, transparent 100%);
 	z-index: 0;
-	animation: ps-breathe 5s ease-in-out infinite;
+	pointer-events: none;
+	will-change: opacity;
+	animation: ps-breathe 6s ease-in-out infinite;
 }
 
 .ps-hero-art img {
@@ -514,17 +515,21 @@ mark.ps-grad {
 	border-radius: 28px;
 	border: 1px solid var(--ps-border);
 	box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 0 60px -10px var(--ps-glow);
-	animation: ps-float 6s ease-in-out infinite;
+	will-change: transform;
+	backface-visibility: hidden;
+	transform: translate3d(0, 0, 0);
+	animation: ps-float 7s ease-in-out infinite;
 }
 
+/* Only transform and opacity are animated, so the browser's graphics chip does the work and nothing is repainted. */
 @keyframes ps-float {
-	0%, 100% { transform: translateY(0); }
-	50% { transform: translateY(-12px); }
+	0%, 100% { transform: translate3d(0, 0, 0); }
+	50% { transform: translate3d(0, -10px, 0); }
 }
 
 @keyframes ps-breathe {
-	0%, 100% { opacity: 0.7; transform: scale(1); }
-	50% { opacity: 1; transform: scale(1.08); }
+	0%, 100% { opacity: 0.65; }
+	50% { opacity: 1; }
 }
 
 /* Stats */
