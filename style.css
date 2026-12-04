@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.11.13
+Version: 1.11.14
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2698,3 +2698,36 @@ body.ps-lb-open { overflow: hidden; }
 
 /* Staff Hub: same heading gap on the Site at a glance box as the other boxes */
 .ps-box .ps-stats { margin-top: 0 !important; }
+
+/* ==========================================================================
+   Staff Hub: Site alerts box
+   ========================================================================== */
+.ps-alerts { display: grid; gap: 0.6rem; }
+.ps-alert {
+	display: grid; gap: 0.35rem;
+	padding: 0.75rem 0.85rem;
+	border: 1px solid var(--ps-border);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.02);
+}
+.ps-alert.is-live { border-color: var(--ps-border-hot); background: rgba(239, 74, 86, 0.07); }
+.ps-alert.is-ended { opacity: 0.55; }
+.ps-alert-top { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.ps-alert-status {
+	display: inline-flex; align-items: center; gap: 0.35rem;
+	padding: 0.1rem 0.55rem;
+	font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+	border-radius: 999px; border: 1px solid var(--ps-border);
+	color: var(--ps-muted);
+}
+.ps-alert-status.is-live { color: #86efac; border-color: rgba(74, 222, 128, 0.5); }
+.ps-alert-status.is-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.ps-alert-status.is-scheduled { color: #fcd34d; border-color: rgba(252, 211, 77, 0.45); }
+.ps-alert-tag { font-size: 0.85rem; color: #fff; }
+.ps-alert-text { font-size: 0.9rem; color: #e4e4e7; line-height: 1.45; overflow-wrap: anywhere; }
+.ps-alert-text strong { color: var(--ps-red); }
+.ps-alert-when { font-size: 0.8rem; color: var(--ps-muted); }
+.ps-alert-acts { display: flex; gap: 0.4rem; margin-top: 0.15rem; }
+.ps-alert-hint { font-size: 0.75rem; color: var(--ps-muted); }
+.ps-alert-preview { margin: 0 !important; }
+.ps-alert-preview p { font-size: 0.9rem; }

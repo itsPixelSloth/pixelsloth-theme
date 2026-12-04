@@ -218,6 +218,125 @@
 			render();
 		}
 
+		/* Site alerts (banners under the homepage Services heading). */
+		var al = document.querySelector('[data-ps-alerts]');
+		if (al) {
+			var alerts = [];
+			try { alerts = JSON.parse(al.getAttribute('data-ps-alerts')) || []; } catch (e) {}
+			var aToday = al.getAttribute('data-ps-today') || '';
+			var aModal = null;
+			var aDate = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+			var aNice = function (s) { return aDate(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+			var aDays = function (s) { return Math.round((aDate(s) - aDate(aToday)) / 86400000); };
+			var aIn = function (n) { return n === 0 ? 'today' : (n === 1 ? 'tomorrow' : 'in ' + n + ' days'); };
+			var aWhen = function (a) {
+				if (a.status === 'ended') { return 'Ended ' + aNice(a.end); }
+				if (a.status === 'scheduled') { return 'Starts ' + aNice(a.start) + ' (' + aIn(aDays(a.start)) + ')' + (a.end ? '' + ' \u00b7 ends ' + aNice(a.end) : ''); }
+				if (!a.end) { return 'No end date \u00b7 stays up until deleted'; }
+				var d = aDays(a.end);
+				return 'Ends ' + aNice(a.end) + (d === 0 ? ' (last day today)' : ' (' + aIn(d) + ')');
+			};
+			var aLabels = { live: 'Live', scheduled: 'Scheduled', ended: 'Ended' };
+			var aFill = function (node, text) {
+				node.textContent = '';
+				String(text || '').split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
+					if (/^\*\*[^*]+\*\*$/.test(part)) { node.appendChild(el('strong', null, part.slice(2, -2))); } else if (part) { node.appendChild(document.createTextNode(part)); }
+				});
+			};
+			var aApply = function (res) {
+				if (res && res.success) { alerts = res.data; aRender(); return; }
+				window.alert((res && typeof res.data === 'string') ? res.data : 'Could not save. Try again.');
+			};
+			var aClose = function () { if (aModal) { document.body.removeChild(aModal); aModal = null; document.removeEventListener('keydown', aKey); } };
+			var aKey = function (e) { if (e.key === 'Escape') { aClose(); } };
+			var aField = function (labelText, node, hint) {
+				var w = el('label', 'ps-form-row'); w.appendChild(el('span', 'ps-form-label', labelText)); w.appendChild(node);
+				if (hint) { w.appendChild(el('span', 'ps-alert-hint', hint)); }
+				return w;
+			};
+			var aOpen = function (a) {
+				aClose();
+				var isNew = !a;
+				a = a || { tag: 'Sale', text: '', start: aToday, end: '' };
+				aModal = el('div', 'ps-modal');
+				var box = el('div', 'ps-modal-box');
+				box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+				box.appendChild(el('h3', 'ps-modal-title', isNew ? 'New site alert' : 'Edit site alert'));
+				var tag = el('input', 'ps-field'); tag.type = 'text'; tag.maxLength = 30; tag.value = a.tag || ''; tag.placeholder = 'e.g. Holiday Sale';
+				var text = el('textarea', 'ps-field'); text.rows = 3; text.maxLength = 200; text.value = a.text || ''; text.placeholder = 'Through **December 25th**, all prices are **50% off**!';
+				var start = el('input', 'ps-field'); start.type = 'date'; start.value = a.start || '';
+				var end = el('input', 'ps-field'); end.type = 'date'; end.value = a.end || '';
+				box.appendChild(aField('Tag (the red label)', tag, 'Optional. Leave empty for no label.'));
+				box.appendChild(aField('Message', text, 'Put **double stars** around words to make them red.'));
+				var two = el('div', 'ps-form-two');
+				two.appendChild(aField('Starts', start, 'Empty = right away'));
+				two.appendChild(aField('Ends (last day shown)', end, 'Empty = until you delete it'));
+				box.appendChild(two);
+				box.appendChild(el('span', 'ps-form-label', 'Preview'));
+				var prev = el('div', 'ps-sale-banner ps-alert-preview');
+				var pp = el('p'); prev.appendChild(pp);
+				var drawPrev = function () {
+					pp.textContent = '';
+					if (tag.value.trim()) { pp.appendChild(el('span', 'ps-sale-tag', tag.value.trim())); pp.appendChild(document.createTextNode(' ')); }
+					var t = el('span'); aFill(t, text.value || 'Your message here'); pp.appendChild(t);
+				};
+				tag.addEventListener('input', drawPrev); text.addEventListener('input', drawPrev); drawPrev();
+				box.appendChild(prev);
+				var bar = el('div', 'ps-modal-bar');
+				var ok = el('button', 'ps-mini ps-mini--hot', isNew ? 'Create alert' : 'Save'); ok.type = 'button';
+				var no = el('button', 'ps-mini', 'Cancel'); no.type = 'button';
+				ok.onclick = function () {
+					if (!text.value.trim()) { text.focus(); return; }
+					if (start.value && end.value && end.value < start.value) { window.alert('The end date is before the start date.'); end.focus(); return; }
+					var next = { id: a.id || '', tag: tag.value.trim(), text: text.value.trim(), start: start.value, end: end.value };
+					aClose();
+					post('ps_alert_save', { data: JSON.stringify(next) }).then(aApply).catch(function () { window.alert('Could not save. Check your connection.'); });
+				};
+				no.onclick = aClose;
+				bar.appendChild(ok); bar.appendChild(no);
+				if (!isNew) {
+					var del = el('button', 'ps-mini ps-mini--danger', 'Delete'); del.type = 'button';
+					del.onclick = function () { aClose(); aDelete(a); };
+					bar.appendChild(del);
+				}
+				box.appendChild(bar);
+				aModal.appendChild(box);
+				aModal.addEventListener('mousedown', function (e) { if (e.target === aModal) { aClose(); } });
+				document.body.appendChild(aModal);
+				document.addEventListener('keydown', aKey);
+				text.focus();
+			};
+			var aDelete = function (a) {
+				if (!window.confirm('Delete the "' + (a.tag || 'site') + '" alert? It will disappear from the website right away.')) { return; }
+				post('ps_alert_delete', { id: a.id }).then(aApply).catch(function () { window.alert('Could not delete. Check your connection.'); });
+			};
+			var aRender = function () {
+				al.textContent = '';
+				var wrap = el('div', 'ps-alerts');
+				alerts.forEach(function (a) {
+					var row = el('div', 'ps-alert is-' + a.status);
+					var top = el('div', 'ps-alert-top');
+					top.appendChild(el('span', 'ps-alert-status is-' + a.status, aLabels[a.status] || a.status));
+					if (a.tag) { top.appendChild(el('strong', 'ps-alert-tag', a.tag)); }
+					row.appendChild(top);
+					var msg = el('div', 'ps-alert-text'); aFill(msg, a.text); row.appendChild(msg);
+					row.appendChild(el('div', 'ps-alert-when', aWhen(a)));
+					var acts = el('div', 'ps-alert-acts');
+					var ed = el('button', 'ps-mini', 'Edit'); ed.type = 'button'; ed.onclick = function () { aOpen(a); };
+					var dl = el('button', 'ps-mini ps-mini--danger', 'Delete'); dl.type = 'button'; dl.onclick = function () { aDelete(a); };
+					acts.appendChild(ed); acts.appendChild(dl);
+					row.appendChild(acts);
+					wrap.appendChild(row);
+				});
+				if (!alerts.length) { wrap.appendChild(el('span', 'ps-box-empty', 'No alerts right now. Add one to show a banner above your services.')); }
+				var add = el('button', 'ps-mini ps-add', '+ New alert'); add.type = 'button';
+				add.onclick = function () { aOpen(null); };
+				wrap.appendChild(add);
+				al.appendChild(wrap);
+			};
+			aRender();
+		}
+
 		/* Commission board. */
 		var bd = document.querySelector('[data-ps-board]');
 		if (bd) {
