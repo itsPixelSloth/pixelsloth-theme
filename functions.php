@@ -507,3 +507,4 @@ require_once get_theme_file_path( 'inc/staff-board.php' );
 require_once get_theme_file_path( 'inc/discord.php' );
 require_once get_theme_file_path( 'inc/portfolio-extras.php' );
 require_once get_theme_file_path( 'inc/login.php' );
+require_once get_theme_file_path( 'inc/visits.php' );

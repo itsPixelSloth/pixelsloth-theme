@@ -162,7 +162,6 @@ add_shortcode(
 				$posts  = $count( 'post', 'publish' );
 				$items  = $cpt ? $count( $cpt, 'publish' ) : null;
 				$drafts = $count( 'post', array( 'draft', 'pending' ) ) + ( $cpt ? $count( $cpt, array( 'draft', 'pending' ) ) : 0 );
-				$cm     = wp_count_comments();
 				$tile   = function ( $n, $label, $href = '' ) {
 					$inner = '<b>' . esc_html( (string) $n ) . '</b><span>' . esc_html( $label ) . '</span>';
 					return $href ? '<a class="ps-stat-i" href="' . esc_url( $href ) . '">' . $inner . '</a>' : '<div class="ps-stat-i">' . $inner . '</div>';
@@ -173,7 +172,7 @@ add_shortcode(
 				}
 				$html .= $tile( $drafts, 'Drafts waiting', admin_url( 'edit.php?post_status=draft&post_type=post' ) );
 				$html .= $tile( pixelsloth_open_commissions(), 'Open commissions', pixelsloth_commissions_url() );
-				$html .= $tile( (int) $cm->moderated, 'Comments to approve', admin_url( 'edit-comments.php?comment_status=moderated' ) );
+				$html .= $tile( pixelsloth_views_today(), 'Views today' );
 				if ( current_user_can( 'update_plugins' ) ) {
 					$up = 0;
 					$pl = get_site_transient( 'update_plugins' );
