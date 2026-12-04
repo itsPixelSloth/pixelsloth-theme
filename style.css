@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.9.7
+Version: 1.9.8
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2547,3 +2547,37 @@ body.ps-lb-open { overflow: hidden; }
 .ps-product-main .ps-prose a, .ps-product-main .ps-prose a * { color: var(--ps-red-light) !important; }
 .ps-product-main .ps-prose a:hover, .ps-product-main .ps-prose a:hover * { color: #fff !important; }
 .ps-product-main .ps-prose .wp-block-button__link, .ps-product-main .ps-prose .wp-block-button__link * { color: #fff !important; }
+
+/* Progress bar: sits inside the header, on its bottom edge, and scales with a transform (smooth on phones). */
+.ps-header .ps-progress.is-in-header,
+.admin-bar .ps-header .ps-progress.is-in-header {
+	position: absolute;
+	top: auto;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	z-index: 3;
+}
+.ps-progress i {
+	width: 100%;
+	transform: scaleX(0);
+	transform-origin: 0 50%;
+	will-change: transform;
+}
+
+/* Colours pasted into item text (blue headings, coloured bold text, <font> tags) follow the theme instead. */
+.ps-product-main .ps-prose strong[style*="color"], .ps-product-main .ps-prose b[style*="color"],
+.ps-product-main .ps-prose strong[class*="-color"], .ps-product-main .ps-prose b[class*="-color"],
+.ps-product-main .ps-prose p > strong:only-child, .ps-product-main .ps-prose p > b:only-child,
+.ps-product-main .ps-prose p > strong:only-child *, .ps-product-main .ps-prose p > b:only-child * {
+	color: var(--ps-red-light) !important;
+}
+.ps-product-main .ps-prose font,
+.ps-product-main .ps-prose [style^="color"], .ps-product-main .ps-prose [style*="; color"], .ps-product-main .ps-prose [style*=";color"], .ps-product-main .ps-prose [style*=" color:"],
+.ps-product-main .ps-prose [class*="has-"][class*="-color"]:not(.has-background):not(.wp-block-button__link) {
+	color: inherit !important;
+}
+.ps-product-main .ps-prose h2[class*="-color"], .ps-product-main .ps-prose h3[class*="-color"], .ps-product-main .ps-prose h4[class*="-color"],
+.ps-product-main .ps-prose h2[style*="color"], .ps-product-main .ps-prose h3[style*="color"], .ps-product-main .ps-prose h4[style*="color"] {
+	color: var(--ps-red-light) !important;
+}

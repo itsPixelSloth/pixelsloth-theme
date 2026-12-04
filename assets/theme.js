@@ -452,22 +452,25 @@
 		}
 	})();
 
-	/* Blog articles: reading progress bar. */
+	/* Reading progress bar. It lives inside the header so the browser keeps it glued to the header's bottom edge by itself,
+	   and it is drawn with a transform (no layout work while scrolling), so it stays smooth on phones. */
 	var bar = document.querySelector('.ps-progress i');
 	if (bar) {
 		var barWrap = bar.parentNode;
-		var updateBar = function () {
-			var h = document.documentElement.scrollHeight - window.innerHeight;
-			bar.style.width = (h > 0 ? Math.min(window.scrollY / h, 1) * 100 : 0) + '%';
-			/* Sit on the bottom edge of the header, whatever its height or the admin bar. */
-			if (header) {
-				var bottom = header.getBoundingClientRect().bottom;
-				barWrap.style.top = Math.max(0, bottom - barWrap.offsetHeight) + 'px';
-			}
+		if (header) { header.appendChild(barWrap); barWrap.classList.add('is-in-header'); }
+		var maxScroll = 0, ticking = false;
+		var measure = function () { maxScroll = document.documentElement.scrollHeight - window.innerHeight; };
+		var paint = function () {
+			ticking = false;
+			var p = maxScroll > 0 ? Math.min(Math.max(window.scrollY / maxScroll, 0), 1) : 0;
+			bar.style.transform = 'scaleX(' + p + ')';
 		};
-		updateBar();
-		window.addEventListener('scroll', updateBar, { passive: true });
-		window.addEventListener('resize', updateBar);
+		var onScroll = function () { if (!ticking) { ticking = true; window.requestAnimationFrame(paint); } };
+		measure(); paint();
+		window.addEventListener('scroll', onScroll, { passive: true });
+		window.addEventListener('resize', function () { measure(); onScroll(); });
+		window.addEventListener('load', function () { measure(); onScroll(); });
+		if ('ResizeObserver' in window) { new ResizeObserver(function () { measure(); onScroll(); }).observe(document.body); }
 	}
 
 	/* Cards: a soft red spotlight follows the mouse. */
