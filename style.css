@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.11.10
+Version: 1.11.11
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -517,6 +517,36 @@ mark.ps-grad {
 	border-radius: 28px;
 	border: 1px solid var(--ps-border);
 	box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 0 60px -10px var(--ps-glow);
+}
+
+/* The box around the picture breathes with the glow: a red edge and outer glow laid over the picture's frame
+   fade in and out. Only brightness changes, nothing moves, so it stays smooth. */
+.ps-hero-art .wp-block-image {
+	position: relative;
+	z-index: 1;
+	margin: 0 !important;
+}
+
+.ps-hero-art .wp-block-image img {
+	display: block;
+}
+
+.ps-hero-art .wp-block-image::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	border-radius: 28px;
+	border: 1px solid var(--ps-border-hot);
+	box-shadow: 0 0 70px -6px rgba(239, 74, 86, 0.6), 0 0 22px -4px rgba(239, 74, 86, 0.45);
+	pointer-events: none;
+	will-change: opacity;
+	animation: ps-box-breathe 6s ease-in-out infinite;
+}
+
+@keyframes ps-box-breathe {
+	0%, 100% { opacity: 0.15; }
+	50% { opacity: 1; }
 }
 
 @keyframes ps-glow-breathe {
@@ -1426,7 +1456,8 @@ h2.wp-block-heading,
 
 @media (prefers-reduced-motion: reduce) {
 	.ps-page-hero::after { animation: none; }
-	.ps-hero-art::before { animation: none; }
+	.ps-hero-art::before,
+	.ps-hero-art .wp-block-image::after { animation: none; }
 }
 
 /* ==========================================================================
