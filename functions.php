@@ -507,3 +507,18 @@ require_once get_theme_file_path( 'inc/staff-board.php' );
 require_once get_theme_file_path( 'inc/discord.php' );
 require_once get_theme_file_path( 'inc/portfolio-extras.php' );
 require_once get_theme_file_path( 'inc/visits.php' );
+
+/**
+ * Discord buttons always open the community server. Pages or template parts that were saved in the Site Editor
+ * with the old personal-profile link are corrected on the fly, so nothing has to be edited by hand.
+ */
+add_filter(
+	'render_block',
+	function ( $html ) {
+		if ( is_string( $html ) && false !== strpos( $html, 'discord.com/users/1363549814188544121' ) ) {
+			$html = str_replace( 'https://discord.com/users/1363549814188544121', 'https://discord.gg/tdxnx3m2de', $html );
+		}
+		return $html;
+	},
+	20
+);
