@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.11.8
+Version: 1.11.9
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -494,11 +494,10 @@ mark.ps-grad {
 .ps-hero-art {
 	position: relative;
 	margin: 0 !important;
-	/* The glow and the picture float together as one layer, so the browser moves a single finished texture. */
-	will-change: transform;
-	animation: ps-float 8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
+/* The picture stays still (slow movement made pixel art step from pixel to pixel and look jittery).
+   Only the soft glow behind it "breathes": fading brightness has no pixel steps, so it is smooth on every screen. */
 .ps-hero-art::before {
 	content: "";
 	position: absolute;
@@ -506,6 +505,8 @@ mark.ps-grad {
 	background: radial-gradient(closest-side, rgba(239, 74, 86, 0.4), rgba(239, 74, 86, 0.14) 55%, transparent 100%);
 	z-index: 0;
 	pointer-events: none;
+	will-change: opacity, transform;
+	animation: ps-glow-breathe 6s ease-in-out infinite;
 }
 
 .ps-hero-art img {
@@ -518,11 +519,9 @@ mark.ps-grad {
 	box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 0 60px -10px var(--ps-glow);
 }
 
-/* A very slight scale change alongside the move keeps the browser filtering the picture smoothly,
-   instead of snapping it from one whole pixel to the next (the cause of slow-motion stutter). */
-@keyframes ps-float {
-	0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-	50% { transform: translate3d(0, -14px, 0) scale(1.006); }
+@keyframes ps-glow-breathe {
+	0%, 100% { opacity: 0.55; transform: scale(0.96); }
+	50% { opacity: 1; transform: scale(1.04); }
 }
 
 /* Stats */
@@ -1427,6 +1426,7 @@ h2.wp-block-heading,
 
 @media (prefers-reduced-motion: reduce) {
 	.ps-page-hero::after { animation: none; }
+	.ps-hero-art::before { animation: none; }
 }
 
 /* ==========================================================================
