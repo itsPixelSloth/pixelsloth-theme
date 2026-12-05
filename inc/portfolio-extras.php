@@ -128,11 +128,17 @@ add_filter(
 		if ( ! $id || ! is_string( $html ) || false === strpos( $html, '<img' ) ) {
 			return $html;
 		}
+		// Soft blurred copy of the featured image behind it, so pictures that are not
+		// square fill the square card without hard black bars (portfolio grids only, via CSS).
+		$bg = get_the_post_thumbnail_url( $id, 'medium' );
+		if ( $bg ) {
+			$html = preg_replace( '/(<img[^>]*>)/', '<img class="ps-thumb-bg" src="' . esc_url( $bg ) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">$1', $html, 1 );
+		}
 		$alt = pixelsloth_alt_image( $id );
 		if ( ! $alt ) {
 			return $html;
 		}
-		return preg_replace( '/(<img[^>]*>)/', '$1<img class="ps-thumb-alt" src="' . esc_url( $alt ) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">', $html, 1 );
+		return preg_replace( '/(<img(?![^>]*ps-thumb-bg)[^>]*>)/', '$1<img class="ps-thumb-alt" src="' . esc_url( $alt ) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">', $html, 1 );
 	},
 	10,
 	3

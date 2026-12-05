@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.12.2
+Version: 1.12.3
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2780,3 +2780,21 @@ body.ps-lb-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .ps-nav-badge.is-late { animation: none; } }
 .ps-staff-link .screen-reader-text { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Portfolio cards: show the whole picture (1.12.3)
+   Art is square, so the picture box is square and the image is never cropped.
+   Pictures that are not square sit on a soft blurred copy of themselves. */
+.ps-thumb-bg { display: none; }
+.ps-q-portfolio .ps-thumb a { overflow: hidden; }
+.ps-q-portfolio .ps-thumb img:not(.ps-thumb-bg):not(.ps-thumb-alt) { aspect-ratio: 1 / 1 !important; height: auto !important; object-fit: contain !important; position: relative; z-index: 1; }
+.ps-q-portfolio .ps-thumb .ps-thumb-bg { display: block; position: absolute; inset: 0; z-index: 0; width: 100%; height: 100% !important; object-fit: cover !important; filter: blur(22px) brightness(0.55) saturate(1.2); transform: scale(1.25); }
+.ps-q-portfolio .ps-thumb .ps-thumb-alt { position: absolute; inset: 0; width: 100%; height: 100% !important; z-index: 2; object-fit: contain !important; background: transparent; }
+.ps-q-portfolio .ps-thumb a::after { z-index: 3; }
+.ps-q-portfolio .ps-post-card:hover .ps-thumb img:not(.ps-thumb-bg) { transform: scale(1.03); }
+.ps-q-portfolio .ps-thumb img:not(.ps-thumb-bg):not(.ps-thumb-alt) { transition: transform 0.7s var(--ps-ease), filter 0.4s ease, opacity 0.45s ease; }
+.ps-q-portfolio .ps-post-card:hover .ps-thumb:has(.ps-thumb-alt) img:not(.ps-thumb-bg):not(.ps-thumb-alt) { opacity: 0; }
+.ps-q-portfolio .ps-post-card:hover .ps-thumb .ps-thumb-bg { transform: scale(1.25); filter: blur(22px) brightness(0.55) saturate(1.2); }
+/* Square pictures are tall, so the Portfolio page uses 3 across on wide screens */
+@media (min-width: 1001px) {
+	.ps-post-grid.ps-q-portfolio.columns-2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
