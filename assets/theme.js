@@ -727,6 +727,7 @@
 				var ptest = el('button', 'ps-mini', 'Send latest item as test'); ptest.type = 'button';
 				pbar.appendChild(psave); pbar.appendChild(ptest);
 				if (dstate.pconnected) { var pfill = el('button', 'ps-mini', 'Post last 10 items'); pfill.type = 'button'; pbar.appendChild(pfill); }
+				if (dstate.pconnected) { var pall = el('button', 'ps-mini', 'Repost everything in date order'); pall.type = 'button'; pbar.appendChild(pall); }
 				if (dstate.pconnected) { var poff = el('button', 'ps-mini ps-mini--danger', 'Disconnect'); poff.type = 'button'; pbar.appendChild(poff); }
 				pbox.appendChild(pbar); dc.appendChild(pbox);
 				var pmsg = el('div', 'ps-dc-msg'); pbox.appendChild(pmsg);
@@ -738,6 +739,21 @@
 					if (purl.value.trim()) { post('ps_discord_portfolio_save', { url: purl.value.trim() }).then(function (r) { if (r && r.success) { dstate = r.data; go(); } else { psay((r && r.data) || 'Could not save.', true); } }); } else if (!dstate.pconnected) { psay('Paste the webhook link and press Save first.', true); } else { go(); }
 				};
 				if (pfill) { pfill.onclick = function () { if (!window.confirm('Post your 10 newest portfolio items to #portfolio now? Each one is posted once, so this is safe to press again.')) { return; } pfill.disabled = true; psay('Posting… this takes about 15 seconds.'); post('ps_discord_portfolio_backfill', {}).then(function (r) { pfill.disabled = false; psay(r && r.data, !(r && r.success)); }).catch(function () { pfill.disabled = false; psay('Could not post. Check your connection.', true); }); }; }
+				if (pall) { pall.onclick = function () {
+					if (!window.confirm('Post EVERY portfolio item to #portfolio again, oldest first? This sends one message per item, including items already posted. Keep this page open until it says it is done.')) { return; }
+					pall.disabled = true;
+					var sentAll = 0;
+					var step = function (offset) {
+						psay('Posting… ' + sentAll + ' sent so far. Keep this page open.');
+						post('ps_discord_portfolio_repost_all', { offset: offset }).then(function (r) {
+							if (!(r && r.success)) { pall.disabled = false; psay((r && r.data) || 'Could not post.', true); return; }
+							sentAll += r.data.sent;
+							if (r.data.done) { pall.disabled = false; psay('Done. Posted ' + sentAll + ' item' + (sentAll === 1 ? '' : 's') + ' to #portfolio, oldest first.'); return; }
+							step(r.data.next);
+						}).catch(function () { pall.disabled = false; psay('Stopped after ' + sentAll + '. Check your connection, then press again to start over.', true); });
+					};
+					step(0);
+				}; }
 				if (poff) { poff.onclick = function () { if (window.confirm('Stop posting new portfolio items to Discord?')) { post('ps_discord_portfolio_save', { clear: 1 }).then(function (r) { if (r && r.success) { dstate = r.data; drawDc(); say('Portfolio channel disconnected.'); } }); } }; }
 				var how = el('details', 'ps-dc-how');
 				how.appendChild(el('summary', null, 'How do I get a webhook link?'));

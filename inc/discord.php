@@ -476,6 +476,62 @@ add_action(
 	}
 );
 
+// Repost every published portfolio item, oldest first, a few per request (1.12.9).
+// The Staff Hub button calls this again with the next offset until it says done.
+add_action(
+	'wp_ajax_ps_discord_portfolio_repost_all',
+	function () {
+		pixelsloth_ajax_guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Only administrators can do this.', 403 );
+		}
+		if ( ! pixelsloth_discord_valid_url( pixelsloth_discord_settings()['purl'] ) ) {
+			wp_send_json_error( 'Connect the #portfolio webhook first.', 400 );
+		}
+		@set_time_limit( 60 ); // phpcs:ignore
+		$offset = isset( $_POST['offset'] ) ? max( 0, (int) $_POST['offset'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$batch  = 5;
+		$q      = new WP_Query( array( 'post_type' => pixelsloth_portfolio_type_any() ?: 'post', 'posts_per_page' => $batch, 'offset' => $offset, 'post_status' => 'publish', 'orderby' => array( 'date' => 'ASC', 'ID' => 'ASC' ), 'no_found_rows' => true ) );
+		$sent   = 0;
+		foreach ( $q->posts as $p ) {
+			$r = pixelsloth_discord_portfolio_send( $p, true, '🎨 From the portfolio' );
+			if ( true !== $r ) {
+				wp_send_json_error( 'Posted ' . ( $offset + $sent ) . ', then stopped: ' . ( is_string( $r ) ? $r : 'Discord did not accept it.' ), 400 );
+			}
+			update_post_meta( $p->ID, '_ps_discord_shared', time() );
+			$sent++;
+			usleep( 1300000 ); // stay under Discord's rate limit
+		}
+		wp_send_json_success( array( 'sent' => $sent, 'next' => $offset + $sent, 'done' => count( $q->posts ) < $batch ) );
+	}
+);
+
+// Lets staff create items through the editor or REST API already marked as shared,
+// so they do not post on publish (used when adding many items before a full repost).
+add_action(
+	'init',
+	function () {
+		$type = pixelsloth_portfolio_type_any();
+		if ( ! $type ) {
+			return;
+		}
+		add_post_type_support( $type, 'custom-fields' ); // the REST API only accepts meta when this is on
+		register_post_meta(
+			$type,
+			'_ps_discord_shared',
+			array(
+				'type'          => 'integer',
+				'single'        => true,
+				'show_in_rest'  => true,
+				'auth_callback' => function () {
+					return current_user_can( 'edit_posts' );
+				},
+			)
+		);
+	},
+	20
+);
+
 // One-time helper: posts the latest portfolio items (oldest first) so a new channel is not empty.
 add_action(
 	'wp_ajax_ps_discord_portfolio_backfill',
