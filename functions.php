@@ -188,7 +188,7 @@ function pixelsloth_portfolio_term_link( $term ) {
  * Categories not listed here come after these, by name.
  */
 function pixelsloth_portfolio_filter_order() {
-	return apply_filters( 'pixelsloth_portfolio_filter_order', array( 'assets', 'skins', 'gfx-renders' ) );
+	return apply_filters( 'pixelsloth_portfolio_filter_order', array( 'assets', 'armors', 'skins', 'gfx-renders' ) );
 }
 
 /** True on the Portfolio page itself (not the homepage or other grids). */
