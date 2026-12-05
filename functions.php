@@ -82,7 +82,7 @@ add_filter(
 		$class = isset( $block->parsed_block['attrs']['className'] ) ? $block->parsed_block['attrs']['className'] : '';
 		$blog  = get_category_by_slug( 'blog' );
 
-		if ( $blog && false !== strpos( $class, 'ps-q-portfolio' ) ) {
+		if ( $blog && pixelsloth_is_portfolio_query_block( $block ) ) {
 			$query['category__not_in'] = array_merge( isset( $query['category__not_in'] ) ? (array) $query['category__not_in'] : array(), array( $blog->term_id ) );
 		}
 
@@ -148,28 +148,95 @@ function pixelsloth_portfolio_taxonomy() {
 		return 'category';
 	}
 	$taxes = get_object_taxonomies( $type, 'objects' );
-	foreach ( $taxes as $name => $tax ) {
-		if ( $tax->public && $tax->hierarchical ) {
-			return $name;
+	// Some portfolio plugins register their categories as not public (only shown in the admin),
+	// so a taxonomy that is public OR has an admin screen counts.
+	foreach ( array( 'public', 'show_ui' ) as $flag ) {
+		foreach ( $taxes as $name => $tax ) {
+			if ( $tax->$flag && $tax->hierarchical ) {
+				return $name;
+			}
 		}
 	}
-	foreach ( $taxes as $name => $tax ) {
-		if ( $tax->public && 'post_tag' !== $name ) {
-			return $name;
+	foreach ( array( 'public', 'show_ui' ) as $flag ) {
+		foreach ( $taxes as $name => $tax ) {
+			if ( $tax->$flag && 'post_tag' !== $name ) {
+				return $name;
+			}
 		}
 	}
 	return 'category';
+}
+
+/**
+ * Link for one portfolio category. When the category has no public page of its own,
+ * it links to the Portfolio page filtered to that category (/portfolio/?pcat=slug).
+ */
+function pixelsloth_portfolio_term_link( $term ) {
+	$tax = get_taxonomy( $term->taxonomy );
+	if ( $tax && is_taxonomy_viewable( $tax ) ) {
+		$link = get_term_link( $term );
+		if ( ! is_wp_error( $link ) ) {
+			return $link;
+		}
+	}
+	return add_query_arg( 'pcat', $term->slug, home_url( '/portfolio/' ) );
+}
+
+/** The category picked with ?pcat= on the Portfolio page, or null. */
+function pixelsloth_portfolio_current_pcat() {
+	if ( empty( $_GET['pcat'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return null;
+	}
+	$term = get_term_by( 'slug', sanitize_title( wp_unslash( $_GET['pcat'] ) ), pixelsloth_portfolio_taxonomy() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	return ( $term && ! is_wp_error( $term ) ) ? $term : null;
+}
+
+/**
+ * Remember which Query Loops are portfolio grids (class ps-q-portfolio on the Query block),
+ * so their page numbers and next/previous links count portfolio items too, not blog posts.
+ */
+function pixelsloth_portfolio_query_ids( $add = null ) {
+	static $ids = array();
+	if ( null !== $add ) {
+		$ids[] = (int) $add;
+	}
+	return $ids;
+}
+add_filter(
+	'render_block_data',
+	function ( $parsed ) {
+		if ( isset( $parsed['blockName'] ) && 'core/query' === $parsed['blockName'] ) {
+			$class = isset( $parsed['attrs']['className'] ) ? $parsed['attrs']['className'] : '';
+			if ( false !== strpos( $class, 'ps-q-portfolio' ) && isset( $parsed['attrs']['queryId'] ) ) {
+				pixelsloth_portfolio_query_ids( $parsed['attrs']['queryId'] );
+			}
+		}
+		return $parsed;
+	}
+);
+function pixelsloth_is_portfolio_query_block( $block ) {
+	$class = isset( $block->parsed_block['attrs']['className'] ) ? $block->parsed_block['attrs']['className'] : '';
+	if ( false !== strpos( $class, 'ps-q-portfolio' ) ) {
+		return true;
+	}
+	return isset( $block->context['queryId'] ) && in_array( (int) $block->context['queryId'], pixelsloth_portfolio_query_ids(), true );
 }
 
 // Portfolio grids read from the plugin's portfolio items when they exist.
 add_filter(
 	'query_loop_block_query_vars',
 	function ( $query, $block ) {
-		$class = isset( $block->parsed_block['attrs']['className'] ) ? $block->parsed_block['attrs']['className'] : '';
-		$type  = pixelsloth_portfolio_type();
-		if ( $type && false !== strpos( $class, 'ps-q-portfolio' ) ) {
+		$type = pixelsloth_portfolio_type();
+		if ( ! pixelsloth_is_portfolio_query_block( $block ) ) {
+			return $query;
+		}
+		if ( $type ) {
 			$query['post_type'] = $type;
 			unset( $query['category__not_in'] );
+		}
+		$pcat = pixelsloth_portfolio_current_pcat();
+		if ( $pcat ) {
+			$query['tax_query'] = array( array( 'taxonomy' => $pcat->taxonomy, 'field' => 'term_id', 'terms' => array( $pcat->term_id ) ) );
 		}
 		return $query;
 	},
@@ -188,15 +255,13 @@ add_shortcode(
 			$args['exclude'] = array( $blog->term_id );
 		}
 		$terms = get_terms( $args );
-		$out   = '<div class="ps-filters"><p class="ps-pill-link"><a href="' . esc_url( home_url( '/portfolio/' ) ) . '">All</a></p>';
+		$now   = pixelsloth_portfolio_current_pcat();
+		$out   = '<div class="ps-filters"><p class="ps-pill-link' . ( $now ? '' : ' is-current' ) . '"><a href="' . esc_url( home_url( '/portfolio/' ) ) . '"' . ( $now ? '' : ' aria-current="page"' ) . '>All</a></p>';
 		if ( ! is_wp_error( $terms ) && $terms ) {
 			$out .= '<ul class="wp-block-categories-list wp-block-categories">';
 			foreach ( $terms as $term ) {
-				$link = get_term_link( $term );
-				if ( is_wp_error( $link ) ) {
-					continue;
-				}
-				$out .= '<li><a href="' . esc_url( $link ) . '">' . esc_html( $term->name ) . '</a></li>';
+				$here = $now && $now->term_id === $term->term_id;
+				$out .= '<li' . ( $here ? ' class="is-current"' : '' ) . '><a href="' . esc_url( pixelsloth_portfolio_term_link( $term ) ) . '"' . ( $here ? ' aria-current="page"' : '' ) . '>' . esc_html( $term->name ) . '</a></li>';
 			}
 			$out .= '</ul>';
 		}
@@ -220,10 +285,8 @@ add_shortcode(
 		}
 		$links = array();
 		foreach ( $terms as $term ) {
-			$link = get_term_link( $term );
-			if ( ! is_wp_error( $link ) ) {
-				$links[] = '<a href="' . esc_url( $link ) . '" rel="tag">' . esc_html( $term->name ) . '</a>';
-			}
+			$link    = 'post' === $post->post_type ? get_term_link( $term ) : pixelsloth_portfolio_term_link( $term );
+			$links[] = is_wp_error( $link ) ? esc_html( $term->name ) : '<a href="' . esc_url( $link ) . '" rel="tag">' . esc_html( $term->name ) . '</a>';
 		}
 		$class = trim( 'wp-block-post-terms ' . sanitize_html_class( $atts['class'] ) );
 		return '<div class="' . esc_attr( $class ) . '">' . implode( ' ', $links ) . '</div>';
