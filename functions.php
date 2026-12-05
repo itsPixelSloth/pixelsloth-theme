@@ -182,12 +182,40 @@ function pixelsloth_portfolio_term_link( $term ) {
 	return add_query_arg( 'pcat', $term->slug, home_url( '/portfolio/' ) );
 }
 
-/** The category picked with ?pcat= on the Portfolio page, or null. */
+/**
+ * Order of the filter buttons on the Portfolio page, by category slug (1.12.7).
+ * The first one is the "main" category: the Portfolio page opens on it.
+ * Categories not listed here come after these, by name.
+ */
+function pixelsloth_portfolio_filter_order() {
+	return apply_filters( 'pixelsloth_portfolio_filter_order', array( 'assets', 'skins', 'gfx-renders' ) );
+}
+
+/** True on the Portfolio page itself (not the homepage or other grids). */
+function pixelsloth_is_portfolio_page() {
+	return is_page( 'portfolio' );
+}
+
+/**
+ * The category being shown on the Portfolio page: the one picked with ?pcat=,
+ * otherwise the main category. Other pages (like the homepage) get null, so they show everything.
+ */
 function pixelsloth_portfolio_current_pcat() {
-	if ( empty( $_GET['pcat'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( ! pixelsloth_is_portfolio_page() ) {
 		return null;
 	}
-	$term = get_term_by( 'slug', sanitize_title( wp_unslash( $_GET['pcat'] ) ), pixelsloth_portfolio_taxonomy() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$tax  = pixelsloth_portfolio_taxonomy();
+	$slug = empty( $_GET['pcat'] ) ? '' : sanitize_title( wp_unslash( $_GET['pcat'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$term = $slug ? get_term_by( 'slug', $slug, $tax ) : null;
+	if ( ! $term || is_wp_error( $term ) ) {
+		foreach ( pixelsloth_portfolio_filter_order() as $main ) {
+			$term = get_term_by( 'slug', $main, $tax );
+			if ( $term && ! is_wp_error( $term ) && $term->count > 0 ) {
+				break;
+			}
+			$term = null;
+		}
+	}
 	return ( $term && ! is_wp_error( $term ) ) ? $term : null;
 }
 
@@ -236,7 +264,7 @@ add_filter(
 		}
 		$pcat = pixelsloth_portfolio_current_pcat();
 		if ( $pcat ) {
-			$query['tax_query'] = array( array( 'taxonomy' => $pcat->taxonomy, 'field' => 'term_id', 'terms' => array( $pcat->term_id ) ) );
+			$query['tax_query'] = array( array( 'taxonomy' => $pcat->taxonomy, 'field' => 'term_id', 'terms' => array( $pcat->term_id ), 'include_children' => false ) );
 		}
 		return $query;
 	},
@@ -256,8 +284,21 @@ add_shortcode(
 		}
 		$terms = get_terms( $args );
 		$now   = pixelsloth_portfolio_current_pcat();
-		$out   = '<div class="ps-filters"><p class="ps-pill-link' . ( $now ? '' : ' is-current' ) . '"><a href="' . esc_url( home_url( '/portfolio/' ) ) . '"' . ( $now ? '' : ' aria-current="page"' ) . '>All</a></p>';
+		$out   = '<div class="ps-filters">';
+		if ( ! $now ) {
+			// No main category found: keep an "All" button so the grid still has a home.
+			$out .= '<p class="ps-pill-link is-current"><a href="' . esc_url( home_url( '/portfolio/' ) ) . '" aria-current="page">All</a></p>';
+		}
 		if ( ! is_wp_error( $terms ) && $terms ) {
+			$order = array_flip( pixelsloth_portfolio_filter_order() );
+			usort(
+				$terms,
+				function ( $a, $b ) use ( $order ) {
+					$ia = isset( $order[ $a->slug ] ) ? $order[ $a->slug ] : 999;
+					$ib = isset( $order[ $b->slug ] ) ? $order[ $b->slug ] : 999;
+					return $ia === $ib ? strcasecmp( $a->name, $b->name ) : $ia - $ib;
+				}
+			);
 			$out .= '<ul class="wp-block-categories-list wp-block-categories">';
 			foreach ( $terms as $term ) {
 				$here = $now && $now->term_id === $term->term_id;
