@@ -130,23 +130,32 @@ function pixelsloth_overdue_commissions() {
 
 /**
  * What the red number on the "Staff" menu link counts: open commissions that are
- * overdue, due today or due tomorrow. Returns the total and a short breakdown for the hover text.
+ * overdue, due today or due tomorrow, commissions still in the New column, and
+ * blog/portfolio drafts waiting. Each commission counts once. Returns the total and a short breakdown for the hover text.
  */
 function pixelsloth_staff_attention() {
 	$today    = wp_date( 'Y-m-d' );
 	$tomorrow = wp_date( 'Y-m-d', time() + DAY_IN_SECONDS );
-	$n        = array( 'overdue' => 0, 'today' => 0, 'tomorrow' => 0 );
+	$n        = array( 'overdue' => 0, 'today' => 0, 'tomorrow' => 0, 'new' => 0, 'drafts' => 0 );
 	foreach ( pixelsloth_commissions() as $c ) {
-		if ( ! isset( $c['status'], $c['due'] ) || 'done' === $c['status'] || ! $c['due'] ) {
+		if ( ! isset( $c['status'] ) || 'done' === $c['status'] ) {
 			continue;
 		}
-		if ( $c['due'] < $today ) {
+		$due = isset( $c['due'] ) ? (string) $c['due'] : '';
+		if ( $due && $due < $today ) {
 			$n['overdue']++;
-		} elseif ( $c['due'] === $today ) {
+		} elseif ( $due && $due === $today ) {
 			$n['today']++;
-		} elseif ( $c['due'] === $tomorrow ) {
+		} elseif ( $due && $due === $tomorrow ) {
 			$n['tomorrow']++;
+		} elseif ( 'new' === $c['status'] ) {
+			$n['new']++;
 		}
+	}
+	$types = function_exists( 'pixelsloth_staff_types' ) ? pixelsloth_staff_types() : array( 'post' );
+	foreach ( $types as $type ) {
+		$counts = wp_count_posts( $type );
+		$n['drafts'] += ( isset( $counts->draft ) ? (int) $counts->draft : 0 ) + ( isset( $counts->pending ) ? (int) $counts->pending : 0 );
 	}
 	$parts = array();
 	if ( $n['overdue'] ) {
@@ -157,6 +166,12 @@ function pixelsloth_staff_attention() {
 	}
 	if ( $n['tomorrow'] ) {
 		$parts[] = $n['tomorrow'] . ' due tomorrow';
+	}
+	if ( $n['new'] ) {
+		$parts[] = $n['new'] . ' new to start';
+	}
+	if ( $n['drafts'] ) {
+		$parts[] = $n['drafts'] . ' draft' . ( 1 === $n['drafts'] ? '' : 's' ) . ' waiting';
 	}
 	return array(
 		'total'   => array_sum( $n ),

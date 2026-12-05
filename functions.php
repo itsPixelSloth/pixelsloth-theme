@@ -310,11 +310,11 @@ add_filter(
 			if ( ! is_user_logged_in() || ! current_user_can( pixelsloth_staff_cap() ) ) {
 				return '';
 			}
-			// Red number badge: commissions that are overdue or due today/tomorrow.
+			// Red number badge: commissions overdue, due today/tomorrow or new, plus drafts waiting.
 			if ( function_exists( 'pixelsloth_staff_attention' ) ) {
 				$a = pixelsloth_staff_attention();
 				if ( $a['total'] > 0 ) {
-					$tip   = 'Commissions: ' . $a['summary'];
+					$tip   = $a['summary'];
 					$badge = '<span class="ps-nav-badge' . ( $a['late'] ? ' is-late' : '' ) . '" title="' . esc_attr( $tip ) . '" aria-hidden="true">' . esc_html( $a['total'] > 9 ? '9+' : (string) $a['total'] ) . '</span><span class="screen-reader-text"> (' . esc_html( $tip ) . ')</span>';
 					$content = preg_replace( '#</a>#', $badge . '</a>', $content, 1 );
 				}
