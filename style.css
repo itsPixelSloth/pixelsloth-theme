@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.12.5
+Version: 1.12.6
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2809,3 +2809,16 @@ body.ps-lb-open { overflow: hidden; }
 @media (min-width: 1001px) {
 	.ps-post-grid.ps-q-portfolio.columns-2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
+
+/* Project pages show the whole picture too (1.12.6)
+   Main picture and "More like this" cards on portfolio item pages: square, never cropped,
+   with a soft blurred copy filling any gaps. Done in CSS so Site Editor copies still get it. */
+.ps-showcase img.ps-thumb-bg,
+.ps-rel-img img.ps-thumb-bg { display: none; }
+.single-portfolio .ps-showcase img:not(.ps-thumb-bg) { aspect-ratio: 1 / 1 !important; width: 100%; height: auto !important; max-height: min(78vh, 760px); object-fit: contain !important; position: relative; z-index: 1; }
+.single-portfolio .ps-showcase img.ps-thumb-bg,
+.single-portfolio .ps-rel-img img.ps-thumb-bg { display: block; position: absolute; inset: 0; z-index: 0; width: 100%; height: 100% !important; object-fit: cover !important; filter: blur(24px) brightness(0.55) saturate(1.2); transform: scale(1.25); }
+.single-portfolio .ps-showcase:hover img.ps-thumb-bg,
+.single-portfolio .ps-rel:hover .ps-rel-img img.ps-thumb-bg { transform: scale(1.25); }
+.single-portfolio .ps-rel-img { position: relative; aspect-ratio: 1 / 1; }
+.single-portfolio .ps-rel-img img:not(.ps-thumb-bg) { position: relative; z-index: 1; object-fit: contain; }

@@ -121,7 +121,20 @@ function pixelsloth_alt_image( $post_id ) {
 add_filter(
 	'render_block',
 	function ( $html, $block, $instance ) {
-		if ( 'core/post-featured-image' !== $block['blockName'] || empty( $block['attrs']['className'] ) || false === strpos( $block['attrs']['className'], 'ps-thumb' ) ) {
+		if ( 'core/post-featured-image' !== $block['blockName'] || empty( $block['attrs']['className'] ) ) {
+			return $html;
+		}
+		$cls = $block['attrs']['className'];
+		if ( false !== strpos( $cls, 'ps-showcase' ) ) {
+			// Project page main picture: blurred copy behind it so the whole picture shows (1.12.6).
+			$pid = isset( $instance->context['postId'] ) ? (int) $instance->context['postId'] : 0;
+			$bg  = $pid ? get_the_post_thumbnail_url( $pid, 'medium' ) : '';
+			if ( $bg && is_string( $html ) ) {
+				$html = preg_replace( '/(<img[^>]*>)/', '<img class="ps-thumb-bg" src="' . esc_url( $bg ) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">$1', $html, 1 );
+			}
+			return $html;
+		}
+		if ( false === strpos( $cls, 'ps-thumb' ) ) {
 			return $html;
 		}
 		$id = isset( $instance->context['postId'] ) ? (int) $instance->context['postId'] : 0;
@@ -185,7 +198,7 @@ add_shortcode(
 		}
 		$cards = '';
 		foreach ( $found as $id ) {
-			$img    = has_post_thumbnail( $id ) ? get_the_post_thumbnail( $id, 'medium_large', array( 'loading' => 'lazy', 'alt' => '' ) ) : '<span class="ps-rel-none"></span>';
+			$img    = has_post_thumbnail( $id ) ? '<img class="ps-thumb-bg" src="' . esc_url( get_the_post_thumbnail_url( $id, 'medium' ) ) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">' . get_the_post_thumbnail( $id, 'medium_large', array( 'loading' => 'lazy', 'alt' => '' ) ) : '<span class="ps-rel-none"></span>';
 			$cards .= '<a class="ps-rel" href="' . esc_url( get_permalink( $id ) ) . '"><span class="ps-rel-img">' . $img . '</span><span class="ps-rel-t">' . esc_html( get_the_title( $id ) ) . '</span></a>';
 		}
 		return '<div class="ps-related"><span class="ps-eyebrow">Keep exploring</span><h2 class="ps-rel-h">More like this</h2><div class="ps-rel-grid">' . $cards . '</div></div>';

@@ -889,7 +889,7 @@
 /* Click-to-zoom lightbox for images on portfolio item pages. */
 (function () {
 	'use strict';
-	var imgs = Array.prototype.slice.call(document.querySelectorAll('.ps-product-main .ps-showcase img, .ps-product-main .ps-prose img'));
+	var imgs = Array.prototype.slice.call(document.querySelectorAll('.ps-product-main .ps-showcase img:not(.ps-thumb-bg), .ps-product-main .ps-prose img'));
 	if (!imgs.length) { return; }
 	var box, big, cap, count, idx = 0, lastFocus;
 	function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (txt) { n.textContent = txt; } return n; }
