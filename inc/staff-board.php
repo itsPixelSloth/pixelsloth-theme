@@ -128,6 +128,43 @@ function pixelsloth_overdue_commissions() {
 	return $out;
 }
 
+/**
+ * What the red number on the "Staff" menu link counts: open commissions that are
+ * overdue, due today or due tomorrow. Returns the total and a short breakdown for the hover text.
+ */
+function pixelsloth_staff_attention() {
+	$today    = wp_date( 'Y-m-d' );
+	$tomorrow = wp_date( 'Y-m-d', time() + DAY_IN_SECONDS );
+	$n        = array( 'overdue' => 0, 'today' => 0, 'tomorrow' => 0 );
+	foreach ( pixelsloth_commissions() as $c ) {
+		if ( ! isset( $c['status'], $c['due'] ) || 'done' === $c['status'] || ! $c['due'] ) {
+			continue;
+		}
+		if ( $c['due'] < $today ) {
+			$n['overdue']++;
+		} elseif ( $c['due'] === $today ) {
+			$n['today']++;
+		} elseif ( $c['due'] === $tomorrow ) {
+			$n['tomorrow']++;
+		}
+	}
+	$parts = array();
+	if ( $n['overdue'] ) {
+		$parts[] = $n['overdue'] . ' overdue';
+	}
+	if ( $n['today'] ) {
+		$parts[] = $n['today'] . ' due today';
+	}
+	if ( $n['tomorrow'] ) {
+		$parts[] = $n['tomorrow'] . ' due tomorrow';
+	}
+	return array(
+		'total'   => array_sum( $n ),
+		'late'    => $n['overdue'] > 0,
+		'summary' => implode( ', ', $parts ),
+	);
+}
+
 /** "Today", "Tomorrow", "Overdue 2d", or "Mon, Dec 8". */
 function pixelsloth_due_label( $due ) {
 	$today = strtotime( wp_date( 'Y-m-d' ) . ' 12:00:00 UTC' );
