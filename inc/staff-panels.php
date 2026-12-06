@@ -290,6 +290,33 @@ add_shortcode(
 				}
 				return pixelsloth_panel_box( 'clog', 'Board history', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'Changes to the board will show up here.' ) );
 
+			case 'clients':
+				// Clients: who you've worked for, newest activity first.
+				$by = array();
+				foreach ( pixelsloth_commissions() as $c ) {
+					$name = isset( $c['client'] ) ? trim( $c['client'] ) : '';
+					if ( '' === $name ) {
+						continue;
+					}
+					$k = strtolower( $name );
+					if ( ! isset( $by[ $k ] ) ) {
+						$by[ $k ] = array( 'name' => $name, 'jobs' => 0, 'open' => 0, 'total' => 0.0, 'last' => 0 );
+					}
+					$by[ $k ]['jobs']++;
+					if ( isset( $c['status'] ) && 'done' !== $c['status'] ) {
+						$by[ $k ]['open']++;
+					}
+					$by[ $k ]['total'] += (float) ( isset( $c['price'] ) ? $c['price'] : 0 );
+					$by[ $k ]['last']   = max( $by[ $k ]['last'], (int) ( isset( $c['at'] ) ? $c['at'] : 0 ) );
+				}
+				usort( $by, function ( $a, $b ) { return $b['last'] - $a['last']; } );
+				$rows = '';
+				foreach ( array_slice( $by, 0, 6 ) as $cl ) {
+					$sub   = $cl['jobs'] . ( 1 === $cl['jobs'] ? ' commission' : ' commissions' ) . ( $cl['open'] ? ' · ' . $cl['open'] . ' open' : '' );
+					$rows .= '<div class="ps-row"><span class="ps-row-main"><span class="ps-row-title">' . esc_html( $cl['name'] ) . '</span><span class="ps-row-sub">' . esc_html( $sub ) . '</span></span>' . ( $cl['total'] > 0 ? '<span class="ps-client-total">' . esc_html( pixelsloth_money( $cl['total'] ) ) . '</span>' : '' ) . '</div>';
+				}
+				return pixelsloth_panel_box( 'clients', 'Clients', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'Clients from the board will show up here.' ) );
+
 			case 'cnotes':
 				$n = get_option( 'pixelsloth_commission_notes', array() );
 				$n = is_array( $n ) ? $n : array();
