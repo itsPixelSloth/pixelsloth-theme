@@ -70,7 +70,7 @@ function pixelsloth_discord_send( $event, $title, $desc = '', $fields = array(),
 		'title'     => pixelsloth_mb_cut( $title, 250 ),
 		'color'     => $color,
 		'timestamp' => gmdate( 'c' ),
-		'footer'    => array( 'text' => 'Pixel Sloth staff' ),
+		'footer'    => array( 'text' => 'PixelSloth staff' ),
 	);
 	if ( '' !== $desc ) {
 		$embed['description'] = pixelsloth_mb_cut( $desc, 1800 );
@@ -96,7 +96,7 @@ function pixelsloth_discord_send( $event, $title, $desc = '', $fields = array(),
 			'headers'  => array( 'Content-Type' => 'application/json' ),
 			'body'     => wp_json_encode(
 				array(
-					'username'         => 'Pixel Sloth Staff',
+					'username'         => 'PixelSloth Staff',
 					'allowed_mentions' => array( 'parse' => array() ),
 					'embeds'           => array( $embed ),
 				)
@@ -373,7 +373,7 @@ function pixelsloth_discord_portfolio_send( $post, $wait = false, $intro = '🎨
 			'headers'  => array( 'Content-Type' => 'application/json' ),
 			'body'     => wp_json_encode(
 				array(
-					'username'         => 'Pixel Sloth',
+					'username'         => 'PixelSloth',
 					'content'          => $intro,
 					'allowed_mentions' => array( 'parse' => array() ),
 					'embeds'           => array( $embed ),
