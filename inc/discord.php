@@ -129,9 +129,6 @@ function pixelsloth_discord_commission( $e, $item ) {
 	$title  = isset( $e['title'] ) ? $e['title'] : 'Commission';
 	$who    = isset( $e['who'] ) && $e['who'] ? $e['who'] : 'Someone';
 	$fields = array();
-	if ( ! empty( $item['client'] ) && ! empty( $item['title'] ) ) {
-		$fields['Client'] = $item['client'];
-	}
 	if ( ! empty( $item['due'] ) ) {
 		$fields['Due'] = pixelsloth_due_label( $item['due'] );
 	}
@@ -149,7 +146,7 @@ function pixelsloth_discord_commission( $e, $item ) {
 			pixelsloth_discord_send( 'commission', '🗑️ Commission removed: ' . $title, $who . ' removed it from the board.', array(), 0xED4245, pixelsloth_commissions_url() );
 			break;
 		case 'cleared':
-			pixelsloth_discord_send( 'commission', '🧹 Finished commissions cleared', $who . ' cleared the Done column.', array(), 0x99AAB5, pixelsloth_commissions_url() );
+			pixelsloth_discord_send( 'commission', '🗄️ Finished commissions archived', $who . ' moved the Done column to the archive.', array(), 0x99AAB5, pixelsloth_commissions_url() );
 			break;
 	}
 }

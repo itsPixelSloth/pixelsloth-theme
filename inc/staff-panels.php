@@ -233,7 +233,7 @@ add_shortcode(
 				foreach ( array_slice( $items, 0, 6 ) as $c ) {
 					$lab   = pixelsloth_due_label( $c['due'] );
 					$late  = 0 === strpos( $lab, 'Overdue' );
-					$who   = ! empty( $c['title'] ) && ! empty( $c['client'] ) ? $c['client'] . ' · ' : '';
+					$who   = '';
 					$rows .= '<div class="ps-row"><span class="ps-row-main"><span class="ps-row-title">' . esc_html( pixelsloth_commission_name( $c ) ) . '</span><span class="ps-row-sub">' . esc_html( $who . ( isset( $names[ $c['status'] ] ) ? $names[ $c['status'] ] : '' ) ) . '</span></span><span class="ps-badge' . ( $late ? ' ps-badge--late' : '' ) . '">' . esc_html( $lab ) . '</span></div>';
 				}
 				return pixelsloth_panel_box( 'due', 'Due soon', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'No deadlines set on open commissions.' ) );
@@ -260,7 +260,7 @@ add_shortcode(
 					return '<div class="ps-stat-i"><b>' . esc_html( (string) $n ) . '</b><span>' . esc_html( $label ) . '</span></div>';
 				};
 				$html = $tile( pixelsloth_open_commissions(), 'Open' ) . $tile( count( pixelsloth_overdue_commissions() ), 'Overdue' ) . $tile( pixelsloth_money( $money['earned'] ), 'Earned this month' ) . $tile( pixelsloth_money( $money['open'] ), 'In the pipeline' ) . $tile( $fin, 'Finished this month' ) . $tile( $avg, 'Avg. turnaround' );
-				return pixelsloth_panel_box( 'glance', 'Board stats', '<div class="ps-stats">' . $html . '</div>' );
+				return pixelsloth_panel_box( 'glance ps-box--cstats', 'Board stats', '<div class="ps-stats">' . $html . '</div>' );
 
 			case 'cnotes':
 				$n = get_option( 'pixelsloth_commission_notes', array() );

@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.12.13
+Version: 1.12.14
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2538,21 +2538,6 @@ select.ps-field { appearance: auto; }
 .ps-board-wrap { padding-top: 1.2rem !important; padding-bottom: 0 !important; }
 .ps-board-wrap + .ps-staff-layout { padding-top: 2.5rem !important; }
 
-/* Stacked board cards: collapsed to a title row, open on hover / tap. First card is open until you hover the column. */
-.ps-bcard { padding: 0.65rem 0.85rem; }
-.ps-bcard-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease; }
-.ps-bcard-in { overflow: hidden; min-height: 0; display: grid; gap: 0.4rem; }
-.ps-bcard-more .ps-bcard-in { padding-top: 0; transition: padding-top 0.28s ease; }
-.ps-bcol-body:not(:hover) .ps-bcard:first-child .ps-bcard-more,
-.ps-bcard:hover .ps-bcard-more,
-.ps-bcard:focus-within .ps-bcard-more,
-.ps-bcard.is-open .ps-bcard-more { grid-template-rows: 1fr; }
-.ps-bcol-body:not(:hover) .ps-bcard:first-child .ps-bcard-in,
-.ps-bcard:hover .ps-bcard-in,
-.ps-bcard:focus-within .ps-bcard-in,
-.ps-bcard.is-open .ps-bcard-in { padding-top: 0.45rem; }
-@media (prefers-reduced-motion: reduce) { .ps-bcard-more, .ps-bcard-in { transition: none; } }
-
 /* Staff Hub: slim commission summary row */
 .ps-crow-wrap { padding-top: 1.2rem !important; padding-bottom: 0 !important; }
 .ps-crow-wrap + .ps-staff-layout { padding-top: 2.5rem !important; }
@@ -2585,8 +2570,7 @@ select.ps-field { appearance: auto; }
 .ps-back { display: inline-block; margin-bottom: 0.8rem; font-size: 0.9rem; color: var(--wp--preset--color--muted); text-decoration: none; }
 .ps-back:hover { color: var(--wp--preset--color--accent-soft); }
 .ps-comm-layout { padding-top: 1.5rem !important; }
-.ps-comm-layout .ps-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 640px) { .ps-comm-layout .ps-board { grid-template-columns: minmax(0, 1fr); } }
+
 .ps-badge--late { border-color: var(--ps-border-hot); color: var(--wp--preset--color--accent-soft); }
 
 /* Discord alerts box */
@@ -2837,3 +2821,100 @@ body.ps-lb-open { overflow: hidden; }
 }
 /* 1.12.11: blog cards never swap in the second picture on hover (that is a portfolio-only feature) */
 .ps-post-grid:not(.ps-q-portfolio) .ps-thumb-alt { display: none !important; }
+
+
+/* Commission board, clearer layout (1.12.14) */
+/* Commissions page: board across the full width, side panels in a row underneath. */
+.ps-comm-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 1.6rem !important; }
+.ps-comm-layout .ps-staff-aside { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.ps-comm-layout .ps-box--due,
+.ps-comm-layout .ps-box--cstats { display: none !important; }
+.ps-board { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.85fr); }
+@media (max-width: 1100px) { .ps-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ps-board { grid-template-columns: minmax(0, 1fr); } }
+
+/* Summary numbers, filters, search */
+.ps-board-top { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+.ps-cstrip { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.ps-cstat { display: inline-flex; align-items: baseline; gap: 0.4rem; background: var(--ps-surface); border: 1px solid var(--ps-border); border-radius: 10px; padding: 0.45rem 0.8rem; }
+.ps-cstat b { font-size: 1.1rem; color: var(--wp--preset--color--contrast); }
+.ps-cstat span { font-size: 0.8rem; color: var(--wp--preset--color--muted); }
+.ps-cstat.is-hot { border-color: var(--ps-border-hot); background: rgba(239, 74, 86, 0.1); }
+.ps-cstat.is-hot b { color: var(--wp--preset--color--accent-soft); }
+.ps-ctools { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.ps-cchips { display: flex; gap: 0.35rem; }
+.ps-cchip { font: inherit; font-size: 0.8rem; color: var(--wp--preset--color--muted); background: transparent; border: 1px solid var(--ps-border); border-radius: 999px; padding: 0.35rem 0.8rem; cursor: pointer; }
+.ps-cchip:hover { color: var(--wp--preset--color--contrast); }
+.ps-cchip.is-on { color: var(--wp--preset--color--contrast); border-color: var(--ps-border-hot); background: rgba(239, 74, 86, 0.14); }
+.ps-ctools { width: 100%; }
+.ps-cchips { margin-right: auto; }
+.ps-ctools .ps-csearch { width: 240px !important; flex: none; padding: 0.45rem 0.7rem; font-size: 0.85rem; }
+
+/* Columns: a coloured dot per stage */
+.ps-bcol-head { gap: 0.5rem; }
+.ps-bcol-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #60a5fa; }
+.ps-bcol--active .ps-bcol-dot { background: #f59e0b; }
+.ps-bcol--waiting .ps-bcol-dot { background: #a78bfa; }
+.ps-bcol--done .ps-bcol-dot { background: #22c55e; }
+.ps-bcol--new .ps-bcol-name { color: #93c5fd; }
+.ps-bcol--active .ps-bcol-name { color: #fcd34d; }
+.ps-bcol--waiting .ps-bcol-name { color: #c4b5fd; }
+.ps-bcol--done .ps-bcol-name { color: #86efac; }
+.ps-bcol-body { gap: 0.55rem; }
+.ps-bcol-empty { border: 1px dashed var(--ps-border); border-radius: 10px; padding: 0.9rem; text-align: center; }
+.ps-bcol-foot { font-size: 0.75rem; color: var(--wp--preset--color--muted); opacity: 0.8; text-align: center; padding-top: 0.2rem; }
+
+/* Cards: every card shows the same facts; coloured left edge = urgency */
+.ps-bcard { padding: 0.75rem 0.85rem; border-left: 4px solid #3f3f46; cursor: pointer; display: grid; gap: 0.35rem; }
+.ps-bcard:focus-visible { outline: 2px solid var(--wp--preset--color--accent); outline-offset: 2px; }
+.ps-bcard.is-soon { border-left-color: #f59e0b; }
+.ps-bcard.is-late { border-left-color: var(--wp--preset--color--accent); }
+.ps-bcard.is-done { border-left-color: #22c55e; opacity: 0.7; padding: 0.55rem 0.8rem; gap: 0.15rem; }
+.ps-bcard.is-done:hover { opacity: 1; }
+.ps-bcard-head { align-items: center; }
+.ps-bcard-title { font-size: 1.02rem; }
+.ps-bcard.is-done .ps-bcard-title { font-size: 0.92rem; }
+.ps-btype { flex: none; font-size: 0.7rem; color: #d4d4d8; background: rgba(255, 255, 255, 0.07); border-radius: 6px; padding: 0.12rem 0.45rem; }
+.ps-bcard-what { font-size: 0.86rem; color: #d4d4d8; line-height: 1.35; word-break: break-word; }
+.ps-bcard.is-done .ps-bcard-what { font-size: 0.78rem; color: var(--wp--preset--color--muted); }
+.ps-bcard-meta { align-items: center; gap: 0.35rem; margin-top: 0.15rem; }
+.ps-pill { font-size: 0.74rem; border-radius: 6px; padding: 0.15rem 0.5rem; background: rgba(255, 255, 255, 0.05); color: var(--wp--preset--color--muted); white-space: nowrap; }
+.ps-pill.is-late { background: rgba(239, 74, 86, 0.16); color: var(--wp--preset--color--accent-soft); font-weight: 600; }
+.ps-pill.is-soon { background: rgba(245, 165, 36, 0.14); color: #f5c26b; font-weight: 600; }
+.ps-pill.is-paid { background: rgba(74, 222, 128, 0.12); color: #86efac; }
+.ps-pill.is-unpaid { background: rgba(250, 204, 21, 0.1); color: #fde68a; }
+.ps-bcard-money { margin-left: auto; font-weight: 700; color: #86efac; font-size: 0.9rem; }
+.ps-bsteps { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.15rem; }
+.ps-bsteps-bar { display: flex; gap: 3px; flex: none; }
+.ps-bsteps-bar i { width: 18px; height: 5px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); }
+.ps-bsteps-bar i.is-on { background: var(--wp--preset--color--accent); }
+.ps-bsteps-t { font-size: 0.72rem; color: var(--wp--preset--color--muted); }
+
+/* Details window */
+.ps-cform { width: min(560px, 100%); }
+.ps-cform-by { font-size: 0.78rem; color: var(--wp--preset--color--muted); margin-top: -0.5rem; }
+.ps-cform-price { display: flex; gap: 0.6rem; align-items: center; }
+.ps-cform-price .ps-field { flex: 1; min-width: 0; }
+.ps-cform-steps { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.ps-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; color: var(--wp--preset--color--contrast); cursor: pointer; white-space: nowrap; }
+.ps-check input { accent-color: var(--wp--preset--color--accent); width: 1rem; height: 1rem; margin: 0; }
+.ps-modal-bar { flex-wrap: wrap; }
+
+/* Archive list under the board */
+.ps-carchive { margin-top: 1rem; }
+.ps-carchive-tog { font: inherit; font-size: 0.88rem; color: var(--wp--preset--color--muted); background: none; border: 0; padding: 0.3rem 0; cursor: pointer; }
+.ps-carchive-tog:hover { color: var(--wp--preset--color--contrast); }
+.ps-carchive-rows { display: grid; gap: 0.35rem; margin-top: 0.5rem; }
+.ps-carchive-row { font: inherit; text-align: left; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto auto; gap: 1rem; align-items: center; background: var(--ps-surface); border: 1px solid var(--ps-border); border-radius: 10px; padding: 0.55rem 0.85rem; color: var(--wp--preset--color--contrast); cursor: pointer; }
+.ps-carchive-row:hover { border-color: var(--ps-border-hot); }
+.ps-carchive-who { font-weight: 700; font-size: 0.9rem; }
+.ps-carchive-what, .ps-carchive-when { font-size: 0.8rem; color: var(--wp--preset--color--muted); }
+.ps-carchive-money { font-weight: 700; font-size: 0.85rem; color: #86efac; min-width: 3.5rem; text-align: right; }
+.ps-carchive-money.is-unpaid { color: #fde68a; }
+@media (max-width: 640px) {
+	.ps-carchive-row { grid-template-columns: minmax(0, 1fr) auto; }
+	.ps-carchive-what, .ps-carchive-when { grid-column: 1 / -1; }
+	.ps-ctools .ps-csearch { width: 100% !important; flex: 1 1 100%; }
+	.ps-cstrip { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+	.ps-cstat { flex-direction: column; gap: 0; }
+}

@@ -30,6 +30,16 @@ function pixelsloth_mb_cut( $s, $len ) {
 	return function_exists( 'mb_substr' ) ? mb_substr( $s, 0, $len ) : substr( $s, 0, $len );
 }
 
+/** Kinds of job a commission can be (shown as a small label on each card). */
+function pixelsloth_commission_types() {
+	return array( 'Skin', 'Glyph tag', 'Armor', 'Cosmetic', 'Render', 'Other' );
+}
+
+/** Progress steps shown as a small checklist on each card. */
+function pixelsloth_commission_steps() {
+	return array( 'Sketch', 'Color', 'Sent for review', 'Final' );
+}
+
 function pixelsloth_commission_status_names() {
 	return array( 'new' => 'New', 'active' => 'In progress', 'waiting' => 'Waiting on client', 'done' => 'Done' );
 }
@@ -110,10 +120,15 @@ function pixelsloth_commission_money() {
 }
 
 function pixelsloth_commission_name( $c ) {
-	if ( ! empty( $c['title'] ) ) {
-		return $c['title'];
+	$client = ! empty( $c['client'] ) ? $c['client'] : '';
+	$what   = ! empty( $c['title'] ) ? $c['title'] : ( ! empty( $c['type'] ) ? $c['type'] : '' );
+	if ( $client && $what ) {
+		return $client . ' · ' . $what;
 	}
-	return ! empty( $c['client'] ) ? $c['client'] : 'Commission';
+	if ( $client || $what ) {
+		return $client ? $client : $what;
+	}
+	return 'Commission';
 }
 
 /** Open commissions that are past their due date. */
@@ -208,7 +223,7 @@ function pixelsloth_event_text( $e ) {
 		case 'deleted':
 			return $name . ' removed';
 		case 'cleared':
-			return 'Finished commissions cleared';
+			return 'Finished commissions archived';
 	}
 	return $name . ' edited';
 }
@@ -219,7 +234,7 @@ add_shortcode(
 		if ( ! pixelsloth_staff_can() ) {
 			return '';
 		}
-		return '<div class="ps-board-ui" data-ps-board="' . esc_attr( wp_json_encode( pixelsloth_commissions() ) ) . '"></div>';
+		return '<div class="ps-board-ui" data-ps-board="' . esc_attr( wp_json_encode( pixelsloth_commissions() ) ) . '" data-ps-types="' . esc_attr( wp_json_encode( pixelsloth_commission_types() ) ) . '" data-ps-steps="' . esc_attr( wp_json_encode( pixelsloth_commission_steps() ) ) . '"></div>';
 	}
 );
 
@@ -243,7 +258,16 @@ add_action(
 			'price'   => pixelsloth_clean_price( isset( $raw['price'] ) ? $raw['price'] : '' ),
 			'contact' => pixelsloth_mb_cut( isset( $raw['contact'] ) ? sanitize_text_field( $raw['contact'] ) : '', 120 ),
 			'notes'   => pixelsloth_mb_cut( isset( $raw['notes'] ) ? sanitize_textarea_field( $raw['notes'] ) : '', 1000 ),
+			'type'    => isset( $raw['type'] ) && in_array( $raw['type'], pixelsloth_commission_types(), true ) ? $raw['type'] : '',
+			'paid'    => ! empty( $raw['paid'] ) ? 1 : 0,
+			'steps'   => array(),
 		);
+		$steps_in = isset( $raw['steps'] ) && is_array( $raw['steps'] ) ? array_values( $raw['steps'] ) : array();
+		foreach ( pixelsloth_commission_steps() as $i => $unused ) {
+			$item['steps'][] = ! empty( $steps_in[ $i ] ) ? 1 : 0;
+		}
+		// Finished commissions can be moved to the archive; moving one out of Done brings it back.
+		$item['archived'] = 'done' === $status && ! empty( $raw['archived'] ) ? 1 : 0;
 		if ( '' === $item['client'] && '' === $item['title'] ) {
 			wp_send_json_error( 'Add a client or a description.', 400 );
 		}
@@ -256,6 +280,12 @@ add_action(
 			if ( $id && isset( $c['id'] ) && $c['id'] === $id ) {
 				$item['id']      = $id;
 				$item['created'] = isset( $c['created'] ) ? $c['created'] : time();
+				if ( 'done' === $item['status'] ) {
+					$was_done        = isset( $c['status'], $c['done_at'] ) && 'done' === $c['status'];
+					$unarchived      = ! empty( $raw['restore'] ) || ( ! empty( $c['archived'] ) && empty( $item['archived'] ) );
+					// Keep the original finish date, unless the item is being brought back out of the archive.
+					$item['done_at'] = $was_done && ! $unarchived ? $c['done_at'] : time();
+				}
 				if ( isset( $c['status'] ) && $c['status'] !== $item['status'] ) {
 					$log_type = 'moved';
 				}
@@ -266,10 +296,13 @@ add_action(
 		}
 		if ( ! $found ) {
 			if ( count( $list ) >= 300 ) {
-				wp_send_json_error( 'The board is full. Clear some finished commissions first.', 400 );
+				wp_send_json_error( 'The board is full. Delete some archived commissions first.', 400 );
 			}
 			$item['id']      = wp_generate_uuid4();
 			$item['created'] = time();
+			if ( 'done' === $item['status'] ) {
+				$item['done_at'] = time();
+			}
 			$list[]          = $item;
 			$log_type        = 'added';
 		}
@@ -304,11 +337,14 @@ add_action(
 		$list    = array();
 		$cleared = 0;
 		foreach ( pixelsloth_commissions() as $c ) {
-			if ( ! isset( $c['status'] ) || 'done' !== $c['status'] ) {
-				$list[] = $c;
-			} else {
+			if ( isset( $c['status'] ) && 'done' === $c['status'] && empty( $c['archived'] ) ) {
+				$c['archived'] = 1;
+				if ( empty( $c['done_at'] ) ) {
+					$c['done_at'] = isset( $c['at'] ) ? $c['at'] : time();
+				}
 				$cleared++;
 			}
+			$list[] = $c;
 		}
 		update_option( 'pixelsloth_commissions', $list, false );
 		if ( $cleared ) {

@@ -500,22 +500,64 @@
 			aRender();
 		}
 
-		/* Commission board. */
+		/* Commission board: summary row, filters, search, cards, details window, archive. */
 		var bd = document.querySelector('[data-ps-board]');
 		if (bd) {
 			var items = [];
 			try { items = JSON.parse(bd.getAttribute('data-ps-board')) || []; } catch (e) {}
+			var TYPES = [], STEPS = [];
+			try { TYPES = JSON.parse(bd.getAttribute('data-ps-types')) || []; } catch (e) {}
+			try { STEPS = JSON.parse(bd.getAttribute('data-ps-steps')) || []; } catch (e) {}
 			var COLS = [
 				{ key: 'new', name: 'New' },
 				{ key: 'active', name: 'In progress' },
 				{ key: 'waiting', name: 'Waiting on client' },
 				{ key: 'done', name: 'Done' }
 			];
-			var busy = false, modal = null;
-			var today = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
-			var niceDate = function (s) {
-				var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]);
-				return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+			var ARCHIVE_AFTER = 30 * 86400; /* Done items move to the archive by themselves after 30 days. */
+			var busy = false, modal = null, filter = 'all', query = '', showArchive = false;
+			var pad = function (n) { return ('0' + n).slice(-2); };
+			var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+			var today = function () { return ymd(new Date()); };
+			var toDate = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+			var niceDate = function (s) { return toDate(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+			var stampDate = function (t) { return new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+			var daysLeft = function (s) { return Math.round((toDate(s) - toDate(today())) / 86400000); };
+			var money = function (n) { n = parseFloat(n) || 0; return '$' + (n % 1 === 0 ? String(n) : n.toFixed(2)); };
+			var isOpen = function (it) { return it.status !== 'done'; };
+			var isLate = function (it) { return isOpen(it) && it.due && daysLeft(it.due) < 0; };
+			var isSoon = function (it) { return isOpen(it) && it.due && daysLeft(it.due) >= 0 && daysLeft(it.due) <= 2; };
+			var isArchived = function (it) {
+				if (it.status !== 'done') { return false; }
+				if (+it.archived) { return true; }
+				var when = it.done_at || it.at || 0;
+				return when > 0 && (Date.now() / 1000 - when) > ARCHIVE_AFTER;
+			};
+			var hasPrice = function (it) { return it.price !== '' && it.price != null && parseFloat(it.price) > 0; };
+			var isUnpaid = function (it) { return hasPrice(it) && !+it.paid; };
+			var bigName = function (it) { return it.client || it.title || it.type || 'Commission'; };
+			var smallText = function (it) { return it.client ? (it.title || '') : ''; };
+			var dueText = function (it) {
+				if (!it.due) { return ''; }
+				var n = daysLeft(it.due);
+				if (it.status === 'done') { return 'Was due ' + niceDate(it.due); }
+				if (n < 0) { return 'Overdue · ' + (-n) + (n === -1 ? ' day' : ' days'); }
+				if (n === 0) { return 'Due today'; }
+				if (n === 1) { return 'Due tomorrow'; }
+				var wd = toDate(it.due).toLocaleDateString(undefined, { weekday: 'short' });
+				if (n <= 6) { return 'Due ' + wd + ' · in ' + n + ' days'; }
+				return 'Due ' + niceDate(it.due);
+			};
+			var stepsOf = function (it) { var s = Array.isArray(it.steps) ? it.steps : []; return STEPS.map(function (x, i) { return +s[i] ? 1 : 0; }); };
+			var copyOf = function (it) { var n = {}; Object.keys(it).forEach(function (k) { n[k] = it[k]; }); return n; };
+			var matches = function (it) {
+				if (filter === 'late' && !isLate(it)) { return false; }
+				if (filter === 'unpaid' && !isUnpaid(it)) { return false; }
+				if (query) {
+					var hay = [it.client, it.title, it.type, it.contact, it.notes].join(' ').toLowerCase();
+					if (hay.indexOf(query) === -1) { return false; }
+				}
+				return true;
 			};
 			var apply = function (res) {
 				busy = false;
@@ -524,43 +566,79 @@
 				render(); return false;
 			};
 			var saveItem = function (it) { busy = true; return post('ps_commission_save', { data: JSON.stringify(it) }).then(apply).catch(function () { busy = false; window.alert('Could not save. Check your connection.'); render(); }); };
-			var closeModal = function () { if (modal) { document.body.removeChild(modal); modal = null; document.removeEventListener('keydown', onKey); } };
+			var lastFocus = null;
+			var closeModal = function () { if (modal) { document.body.removeChild(modal); modal = null; document.removeEventListener('keydown', onKey); if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} } } };
 			var onKey = function (e) { if (e.key === 'Escape') { closeModal(); } };
 			var field = function (labelText, node) { var w = el('label', 'ps-form-row'); w.appendChild(el('span', 'ps-form-label', labelText)); w.appendChild(node); return w; };
+
+			/* The details window: everything about one commission, all editable. */
 			var openForm = function (it, startStatus) {
 				closeModal();
+				lastFocus = document.activeElement;
 				var isNew = !it;
-				it = it || { client: '', title: '', status: startStatus || 'new', due: '', price: '', contact: '', notes: '' };
+				it = it || { client: '', title: '', type: '', status: startStatus || 'new', due: '', price: '', paid: 0, contact: '', notes: '', steps: [] };
 				modal = el('div', 'ps-modal');
-				var box = el('div', 'ps-modal-box');
+				var box = el('div', 'ps-modal-box ps-cform');
 				box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-				box.appendChild(el('h3', 'ps-modal-title', isNew ? 'New commission' : 'Edit commission'));
-				var client = el('input', 'ps-field'); client.type = 'text'; client.maxLength = 80; client.value = it.client; client.placeholder = 'Who is it for?';
-				var title = el('input', 'ps-field'); title.type = 'text'; title.maxLength = 120; title.value = it.title; title.placeholder = 'What do they want?';
+				box.appendChild(el('h3', 'ps-modal-title', isNew ? 'New commission' : bigName(it)));
+				if (!isNew && it.by) { box.appendChild(el('div', 'ps-cform-by', 'Last updated by ' + it.by + (it.at ? ' on ' + stampDate(it.at) : ''))); }
+				var client = el('input', 'ps-field'); client.type = 'text'; client.maxLength = 80; client.value = it.client || ''; client.placeholder = 'Who is it for?';
+				var title = el('input', 'ps-field'); title.type = 'text'; title.maxLength = 120; title.value = it.title || ''; title.placeholder = 'e.g. Gengar onesie skin';
+				var type = el('select', 'ps-field');
+				var o0 = el('option', null, 'Choose…'); o0.value = ''; type.appendChild(o0);
+				TYPES.forEach(function (t) { var o = el('option', null, t); o.value = t; if (t === it.type) { o.selected = true; } type.appendChild(o); });
 				var status = el('select', 'ps-field');
 				COLS.forEach(function (c) { var o = el('option', null, c.name); o.value = c.key; if (c.key === it.status) { o.selected = true; } status.appendChild(o); });
 				var due = el('input', 'ps-field'); due.type = 'date'; due.value = it.due || '';
 				var price = el('input', 'ps-field'); price.type = 'number'; price.min = '0'; price.step = '0.01'; price.inputMode = 'decimal'; price.value = it.price || ''; price.placeholder = '0';
+				var paidWrap = el('label', 'ps-check'); var paid = el('input'); paid.type = 'checkbox'; paid.checked = !!+it.paid; paidWrap.appendChild(paid); paidWrap.appendChild(el('span', null, 'Paid'));
 				var contact = el('input', 'ps-field'); contact.type = 'text'; contact.maxLength = 120; contact.value = it.contact || ''; contact.placeholder = 'Discord name, email...';
-				var notes = el('textarea', 'ps-field'); notes.rows = 4; notes.maxLength = 1000; notes.value = it.notes || ''; notes.placeholder = 'Details, links, reminders';
-				box.appendChild(field('Client', client)); box.appendChild(field('What they want', title));
+				var notes = el('textarea', 'ps-field'); notes.rows = 3; notes.maxLength = 1000; notes.value = it.notes || ''; notes.placeholder = 'Details, links, reminders';
+				var two0 = el('div', 'ps-form-two'); two0.appendChild(field('Client', client)); two0.appendChild(field('Type', type)); box.appendChild(two0);
+				box.appendChild(field('What they want', title));
 				var two = el('div', 'ps-form-two'); two.appendChild(field('Status', status)); two.appendChild(field('Due date', due)); box.appendChild(two);
-				var two2 = el('div', 'ps-form-two'); two2.appendChild(field('Price ($)', price)); two2.appendChild(field('Contact', contact)); box.appendChild(two2);
+				var priceRow = el('div', 'ps-cform-price'); priceRow.appendChild(price); priceRow.appendChild(paidWrap);
+				var two2 = el('div', 'ps-form-two'); two2.appendChild(field('Price ($)', priceRow)); two2.appendChild(field('Contact (Discord, email)', contact)); box.appendChild(two2);
+				var stepBoxes = [];
+				var steps = el('div', 'ps-cform-steps');
+				var cur = stepsOf(it);
+				STEPS.forEach(function (name, i) {
+					var w = el('label', 'ps-check'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!cur[i];
+					w.appendChild(cb); w.appendChild(el('span', null, name)); steps.appendChild(w); stepBoxes.push(cb);
+				});
+				var stepsRow = el('div', 'ps-form-row'); stepsRow.appendChild(el('span', 'ps-form-label', 'Progress')); stepsRow.appendChild(steps); box.appendChild(stepsRow);
 				box.appendChild(field('Notes', notes));
 				var bar = el('div', 'ps-modal-bar');
 				var ok = el('button', 'ps-mini ps-mini--hot', 'Save'); ok.type = 'button';
 				var no = el('button', 'ps-mini', 'Cancel'); no.type = 'button';
+				var collect = function () {
+					var next = copyOf(it);
+					next.id = it.id || ''; next.client = client.value.trim(); next.title = title.value.trim(); next.type = type.value;
+					next.status = status.value; next.due = due.value; next.price = price.value; next.paid = paid.checked ? 1 : 0;
+					next.contact = contact.value.trim(); next.notes = notes.value; next.steps = stepBoxes.map(function (c) { return c.checked ? 1 : 0; });
+					if (next.status !== 'done') { next.archived = 0; }
+					return next;
+				};
 				ok.onclick = function () {
 					if (!client.value.trim() && !title.value.trim()) { client.focus(); return; }
-					var next = { id: it.id || '', client: client.value.trim(), title: title.value.trim(), status: status.value, due: due.value, price: price.value, contact: contact.value.trim(), notes: notes.value };
-					closeModal(); saveItem(next);
+					var next = collect(); closeModal(); saveItem(next);
 				};
 				no.onclick = closeModal;
 				bar.appendChild(ok); bar.appendChild(no);
+				if (!isNew && it.status === 'done') {
+					var arc = isArchived(it);
+					var ab = el('button', 'ps-mini', arc ? 'Back to Done column' : 'Move to archive'); ab.type = 'button';
+					ab.onclick = function () {
+						var next = collect(); next.status = 'done'; next.archived = arc ? 0 : 1;
+						if (arc) { next.restore = 1; }
+						closeModal(); saveItem(next);
+					};
+					bar.appendChild(ab);
+				}
 				if (!isNew) {
 					var del = el('button', 'ps-mini ps-mini--danger', 'Delete'); del.type = 'button';
 					del.onclick = function () {
-						if (window.confirm('Delete this commission?')) { closeModal(); busy = true; post('ps_commission_delete', { id: it.id }).then(apply).catch(function () { busy = false; render(); }); }
+						if (window.confirm('Delete this commission for good?')) { closeModal(); busy = true; post('ps_commission_delete', { id: it.id }).then(apply).catch(function () { busy = false; render(); }); }
 					};
 					bar.appendChild(del);
 				}
@@ -569,77 +647,135 @@
 				modal.addEventListener('mousedown', function (e) { if (e.target === modal) { closeModal(); } });
 				document.body.appendChild(modal);
 				document.addEventListener('keydown', onKey);
-				client.focus();
+				(isNew ? client : ok).focus();
 			};
+
+			var stepsBar = function (it) {
+				var s = stepsOf(it);
+				var done = s.filter(Boolean).length;
+				if (!STEPS.length || (!done && it.status === 'new')) { return null; }
+				var wrap = el('div', 'ps-bsteps');
+				var segs = el('div', 'ps-bsteps-bar');
+				s.forEach(function (v, i) { var g = el('i', v ? 'is-on' : null); g.title = STEPS[i]; segs.appendChild(g); });
+				var next = -1; s.forEach(function (v, i) { if (!v && next === -1) { next = i; } });
+				wrap.appendChild(segs);
+				wrap.appendChild(el('span', 'ps-bsteps-t', next === -1 ? 'All steps done' : 'Next: ' + STEPS[next]));
+				return wrap;
+			};
+
 			var cardFor = function (it) {
-				var card = el('div', 'ps-bcard');
+				var late = isLate(it), soon = isSoon(it), done = it.status === 'done';
+				var card = el('div', 'ps-bcard' + (late ? ' is-late' : soon ? ' is-soon' : '') + (done ? ' is-done' : ''));
 				card.draggable = true; card.setAttribute('data-id', it.id);
+				card.tabIndex = 0; card.setAttribute('role', 'button'); card.setAttribute('aria-label', 'Open ' + bigName(it));
 				card.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move'; card.classList.add('is-drag'); busy = true; });
 				card.addEventListener('dragend', function () { card.classList.remove('is-drag'); busy = false; });
-				var headr = el('div', 'ps-bcard-head');
-				headr.appendChild(el('div', 'ps-bcard-title', it.title || it.client));
-				if (it.due) {
-					var late0 = it.status !== 'done' && it.due < today();
-					headr.appendChild(el('span', 'ps-bcard-due' + (late0 ? ' is-late' : ''), niceDate(it.due)));
+				card.addEventListener('click', function () { openForm(it); });
+				card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openForm(it); } });
+				var head = el('div', 'ps-bcard-head');
+				head.appendChild(el('div', 'ps-bcard-title', bigName(it)));
+				if (done) {
+					if (hasPrice(it)) { head.appendChild(el('span', 'ps-bcard-money', money(it.price))); }
+				} else if (it.type) {
+					head.appendChild(el('span', 'ps-btype', it.type));
 				}
-				card.appendChild(headr);
-				var more = el('div', 'ps-bcard-more'); var inn = el('div', 'ps-bcard-in'); more.appendChild(inn);
-				card.appendChild(more);
-				if (it.title && it.client) { inn.appendChild(el('div', 'ps-bcard-client', it.client)); }
+				card.appendChild(head);
+				if (done) {
+					var bits = [];
+					if (smallText(it)) { bits.push(smallText(it)); } else if (it.type && it.client) { bits.push(it.type); }
+					if (it.done_at || it.at) { bits.push('Done ' + stampDate(it.done_at || it.at)); }
+					if (isUnpaid(it)) { bits.push('Unpaid'); }
+					if (bits.length) { card.appendChild(el('div', 'ps-bcard-what', bits.join(' · '))); }
+					return card;
+				}
+				if (smallText(it)) { card.appendChild(el('div', 'ps-bcard-what', smallText(it))); }
 				var meta = el('div', 'ps-bcard-meta');
-				if (it.due) {
-					var late = it.status !== 'done' && it.due < today();
-					meta.appendChild(el('span', 'ps-chipx' + (late ? ' is-late' : ''), (late ? 'Overdue ' : 'Due ') + niceDate(it.due)));
+				if (it.due) { meta.appendChild(el('span', 'ps-pill' + (late ? ' is-late' : soon ? ' is-soon' : ''), dueText(it))); }
+				if (hasPrice(it)) {
+					meta.appendChild(el('span', 'ps-pill ' + (+it.paid ? 'is-paid' : 'is-unpaid'), +it.paid ? 'Paid' : 'Unpaid'));
+					meta.appendChild(el('span', 'ps-bcard-money', money(it.price)));
 				}
-				if (it.price) { meta.appendChild(el('span', 'ps-chipx ps-chipx--price', '$' + (function (n) { return n % 1 === 0 ? String(n) : n.toFixed(2); })(parseFloat(it.price)))); }
-				if (it.contact) { meta.appendChild(el('span', 'ps-chipx', it.contact)); }
-				if (meta.childNodes.length) { inn.appendChild(meta); }
-				if (it.notes) { inn.appendChild(el('div', 'ps-bcard-notes', it.notes)); }
-				var foot = el('div', 'ps-bcard-foot');
-				var sel = el('select', 'ps-bselect'); sel.setAttribute('aria-label', 'Move to');
-				COLS.forEach(function (c) { var o = el('option', null, c.name); o.value = c.key; if (c.key === it.status) { o.selected = true; } sel.appendChild(o); });
-				sel.onchange = function () { var n = {}; Object.keys(it).forEach(function (k) { n[k] = it[k]; }); n.status = sel.value; saveItem(n); };
-				var ed = el('button', 'ps-mini', 'Edit'); ed.type = 'button'; ed.onclick = function () { openForm(it); };
-				foot.appendChild(sel); foot.appendChild(ed);
-				inn.appendChild(foot);
-				if (it.by) { inn.appendChild(el('div', 'ps-bcard-by', 'Updated by ' + it.by)); }
-				card.addEventListener('click', function (e) {
-					if (e.target.closest('select, button')) { return; }
-					var was = card.classList.contains('is-open');
-					Array.prototype.forEach.call(card.parentNode.children, function (c) { c.classList.remove('is-open'); });
-					if (!was) { card.classList.add('is-open'); }
-				});
+				if (meta.childNodes.length) { card.appendChild(meta); }
+				var sb = stepsBar(it); if (sb) { card.appendChild(sb); }
 				return card;
 			};
-			var render = function () {
-				bd.textContent = '';
-				var top = el('div', 'ps-board-top');
-				var open = items.filter(function (i) { return i.status !== 'done'; }).length;
-				top.appendChild(el('span', 'ps-board-count', open + ' open · ' + items.length + ' total'));
-				var add = el('button', 'ps-mini ps-mini--hot', '+ New commission'); add.type = 'button'; add.onclick = function () { openForm(null); };
-				top.appendChild(add);
-				bd.appendChild(top);
+
+			/* Summary row and controls are built once so typing in search keeps its place. */
+			bd.textContent = '';
+			var top = el('div', 'ps-board-top');
+			var stats = el('div', 'ps-cstrip');
+			var tools = el('div', 'ps-ctools');
+			var chips = el('div', 'ps-cchips');
+			[['all', 'All'], ['late', 'Overdue'], ['unpaid', 'Unpaid']].forEach(function (f) {
+				var b = el('button', 'ps-cchip' + (f[0] === filter ? ' is-on' : ''), f[1]); b.type = 'button'; b.setAttribute('data-f', f[0]);
+				b.setAttribute('aria-pressed', f[0] === filter ? 'true' : 'false');
+				b.onclick = function () {
+					filter = f[0];
+					Array.prototype.forEach.call(chips.children, function (c) { var on = c.getAttribute('data-f') === filter; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+					renderBoard();
+				};
+				chips.appendChild(b);
+			});
+			var search = el('input', 'ps-field ps-csearch'); search.type = 'search'; search.placeholder = 'Search client or job…'; search.setAttribute('aria-label', 'Search commissions');
+			search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); renderBoard(); });
+			var add = el('button', 'ps-mini ps-mini--hot', '+ New commission'); add.type = 'button'; add.onclick = function () { openForm(null); };
+			tools.appendChild(chips); tools.appendChild(search); tools.appendChild(add);
+			top.appendChild(stats); top.appendChild(tools);
+			bd.appendChild(top);
+			var boardHost = el('div', 'ps-board-host');
+			bd.appendChild(boardHost);
+
+			var stat = function (n, label, hot) { var s = el('div', 'ps-cstat' + (hot ? ' is-hot' : '')); s.appendChild(el('b', null, String(n))); s.appendChild(el('span', null, label)); return s; };
+			var renderStats = function () {
+				stats.textContent = '';
+				var open = items.filter(isOpen);
+				var late = open.filter(isLate).length;
+				var soon = open.filter(isSoon).length;
+				var owed = items.filter(function (i) { return isUnpaid(i); }).reduce(function (a, i) { return a + (parseFloat(i.price) || 0); }, 0);
+				var now = new Date(); var monthKey = now.getFullYear() + '-' + now.getMonth();
+				var earned = items.filter(function (i) {
+					if (i.status !== 'done') { return false; }
+					var t = i.done_at || i.at; if (!t) { return false; }
+					var d = new Date(t * 1000); return (d.getFullYear() + '-' + d.getMonth()) === monthKey;
+				}).reduce(function (a, i) { return a + (parseFloat(i.price) || 0); }, 0);
+				stats.appendChild(stat(open.length, 'open'));
+				stats.appendChild(stat(late, 'overdue', late > 0));
+				stats.appendChild(stat(soon, 'due in the next 2 days'));
+				stats.appendChild(stat(money(owed), 'still to be paid'));
+				stats.appendChild(stat(money(earned), 'earned in ' + now.toLocaleDateString(undefined, { month: 'long' })));
+			};
+
+			var renderBoard = function () {
+				boardHost.textContent = '';
 				var grid = el('div', 'ps-board');
+				var filtering = filter !== 'all' || !!query;
 				COLS.forEach(function (c) {
-					var col = el('div', 'ps-bcol'); col.setAttribute('data-col', c.key);
+					var col = el('div', 'ps-bcol ps-bcol--' + c.key); col.setAttribute('data-col', c.key);
 					var head = el('div', 'ps-bcol-head');
-					var list = items.filter(function (i) { return i.status === c.key; }).sort(function (a, b) {
+					var all = items.filter(function (i) { return i.status === c.key && !isArchived(i); });
+					var list = all.filter(matches).sort(function (a, b) {
+						if (c.key === 'done') { return (b.done_at || b.at || 0) - (a.done_at || a.at || 0); }
 						if (a.due && b.due && a.due !== b.due) { return a.due < b.due ? -1 : 1; }
 						if (a.due && !b.due) { return -1; }
 						if (!a.due && b.due) { return 1; }
 						return (a.created || 0) - (b.created || 0);
 					});
+					head.appendChild(el('i', 'ps-bcol-dot'));
 					head.appendChild(el('span', 'ps-bcol-name', c.name));
-					head.appendChild(el('span', 'ps-bcol-n', String(list.length)));
-					if (c.key === 'done' && list.length) {
-						var clr = el('button', 'ps-mini', 'Clear'); clr.type = 'button'; clr.title = 'Remove all finished commissions';
-						clr.onclick = function () { if (window.confirm('Remove all finished commissions from the board?')) { busy = true; post('ps_commission_clear_done').then(apply).catch(function () { busy = false; render(); }); } };
+					head.appendChild(el('span', 'ps-bcol-n', filtering && list.length !== all.length ? list.length + ' of ' + all.length : String(all.length)));
+					if (c.key === 'done' && all.length) {
+						var clr = el('button', 'ps-mini', 'Archive all'); clr.type = 'button'; clr.title = 'Move every finished commission to the archive';
+						clr.onclick = function () { if (window.confirm('Move all finished commissions to the archive? You can still open them there.')) { busy = true; post('ps_commission_clear_done').then(apply).catch(function () { busy = false; render(); }); } };
 						head.appendChild(clr);
 					}
 					col.appendChild(head);
 					var body = el('div', 'ps-bcol-body');
 					list.forEach(function (it) { body.appendChild(cardFor(it)); });
-					if (!list.length) { body.appendChild(el('div', 'ps-bcol-empty', items.length ? 'Nothing here' : (c.key === 'new' ? 'Add the first commission with the button above.' : 'Nothing here'))); }
+					if (!list.length) {
+						var msg = filtering && all.length ? 'Nothing matches' : (!items.length && c.key === 'new' ? 'Add the first commission with the button above.' : (c.key === 'waiting' ? 'Nothing waiting on a client' : 'Nothing here'));
+						body.appendChild(el('div', 'ps-bcol-empty', msg));
+					}
+					if (c.key === 'done') { body.appendChild(el('div', 'ps-bcol-foot', 'Finished work moves to the archive after 30 days.')); }
 					col.appendChild(body);
 					col.addEventListener('dragover', function (e) { e.preventDefault(); col.classList.add('is-over'); });
 					col.addEventListener('dragleave', function (e) { if (!col.contains(e.relatedTarget)) { col.classList.remove('is-over'); } });
@@ -648,12 +784,38 @@
 						var id = e.dataTransfer.getData('text/plain');
 						var it = items.filter(function (i) { return i.id === id; })[0];
 						busy = false;
-						if (it && it.status !== c.key) { var n = {}; Object.keys(it).forEach(function (k) { n[k] = it[k]; }); n.status = c.key; saveItem(n); }
+						if (it && it.status !== c.key) { var n = copyOf(it); n.status = c.key; n.archived = 0; saveItem(n); }
 					});
 					grid.appendChild(col);
 				});
-				bd.appendChild(grid);
+				boardHost.appendChild(grid);
+
+				/* Archive: finished work, newest first. */
+				var arch = items.filter(isArchived).filter(matches).sort(function (a, b) { return (b.done_at || b.at || 0) - (a.done_at || a.at || 0); });
+				var total = items.filter(isArchived).length;
+				var aw = el('div', 'ps-carchive');
+				var tog = el('button', 'ps-carchive-tog', (showArchive ? '▾ ' : '▸ ') + 'Archive (' + total + ')'); tog.type = 'button';
+				tog.setAttribute('aria-expanded', showArchive ? 'true' : 'false');
+				tog.onclick = function () { showArchive = !showArchive; renderBoard(); };
+				aw.appendChild(tog);
+				if (showArchive) {
+					var rows = el('div', 'ps-carchive-rows');
+					if (!arch.length) { rows.appendChild(el('div', 'ps-bcol-empty', total ? 'Nothing matches' : 'Nothing archived yet. Finished work lands here.')); }
+					arch.forEach(function (it) {
+						var r = el('button', 'ps-carchive-row'); r.type = 'button';
+						r.appendChild(el('span', 'ps-carchive-who', bigName(it)));
+						r.appendChild(el('span', 'ps-carchive-what', [it.type, smallText(it)].filter(Boolean).join(' · ')));
+						r.appendChild(el('span', 'ps-carchive-when', (it.done_at || it.at) ? 'Done ' + stampDate(it.done_at || it.at) : ''));
+						var p = el('span', 'ps-carchive-money' + (isUnpaid(it) ? ' is-unpaid' : ''), hasPrice(it) ? money(it.price) + (isUnpaid(it) ? ' unpaid' : '') : '');
+						r.appendChild(p);
+						r.onclick = function () { openForm(it); };
+						rows.appendChild(r);
+					});
+					aw.appendChild(rows);
+				}
+				boardHost.appendChild(aw);
 			};
+			var render = function () { renderStats(); renderBoard(); };
 			render();
 			/* Pick up changes made by other staff. */
 			setInterval(function () {
