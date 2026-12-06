@@ -262,6 +262,34 @@ add_shortcode(
 				$html = $tile( pixelsloth_open_commissions(), 'Open' ) . $tile( count( pixelsloth_overdue_commissions() ), 'Overdue' ) . $tile( pixelsloth_money( $money['earned'] ), 'Earned this month' ) . $tile( pixelsloth_money( $money['open'] ), 'In the pipeline' ) . $tile( $fin, 'Finished this month' ) . $tile( $avg, 'Avg. turnaround' );
 				return pixelsloth_panel_box( 'glance ps-box--cstats', 'Board stats', '<div class="ps-stats">' . $html . '</div>' );
 
+			case 'clog':
+				// Board history: the latest changes on the commission board, newest first.
+				$rows = '';
+				$names = pixelsloth_commission_status_names();
+				foreach ( array_slice( pixelsloth_commission_log(), 0, 8 ) as $e ) {
+					$t = isset( $e['t'] ) ? $e['t'] : '';
+					switch ( $t ) {
+						case 'added':
+							$what = 'Added';
+							break;
+						case 'moved':
+							$what = 'Moved to ' . ( isset( $e['status'], $names[ $e['status'] ] ) ? $names[ $e['status'] ] : 'another column' );
+							break;
+						case 'deleted':
+							$what = 'Deleted';
+							break;
+						case 'cleared':
+							$what = 'Done column archived';
+							break;
+						default:
+							$what = 'Edited';
+					}
+					$name  = 'cleared' === $t ? 'Finished commissions' : ( isset( $e['title'] ) ? $e['title'] : 'Commission' );
+					$sub   = $what . ' · ' . ( ! empty( $e['who'] ) ? $e['who'] . ' · ' : '' ) . human_time_diff( (int) $e['at'], time() ) . ' ago';
+					$rows .= '<div class="ps-row"><span class="ps-row-main"><span class="ps-row-title">' . esc_html( $name ) . '</span><span class="ps-row-sub">' . esc_html( $sub ) . '</span></span></div>';
+				}
+				return pixelsloth_panel_box( 'clog', 'Board history', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'Changes to the board will show up here.' ) );
+
 			case 'cnotes':
 				$n = get_option( 'pixelsloth_commission_notes', array() );
 				$n = is_array( $n ) ? $n : array();

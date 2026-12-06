@@ -37,7 +37,7 @@ function pixelsloth_commission_types() {
 
 /** Progress steps shown as a small checklist on each card. */
 function pixelsloth_commission_steps() {
-	return array( 'Sketch', 'Color', 'Sent for review', 'Final' );
+	return array( 'Designed', 'Sent For Review', 'Revised', 'Finished' );
 }
 
 function pixelsloth_commission_status_names() {
