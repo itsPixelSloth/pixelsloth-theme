@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.12.16
+Version: 1.12.17
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2269,8 +2269,7 @@ h2.wp-block-heading,
 	height: 100%;
 	z-index: -1;
 	pointer-events: none;
-	-webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0.25) 100%);
-	mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0.25) 100%);
+	/* 1.12.17: the fade to the bottom is drawn by theme.js. A CSS mask here forced the browser to redo the whole screen while scrolling. */
 }
 @media (max-width: 781px) {
 	.ps-pixelfield { opacity: 0.6; }

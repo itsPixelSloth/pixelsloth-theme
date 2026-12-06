@@ -69,7 +69,10 @@
 				}
 				var a = (Math.sin(d.life) + 1) / 2;
 				var s = d.size === 2 ? CELL - 8 : CELL - 12;
-				ctx.fillStyle = 'rgba(' + d.col + ',' + (0.08 + a * 0.32).toFixed(3) + ')';
+				/* Fade towards the bottom of the screen. Done here, not with a CSS mask: a mask on a full-screen layer made scrolling stutter. */
+				var y = h ? (d.r * CELL) / h : 0;
+				var fade = y <= 0 ? 1 : y < 0.6 ? 1 - 0.75 * y : y < 1 ? 0.55 - 0.75 * (y - 0.6) : 0.25;
+				ctx.fillStyle = 'rgba(' + d.col + ',' + ((0.08 + a * 0.32) * fade).toFixed(3) + ')';
 				ctx.fillRect(d.c * CELL + (CELL - s) / 2, d.r * CELL + (CELL - s) / 2, s, s);
 			}
 		}
