@@ -147,7 +147,8 @@ add_filter(
 		if ( $bg ) {
 			$html = preg_replace( '/(<img[^>]*>)/', '<img class="ps-thumb-bg" src="' . esc_url( $bg ) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">$1', $html, 1 );
 		}
-		$alt = pixelsloth_alt_image( $id );
+		// Second picture on hover is for portfolio cards only; blog cards just glow (1.12.11).
+		$alt = ( 'portfolio' === get_post_type( $id ) ) ? pixelsloth_alt_image( $id ) : '';
 		if ( ! $alt ) {
 			return $html;
 		}
