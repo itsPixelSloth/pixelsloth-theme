@@ -650,3 +650,46 @@ add_filter(
 	10,
 	2
 );
+
+// Page banners show a different pixel picture per page (1.12.18). This adds a ps-hero-icon-* class
+// to <body>, chosen by page template or page address, so it works even if the page was saved in the Site Editor.
+add_filter(
+	'body_class',
+	function ( $classes ) {
+		$icon = '';
+		if ( is_home() ) {
+			$icon = 'blog';
+		} elseif ( is_page() ) {
+			$template = get_page_template_slug( get_queried_object_id() );
+			$slug     = (string) get_post_field( 'post_name', get_queried_object_id() );
+			$map      = array(
+				'page-contact'           => 'contact',
+				'page-portfolio'         => 'portfolio',
+				'page-commission-info'   => 'commission',
+				'page-staff'             => 'staff',
+				'page-staff-commissions' => 'board',
+				'contact'                => 'contact',
+				'contact-me'             => 'contact',
+				'portfolio'              => 'portfolio',
+				'commission-info'        => 'commission',
+				'staff'                  => 'staff',
+				'blog'                   => 'blog',
+			);
+			if ( isset( $map[ $template ] ) ) {
+				$icon = $map[ $template ];
+			} elseif ( isset( $map[ $slug ] ) ) {
+				$icon = $map[ $slug ];
+			}
+		} elseif ( is_search() ) {
+			$icon = 'search';
+		} elseif ( is_404() ) {
+			$icon = 'error';
+		} elseif ( is_archive() ) {
+			$icon = 'archive';
+		}
+		if ( $icon ) {
+			$classes[] = 'ps-hero-icon-' . $icon;
+		}
+		return $classes;
+	}
+);

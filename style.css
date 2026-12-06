@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: Pixel Sloth
 Description: A modern dark and red block theme for the Pixel Sloth portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.12.17
+Version: 1.12.18
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -1527,6 +1527,66 @@ h2.wp-block-heading,
 	.ps-page-hero p:last-child { margin: 0 auto; }
 	.ps-page-hero .wp-block-buttons { justify-content: center; }
 	.ps-page-hero::before { -webkit-mask-image: none; mask-image: none; opacity: 0.6; }
+}
+
+/* Page-specific pixel pictures (1.12.18). The body gets a ps-hero-icon-* class from
+   functions.php (by page template or page address), so Site Editor copies still get them.
+   Pictures are drawn from tiny SVGs; edit the grids with the generator script, not by hand. */
+.ps-page-hero { --ps-px: clamp(9px, 1.05vw, 13px); }
+body[class*="ps-hero-icon-"] .ps-page-hero::after {
+	right: clamp(2.5rem, 7vw, 6rem);
+	box-shadow: none;
+	background-color: transparent;
+	background-position: center;
+	background-size: contain;
+	background-repeat: no-repeat;
+	filter: drop-shadow(0 0 26px rgba(239, 74, 86, 0.45));
+	opacity: 0.92;
+}
+.ps-hero-icon-contact .ps-page-hero::after {
+	width: calc(12 * var(--ps-px));
+	height: calc(9 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8a93' d='M2 0h3v1h-3zM7 0h3v1h-3zM1 1h10v1h-10zM1 2h10v1h-10zM0 3h12v1h-12zM0 4h3v1h-3zM5 4h2v1h-2zM9 4h3v1h-3z'/%3E%3Cpath fill='%23ef4a56' d='M0 5h3v1h-3zM5 5h2v1h-2zM9 5h3v1h-3zM0 6h12v1h-12zM0 7h3v1h-3zM4 7h4v1h-4zM9 7h3v1h-3z'/%3E%3Cpath fill='%23b81f2d' d='M1 8h3v1h-3zM8 8h3v1h-3z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-blog .ps-page-hero::after {
+	width: calc(18 * var(--ps-px));
+	height: calc(13 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 13' shape-rendering='crispEdges'%3E%3Cpath fill='%238f1623' d='M0 0h18v1h-18zM0 1h2v1h-2zM16 1h2v1h-2zM0 2h1v1h-1zM2 2h1v1h-1zM15 2h1v1h-1zM17 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM14 3h1v1h-1zM17 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM13 4h1v1h-1zM17 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM12 5h1v1h-1zM17 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1zM11 6h1v1h-1zM17 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM7 7h4v1h-4zM12 7h1v1h-1zM17 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM13 8h1v1h-1zM17 8h1v1h-1zM0 9h1v1h-1zM3 9h1v1h-1zM14 9h1v1h-1zM17 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM0 11h2v1h-2zM16 11h2v1h-2zM0 12h18v1h-18z'/%3E%3Cpath fill='%23ff8a93' d='M2 1h14v1h-14zM3 2h12v1h-12zM4 3h10v1h-10zM5 4h8v1h-8zM6 5h6v1h-6zM7 6h4v1h-4z'/%3E%3Cpath fill='%23ef4a56' d='M1 2h1v1h-1zM16 2h1v1h-1zM1 3h2v1h-2zM15 3h2v1h-2zM1 4h3v1h-3zM14 4h3v1h-3zM1 5h4v1h-4zM13 5h4v1h-4zM1 6h5v1h-5zM12 6h5v1h-5zM1 7h4v1h-4zM6 7h1v1h-1zM11 7h1v1h-1zM13 7h4v1h-4zM1 8h3v1h-3zM5 8h8v1h-8zM14 8h3v1h-3zM1 9h2v1h-2zM4 9h10v1h-10zM15 9h2v1h-2zM1 10h1v1h-1zM3 10h12v1h-12zM16 10h1v1h-1z'/%3E%3Cpath fill='%23b81f2d' d='M2 11h14v1h-14z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-portfolio .ps-page-hero::after {
+	width: calc(14 * var(--ps-px));
+	height: calc(10 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10' shape-rendering='crispEdges'%3E%3Cpath fill='%238f1623' d='M0 0h1v1h-1zM13 0h1v1h-1zM0 9h1v1h-1zM13 9h1v1h-1z'/%3E%3Cpath fill='%23b81f2d' d='M1 0h12v1h-12zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM12 6h2v1h-2zM0 7h1v1h-1zM11 7h3v1h-3zM0 8h1v1h-1zM10 8h4v1h-4zM1 9h12v1h-12z'/%3E%3Cpath fill='%23ffd0d4' d='M10 2h2v1h-2zM10 3h2v1h-2z'/%3E%3Cpath fill='%23ff8a93' d='M5 4h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1zM1 8h1v1h-1z'/%3E%3Cpath fill='%23ef4a56' d='M5 5h2v1h-2zM4 6h4v1h-4zM3 7h6v1h-6zM2 8h8v1h-8z'/%3E%3Cpath fill='%23d93a47' d='M11 5h1v1h-1zM10 6h2v1h-2zM9 7h2v1h-2z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-commission .ps-page-hero::after {
+	width: calc(14 * var(--ps-px));
+	height: calc(11 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8a93' d='M4 0h6v1h-6zM3 1h1v1h-1zM6 1h2v1h-2zM2 2h1v1h-1zM4 2h2v1h-2zM1 3h4v1h-4z'/%3E%3Cpath fill='%23ffd0d4' d='M4 1h2v1h-2zM3 2h1v1h-1z'/%3E%3Cpath fill='%23ef4a56' d='M8 1h2v1h-2zM6 2h4v1h-4zM5 3h5v1h-5zM2 5h10v1h-10zM3 6h8v1h-8zM4 7h6v1h-6zM5 8h4v1h-4zM6 9h2v1h-2z'/%3E%3Cpath fill='%23d93a47' d='M10 1h1v1h-1zM10 2h1v1h-1zM10 3h1v1h-1zM0 4h14v1h-14z'/%3E%3Cpath fill='%23b81f2d' d='M11 2h1v1h-1zM11 3h2v1h-2zM1 5h1v1h-1zM12 5h1v1h-1zM2 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM10 7h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM6 10h2v1h-2z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-staff .ps-page-hero::after {
+	width: calc(23 * var(--ps-px) * 0.6);
+	height: calc(37 * var(--ps-px) * 0.6);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 23 37' shape-rendering='crispEdges'%3E%3Cpath fill='%238f1623' d='M15 0h3v1h-3zM14 1h1v1h-1zM18 1h1v1h-1zM14 2h1v1h-1zM19 2h1v1h-1zM13 3h1v1h-1zM18 3h1v1h-1zM13 4h1v1h-1zM17 4h1v1h-1zM12 5h1v1h-1zM17 5h1v1h-1zM12 6h1v1h-1zM18 6h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM18 7h1v1h-1zM8 8h3v1h-3zM18 8h1v1h-1zM7 9h1v1h-1zM18 9h1v1h-1zM7 10h1v1h-1zM18 10h1v1h-1zM8 11h1v1h-1zM19 11h1v1h-1zM9 12h1v1h-1zM20 12h1v1h-1zM10 13h1v1h-1zM20 13h1v1h-1zM10 14h1v1h-1zM17 14h3v1h-3zM10 15h1v1h-1zM16 15h1v1h-1zM11 16h1v1h-1zM17 16h1v1h-1zM10 17h1v1h-1zM18 17h1v1h-1zM9 18h1v1h-1zM19 18h1v1h-1zM1 19h8v1h-8zM19 19h1v1h-1zM1 20h1v1h-1zM20 20h1v1h-1zM2 21h1v1h-1zM20 21h1v1h-1zM3 22h1v1h-1zM21 22h1v1h-1zM3 23h1v1h-1zM7 23h2v1h-2zM21 23h1v1h-1zM3 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM21 24h1v1h-1zM3 25h1v1h-1zM6 25h1v1h-1zM9 25h1v1h-1zM20 25h1v1h-1zM3 26h1v1h-1zM5 26h1v1h-1zM9 26h1v1h-1zM20 26h1v1h-1zM4 27h1v1h-1zM9 27h1v1h-1zM20 27h1v1h-1zM9 28h1v1h-1zM20 28h1v1h-1zM9 29h1v1h-1zM20 29h1v1h-1zM9 30h1v1h-1zM20 30h1v1h-1zM9 31h1v1h-1zM20 31h1v1h-1zM9 32h1v1h-1zM20 32h1v1h-1zM9 33h1v1h-1zM20 33h1v1h-1zM9 34h1v1h-1zM21 34h1v1h-1zM8 35h1v1h-1zM22 35h1v1h-1zM7 36h15v1h-15z'/%3E%3Cpath fill='%23ff8a93' d='M15 1h2v1h-2zM14 3h1v1h-1zM0 5h1v1h-1zM13 5h1v1h-1zM12 7h2v1h-2zM8 9h4v1h-4zM8 10h1v1h-1zM2 12h1v1h-1zM2 14h2v1h-2zM1 15h1v1h-1zM16 16h1v1h-1zM16 17h1v1h-1zM15 18h1v1h-1zM9 19h1v1h-1zM5 20h4v1h-4zM4 21h1v1h-1zM4 22h1v1h-1z'/%3E%3Cpath fill='%23ef4a56' d='M17 1h1v1h-1zM18 2h1v1h-1zM15 3h1v1h-1zM15 4h2v1h-2zM14 5h2v1h-2zM17 6h1v1h-1zM2 8h1v1h-1zM17 8h1v1h-1zM12 9h4v1h-4zM17 9h1v1h-1zM4 10h1v1h-1zM15 10h2v1h-2zM16 11h2v1h-2zM18 12h1v1h-1zM0 13h1v1h-1zM2 15h3v1h-3zM1 16h3v1h-3zM10 18h1v1h-1zM16 18h2v1h-2zM10 19h1v1h-1zM16 19h2v1h-2zM9 20h2v1h-2zM16 20h3v1h-3zM5 21h6v1h-6zM18 21h1v1h-1zM5 22h2v1h-2zM10 22h1v1h-1zM19 22h1v1h-1zM4 23h2v1h-2zM19 23h1v1h-1zM4 24h1v1h-1zM18 24h1v1h-1zM4 25h1v1h-1zM17 25h1v1h-1zM17 26h2v1h-2zM17 27h3v1h-3zM17 28h3v1h-3zM17 29h3v1h-3zM17 30h3v1h-3zM17 31h3v1h-3zM17 32h3v1h-3zM17 33h3v1h-3zM17 34h3v1h-3z'/%3E%3Cpath fill='%23b81f2d' d='M15 2h1v1h-1zM17 2h1v1h-1zM14 4h1v1h-1zM16 5h1v1h-1zM16 6h1v1h-1zM17 7h1v1h-1zM16 8h1v1h-1zM9 10h6v1h-6zM9 11h1v1h-1zM15 11h1v1h-1zM16 12h2v1h-2zM19 12h1v1h-1zM18 13h2v1h-2zM4 16h1v1h-1zM2 17h2v1h-2zM17 17h1v1h-1zM18 18h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM15 20h1v1h-1zM19 20h1v1h-1zM15 21h1v1h-1zM19 21h1v1h-1zM7 22h3v1h-3zM20 22h1v1h-1zM6 23h1v1h-1zM10 23h1v1h-1zM20 23h1v1h-1zM5 24h1v1h-1zM10 24h1v1h-1zM19 24h2v1h-2zM5 25h1v1h-1zM10 25h1v1h-1zM16 25h1v1h-1zM18 25h1v1h-1zM4 26h1v1h-1zM10 26h1v1h-1zM16 26h1v1h-1zM19 26h1v1h-1zM10 27h1v1h-1zM16 27h1v1h-1zM10 28h1v1h-1zM16 28h1v1h-1zM10 29h1v1h-1zM16 29h1v1h-1zM10 30h1v1h-1zM16 30h1v1h-1zM10 31h1v1h-1zM16 31h1v1h-1zM10 32h1v1h-1zM16 32h1v1h-1zM10 33h1v1h-1zM16 33h1v1h-1zM10 34h1v1h-1zM16 34h1v1h-1zM20 34h1v1h-1zM9 35h2v1h-2zM16 35h6v1h-6z'/%3E%3Cpath fill='%237d1a26' d='M16 2h1v1h-1zM16 3h2v1h-2zM13 6h3v1h-3zM16 7h1v1h-1zM11 8h5v1h-5zM16 9h1v1h-1zM17 10h1v1h-1zM10 11h5v1h-5zM18 11h1v1h-1zM10 12h2v1h-2zM14 12h2v1h-2zM11 13h1v1h-1zM14 13h1v1h-1zM16 13h2v1h-2zM12 16h4v1h-4zM11 17h5v1h-5zM11 18h4v1h-4zM11 19h4v1h-4zM4 20h1v1h-1zM11 20h4v1h-4zM3 21h1v1h-1zM11 21h4v1h-4zM16 21h2v1h-2zM11 22h5v1h-5zM18 22h1v1h-1zM9 23h1v1h-1zM11 23h5v1h-5zM18 23h1v1h-1zM11 24h7v1h-7zM11 25h5v1h-5zM19 25h1v1h-1zM11 26h5v1h-5zM11 27h5v1h-5zM11 28h5v1h-5zM11 29h5v1h-5zM11 30h5v1h-5zM11 31h5v1h-5zM11 32h5v1h-5zM11 33h5v1h-5zM11 34h5v1h-5zM11 35h5v1h-5z'/%3E%3Cpath fill='%23f0aab1' d='M12 12h2v1h-2zM12 13h2v1h-2zM15 13h1v1h-1zM11 14h6v1h-6zM3 20h1v1h-1zM17 22h1v1h-1zM16 23h1v1h-1z'/%3E%3Cpath fill='%23ffd0d4' d='M11 15h5v1h-5zM2 20h1v1h-1zM16 22h1v1h-1zM17 23h1v1h-1z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-board .ps-page-hero::after {
+	width: calc(12 * var(--ps-px));
+	height: calc(11 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11' shape-rendering='crispEdges'%3E%3Cpath fill='%238f1623' d='M4 0h4v1h-4zM4 1h1v1h-1zM7 1h1v1h-1zM4 4h5v1h-5zM4 7h5v1h-5z'/%3E%3Cpath fill='%23b81f2d' d='M1 1h3v1h-3zM8 1h3v1h-3zM0 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h12v1h-12z'/%3E%3Cpath fill='%23ff8a93' d='M5 1h2v1h-2z'/%3E%3Cpath fill='%23ffd0d4' d='M1 2h10v1h-10zM1 3h1v1h-1zM3 3h8v1h-8zM2 4h2v1h-2zM9 4h2v1h-2zM1 5h10v1h-10zM1 6h1v1h-1zM3 6h8v1h-8zM2 7h2v1h-2zM9 7h2v1h-2zM1 8h10v1h-10zM1 9h10v1h-10z'/%3E%3Cpath fill='%23ef4a56' d='M2 3h1v1h-1zM1 4h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-archive .ps-page-hero::after {
+	width: calc(12 * var(--ps-px));
+	height: calc(9 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8a93' d='M0 0h5v1h-5zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h12v1h-12zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1z'/%3E%3Cpath fill='%23ef4a56' d='M1 1h4v1h-4zM1 3h10v1h-10zM1 4h10v1h-10zM1 5h10v1h-10zM1 6h10v1h-10zM1 7h10v1h-10z'/%3E%3Cpath fill='%23b81f2d' d='M11 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM0 8h12v1h-12z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-search .ps-page-hero::after {
+	width: calc(12 * var(--ps-px));
+	height: calc(11 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8a93' d='M2 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1z'/%3E%3Cpath fill='%23ffd0d4' d='M2 1h3v1h-3zM1 2h2v1h-2zM1 3h1v1h-1z'/%3E%3Cpath fill='%23ef4a56' d='M5 1h1v1h-1zM5 2h2v1h-2zM6 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM1 5h2v1h-2zM5 5h2v1h-2zM2 6h4v1h-4z'/%3E%3Cpath fill='%23b81f2d' d='M7 2h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM6 6h2v1h-2zM3 7h4v1h-4z'/%3E%3Cpath fill='%23d93a47' d='M0 5h1v1h-1zM1 6h1v1h-1zM2 7h1v1h-1z'/%3E%3Cpath fill='%238f1623' d='M7 7h2v1h-2zM8 8h2v1h-2zM9 9h2v1h-2zM10 10h2v1h-2z'/%3E%3C/svg%3E");
+}
+.ps-hero-icon-error .ps-page-hero::after {
+	width: calc(12 * var(--ps-px));
+	height: calc(12 * var(--ps-px));
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8a93' d='M0 0h12v1h-12zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1z'/%3E%3Cpath fill='%23ef4a56' d='M1 1h9v1h-9zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1z'/%3E%3Cpath fill='%23b81f2d' d='M10 1h1v1h-1zM10 2h1v1h-1zM10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM10 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM1 10h10v1h-10z'/%3E%3Cpath fill='%238f1623' d='M11 1h1v1h-1zM11 2h1v1h-1zM11 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM11 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM1 11h11v1h-11z'/%3E%3Cpath fill='%23d93a47' d='M2 2h2v1h-2zM8 2h2v1h-2zM2 3h1v1h-1zM5 3h2v1h-2zM9 3h1v1h-1zM2 4h5v1h-5zM9 4h1v1h-1zM2 5h4v1h-4zM8 5h2v1h-2zM2 6h3v1h-3zM7 6h3v1h-3zM2 7h3v1h-3zM7 7h3v1h-3zM2 8h8v1h-8zM2 9h3v1h-3zM7 9h3v1h-3z'/%3E%3Cpath fill='%23ffd0d4' d='M4 2h4v1h-4zM3 3h2v1h-2zM7 3h2v1h-2zM7 4h2v1h-2zM6 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 9h2v1h-2z'/%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {
