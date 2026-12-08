@@ -13,6 +13,36 @@ function pixelsloth_has_seo_plugin() {
 	return defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) || defined( 'AIOSEO_VERSION' ) || defined( 'SEOPRESS_VERSION' ) || defined( 'THE_SEO_FRAMEWORK_VERSION' ) || defined( 'SLIM_SEO_VER' );
 }
 
+/*
+ * Jetpack prints its own share tags too, which made two sets on each page
+ * with different titles and pictures. Ours are tuned for this site, so
+ * switch Jetpack's off (unless an SEO plugin is in charge, then leave it).
+ */
+add_filter(
+	'jetpack_enable_open_graph',
+	function ( $enabled ) {
+		return pixelsloth_has_seo_plugin() ? $enabled : false;
+	},
+	99
+);
+
+/*
+ * Discord and other apps also read WordPress's "embed" info, which names the
+ * page's author (the bold line under the site name in a Discord preview).
+ * Show the studio name there instead of a personal account name.
+ */
+add_filter(
+	'oembed_response_data',
+	function ( $data ) {
+		$site                  = get_bloginfo( 'name' );
+		$data['author_name']   = $site;
+		$data['author_url']    = home_url( '/' );
+		$data['provider_name'] = $site;
+		return $data;
+	},
+	20
+);
+
 add_action(
 	'wp_head',
 	function () {
