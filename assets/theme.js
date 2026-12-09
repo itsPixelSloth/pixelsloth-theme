@@ -675,6 +675,9 @@
 				b.addEventListener('keydown', function (e) { e.stopPropagation(); });
 				return b;
 			};
+			/* Discord: the bot puts the ticket link in the notes and "Discord: @name" in contact. */
+			var ticketLink = function (it) { var m = String(it.notes || '').match(/https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/channels\/\d+\/\d+(?:\/\d+)?/); return m ? m[0] : ''; };
+			var discordName = function (it) { var m = String(it.contact || '').match(/discord\s*:?\s*@?([A-Za-z0-9_.]{2,32})/i); return m ? m[1] : ''; };
 			var quickRow = function (it) {
 				var row = el('div', 'ps-bqa');
 				var fill = function () {
@@ -686,6 +689,19 @@
 					}
 					if (isUnpaid(it)) {
 						row.appendChild(qbtn('Paid', null, function () { var n = copyOf(it); n.paid = 1; saveItem(n); }, 'Mark as paid'));
+					}
+					var tk = ticketLink(it);
+					if (tk) {
+						var a = el('a', 'ps-bqa-b ps-bqa-dc', 'Discord ↗'); a.href = tk; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Open their ticket in Discord';
+						a.addEventListener('click', function (e) { e.stopPropagation(); });
+						a.addEventListener('keydown', function (e) { e.stopPropagation(); });
+						row.appendChild(a);
+					} else if (discordName(it)) {
+						row.appendChild(qbtn('Copy @', 'ps-bqa-dc', function (b) {
+							var n = discordName(it);
+							var done = function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy @'; }, 1400); };
+							if (navigator.clipboard) { navigator.clipboard.writeText(n).then(done, function () { window.prompt('Copy their Discord name:', n); }); } else { window.prompt('Copy their Discord name:', n); }
+						}, 'Copy their Discord name (' + discordName(it) + ')'));
 					}
 					row.appendChild(qbtn('Move →', null, function () {
 						row.textContent = '';
