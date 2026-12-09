@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.14.0
+Version: 1.15.0
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -2992,3 +2992,104 @@ body.ps-lb-open { overflow: hidden; }
 	.ps-comm-layout .ps-box--clients { grid-column: 2; grid-row: 2; }
 	.ps-comm-layout .ps-box--clog { grid-column: 3; grid-row: 1 / span 2; }
 }
+
+/* Commission board as one see-through board, quick buttons, drag with mouse or finger (1.15.0) */
+.ps-board {
+	gap: 0;
+	align-items: stretch;
+	background: rgba(255, 255, 255, 0.025);
+	border: 1px solid var(--ps-border);
+	border-radius: var(--ps-radius);
+	overflow: hidden;
+}
+.ps-board .ps-bcol {
+	--col: 96, 165, 250;
+	background: transparent;
+	border: 0;
+	border-right: 1px solid var(--ps-border);
+	border-radius: 0;
+	padding: 1rem 0.9rem 1.2rem;
+	min-height: 420px;
+	transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.ps-board .ps-bcol:last-child { border-right: 0; }
+.ps-board .ps-bcol--active { --col: 245, 158, 11; }
+.ps-board .ps-bcol--waiting { --col: 167, 139, 250; }
+.ps-board .ps-bcol--done { --col: 34, 197, 94; }
+.ps-board .ps-bcol-head { padding: 0 0.2rem 0.75rem; margin-bottom: 0.85rem; border-bottom: 1px solid var(--ps-border); }
+.ps-board .ps-bcol.is-over { background: rgba(var(--col), 0.07); box-shadow: inset 0 0 0 2px rgba(var(--col), 0.55); border-color: var(--ps-border); }
+@media (max-width: 1100px) {
+	.ps-board .ps-bcol { min-height: 260px; }
+	.ps-board .ps-bcol:nth-child(2n) { border-right: 0; }
+	.ps-board .ps-bcol:nth-child(-n+2) { border-bottom: 1px solid var(--ps-border); }
+}
+@media (max-width: 600px) {
+	.ps-board .ps-bcol { border-right: 0; min-height: 0; }
+	.ps-board .ps-bcol:not(:last-child) { border-bottom: 1px solid var(--ps-border); }
+}
+
+/* Where the card will land */
+.ps-bslot {
+	border: 2px dashed rgba(var(--col), 0.6);
+	color: rgba(var(--col), 1);
+	background: rgba(var(--col), 0.05);
+	border-radius: 12px;
+	min-height: 56px;
+	display: flex; align-items: center; justify-content: center;
+	font-size: 0.82rem; text-align: center; padding: 0.4rem;
+}
+
+/* Cards: grab anywhere; a little grip shows they move */
+.ps-bcard { position: relative; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ps-bgrip { position: absolute; top: 0.55rem; right: 0.55rem; font-size: 0.8rem; letter-spacing: -2px; color: #52525b; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
+.ps-bcard:hover .ps-bgrip { opacity: 1; }
+.ps-bcard:hover .ps-btype, .ps-bcard.is-done:hover .ps-bcard-head .ps-bcard-money { margin-right: 1rem; }
+.ps-bcard.is-drag { opacity: 0.3; border-style: dashed; }
+.ps-bghost {
+	position: fixed !important; left: 0; top: 0; z-index: 100002; margin: 0 !important;
+	pointer-events: none; opacity: 0.95 !important;
+	box-shadow: 0 22px 50px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--ps-border-hot) !important;
+	transition: none !important; will-change: transform;
+}
+.ps-bghost .ps-bqa { display: none; }
+html.ps-dragging, html.ps-dragging * { cursor: grabbing !important; }
+
+/* Quick buttons */
+.ps-bqa {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem;
+	margin-top: 0.15rem; padding-top: 0.5rem;
+	border-top: 1px dashed var(--ps-border);
+}
+.ps-bqa-b {
+	font: inherit; font-size: 0.74rem; line-height: 1.2;
+	color: #e4e4e7; background: rgba(255, 255, 255, 0.05);
+	border: 1px solid var(--ps-border); border-radius: 7px;
+	padding: 0.26rem 0.5rem; cursor: pointer; white-space: nowrap;
+	transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.ps-bqa-b:hover, .ps-bqa-b:focus-visible { border-color: var(--ps-border-hot); background: rgba(239, 74, 86, 0.12); color: #fff; outline: none; }
+.ps-bqa-b.is-hot { border-color: rgba(239, 74, 86, 0.45); color: var(--wp--preset--color--accent-soft, #ff8a93); }
+.ps-bqa-l { font-size: 0.72rem; color: var(--wp--preset--color--muted); margin-right: 0.1rem; }
+.ps-bqa-to--new { color: #93c5fd; }
+.ps-bqa-to--active { color: #fcd34d; }
+.ps-bqa-to--waiting { color: #c4b5fd; }
+.ps-bqa-to--done { color: #86efac; }
+.ps-bqa-x { margin-left: auto; padding: 0.28rem 0.45rem; }
+/* With a mouse: only show them when pointing at (or tabbing into) a card */
+@media (hover: hover) and (pointer: fine) {
+	.ps-bqa {
+		max-height: 0; opacity: 0; overflow: hidden;
+		margin-top: -0.35rem; padding-top: 0; border-top-color: transparent;
+		transition: max-height 0.22s var(--ps-ease), opacity 0.18s ease, margin 0.22s var(--ps-ease), padding 0.22s var(--ps-ease), border-color 0.2s ease;
+	}
+	.ps-bcard:hover .ps-bqa, .ps-bcard:focus-within .ps-bqa, .ps-bqa.is-move {
+		max-height: 6rem; opacity: 1; margin-top: 0.15rem; padding-top: 0.5rem; border-top-color: var(--ps-border);
+	}
+	html.ps-dragging .ps-bcard .ps-bqa { max-height: 0; opacity: 0; }
+}
+
+/* Small window after a move */
+.ps-dropask { width: min(440px, 100%); }
+.ps-dropask .ps-check { white-space: normal; }
+.ps-mini--ghost { background: transparent; border-color: transparent; color: var(--wp--preset--color--muted); margin-left: auto; }
+.ps-mini--ghost:hover { color: var(--wp--preset--color--contrast); }

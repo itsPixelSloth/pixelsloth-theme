@@ -571,7 +571,7 @@
 			var saveItem = function (it) { busy = true; return post('ps_commission_save', { data: JSON.stringify(it) }).then(apply).catch(function () { busy = false; window.alert('Could not save. Check your connection.'); render(); }); };
 			var lastFocus = null;
 			var closeModal = function () { if (modal) { document.body.removeChild(modal); modal = null; document.removeEventListener('keydown', onKey); if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} } } };
-			var onKey = function (e) { if (e.key === 'Escape') { closeModal(); } };
+			var onKey = function (e) { if (modal && modal.querySelector('.ps-dropask') && onKeyAsk) { onKeyAsk(e); return; } if (e.key === 'Escape') { closeModal(); } };
 			var field = function (labelText, node) { var w = el('label', 'ps-form-row'); w.appendChild(el('span', 'ps-form-label', labelText)); w.appendChild(node); return w; };
 
 			/* The details window: everything about one commission, all editable. */
@@ -666,15 +666,207 @@
 				return wrap;
 			};
 
+			/* Quick buttons on each card (shown on hover, always on phones). */
+			var nextStep = function (it) { var s = stepsOf(it); for (var i = 0; i < s.length; i++) { if (!s[i]) { return i; } } return -1; };
+			var qbtn = function (label, cls, fn, tip) {
+				var b = el('button', 'ps-bqa-b' + (cls ? ' ' + cls : ''), label); b.type = 'button';
+				if (tip) { b.title = tip; }
+				b.addEventListener('click', function (e) { e.stopPropagation(); fn(b); });
+				b.addEventListener('keydown', function (e) { e.stopPropagation(); });
+				return b;
+			};
+			var quickRow = function (it) {
+				var row = el('div', 'ps-bqa');
+				var fill = function () {
+					row.textContent = '';
+					row.appendChild(qbtn('Edit', 'is-hot', function () { openForm(it); }, 'Open all the details'));
+					var ns = nextStep(it);
+					if (it.status !== 'done' && STEPS.length && ns !== -1) {
+						row.appendChild(qbtn('✓ ' + STEPS[ns], null, function () { var n = copyOf(it); var s = stepsOf(it); s[ns] = 1; n.steps = s; saveItem(n); }, 'Tick off "' + STEPS[ns] + '"'));
+					}
+					if (isUnpaid(it)) {
+						row.appendChild(qbtn('Paid', null, function () { var n = copyOf(it); n.paid = 1; saveItem(n); }, 'Mark as paid'));
+					}
+					row.appendChild(qbtn('Move →', null, function () {
+						row.textContent = '';
+						row.classList.add('is-move');
+						row.appendChild(el('span', 'ps-bqa-l', 'Move to'));
+						COLS.forEach(function (c) {
+							if (c.key === it.status) { return; }
+							row.appendChild(qbtn(c.name, 'ps-bqa-to ps-bqa-to--' + c.key, function () { moveTo(it, c.key); }));
+						});
+						var x = qbtn('✕', 'ps-bqa-x', function () { row.classList.remove('is-move'); fill(); }, 'Never mind');
+						row.appendChild(x);
+						var first = row.querySelector('.ps-bqa-to'); if (first) { first.focus(); }
+					}, 'Move to another column'));
+				};
+				fill();
+				return row;
+			};
+
+			/* After a card moves, a small window asks only what that column needs. Skip = just move it. */
+			var dropAsk = function (old, next) {
+				var col = next.status, rows = [], title = '';
+				var tickAll = null, paidBox = null, dueIn = null, waitIn = null;
+				var check = function (label, on) { var w = el('label', 'ps-check'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!on; w.appendChild(cb); w.appendChild(el('span', null, label)); rows.push(w); return cb; };
+				if (col === 'done') {
+					title = 'Moved to Done 🎉';
+					if (STEPS.length && nextStep(next) !== -1) { tickAll = check('Tick off all progress steps', true); }
+					if (isUnpaid(next)) { paidBox = check('They’ve paid (' + money(next.price) + ')', false); }
+				} else if (col === 'waiting') {
+					title = 'Moved to Waiting on client';
+					waitIn = el('textarea', 'ps-field'); waitIn.rows = 2; waitIn.maxLength = 200; waitIn.placeholder = 'e.g. Their feedback on the colours';
+					rows.push(field('What are you waiting on? (optional)', waitIn));
+				} else if (col === 'active' && !next.due) {
+					title = 'Moved to In progress';
+					dueIn = el('input', 'ps-field'); dueIn.type = 'date';
+					rows.push(field('When is it due? (optional)', dueIn));
+				}
+				if (!rows.length) { saveItem(next); return; }
+				/* Show the card in its new column straight away, behind the window. */
+				var before = items;
+				items = items.map(function (i) { return i.id === next.id ? next : i; });
+				render();
+				closeModal();
+				lastFocus = document.activeElement;
+				modal = el('div', 'ps-modal');
+				var box = el('div', 'ps-modal-box ps-dropask');
+				box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+				box.appendChild(el('h3', 'ps-modal-title', title));
+				box.appendChild(el('div', 'ps-cform-by', [bigName(next), smallText(next), hasPrice(next) ? money(next.price) : ''].filter(Boolean).join(' · ')));
+				rows.forEach(function (r) { box.appendChild(r); });
+				var bar = el('div', 'ps-modal-bar');
+				var ok = el('button', 'ps-mini ps-mini--hot', 'Save'); ok.type = 'button';
+				var skip = el('button', 'ps-mini', 'Skip'); skip.type = 'button'; skip.title = 'Just move it, change nothing else';
+				var undo = el('button', 'ps-mini ps-mini--ghost', 'Undo move'); undo.type = 'button';
+				var finish = function (n) { modal && document.body.removeChild(modal); modal = null; document.removeEventListener('keydown', onKey); saveItem(n); };
+				ok.onclick = function () {
+					var n = copyOf(next);
+					if (tickAll && tickAll.checked) { n.steps = STEPS.map(function () { return 1; }); }
+					if (paidBox && paidBox.checked) { n.paid = 1; }
+					if (dueIn && dueIn.value) { n.due = dueIn.value; }
+					if (waitIn && waitIn.value.trim()) {
+						var line = 'Waiting (' + niceDate(today()) + '): ' + waitIn.value.trim();
+						n.notes = (n.notes ? n.notes.replace(/\s+$/, '') + '\n' : '') + line;
+					}
+					finish(n);
+				};
+				skip.onclick = function () { finish(next); };
+				var cancel = function () { if (!modal) { return; } document.body.removeChild(modal); modal = null; document.removeEventListener('keydown', onKey); items = before; render(); };
+				undo.onclick = cancel;
+				onKeyAsk = function (e) { if (e.key === 'Escape') { cancel(); } else if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); ok.click(); } };
+				bar.appendChild(ok); bar.appendChild(skip); bar.appendChild(undo);
+				box.appendChild(bar);
+				modal.appendChild(box);
+				modal.addEventListener('mousedown', function (e) { if (e.target === modal) { cancel(); } });
+				document.body.appendChild(modal);
+				document.addEventListener('keydown', onKey);
+				(waitIn || dueIn || ok).focus();
+			};
+			var onKeyAsk = null;
+			var moveTo = function (it, key) {
+				if (!it || it.status === key) { return; }
+				var n = copyOf(it); n.status = key; n.archived = 0;
+				dropAsk(it, n);
+			};
+
+			/* Drag and drop that works with a mouse and with a finger (hold, then drag). */
+			var drag = null, justDragged = false;
+			var colAt = function (x, y) { var t = document.elementFromPoint(x, y); return t && t.closest ? t.closest('.ps-bcol') : null; };
+			var setOver = function (col) {
+				if (drag.over === col) { return; }
+				if (drag.over) { drag.over.classList.remove('is-over'); if (drag.slot.parentNode) { drag.slot.parentNode.removeChild(drag.slot); } }
+				drag.over = col;
+				if (col && col.getAttribute('data-col') !== drag.it.status) {
+					col.classList.add('is-over');
+					var name = (COLS.filter(function (c) { return c.key === col.getAttribute('data-col'); })[0] || {}).name || '';
+					drag.slot.textContent = 'Drop here: ' + name;
+					var body = col.querySelector('.ps-bcol-body'); if (body) { body.insertBefore(drag.slot, body.firstChild); }
+				}
+			};
+			var dragMove = function (x, y) {
+				drag.ghost.style.transform = 'translate(' + (x - drag.dx) + 'px,' + (y - drag.dy) + 'px) rotate(2.5deg)';
+				setOver(colAt(x, y));
+				var edge = 70, h = window.innerHeight;
+				drag.scroll = y < edge ? -Math.ceil((edge - y) / 6) : (y > h - edge ? Math.ceil((y - (h - edge)) / 6) : 0);
+			};
+			var autoScroll = function () {
+				if (!drag || !drag.on) { return; }
+				if (drag.scroll) { window.scrollBy(0, drag.scroll); setOver(colAt(drag.x, drag.y)); }
+				requestAnimationFrame(autoScroll);
+			};
+			var startDrag = function () {
+				var r = drag.card.getBoundingClientRect();
+				drag.on = true; busy = true;
+				drag.dx = drag.x - r.left; drag.dy = drag.y - r.top;
+				var g = drag.card.cloneNode(true);
+				g.className += ' ps-bghost'; g.style.width = r.width + 'px';
+				document.body.appendChild(g); drag.ghost = g;
+				drag.slot = el('div', 'ps-bslot');
+				drag.card.classList.add('is-drag');
+				document.documentElement.classList.add('ps-dragging');
+				if (navigator.vibrate && drag.touch) { try { navigator.vibrate(12); } catch (e) {} }
+				dragMove(drag.x, drag.y);
+				requestAnimationFrame(autoScroll);
+			};
+			var endDrag = function (drop) {
+				if (!drag) { return; }
+				var d = drag; drag = null;
+				clearTimeout(d.timer);
+				document.removeEventListener('pointermove', onPMove);
+				document.removeEventListener('pointerup', onPUp);
+				document.removeEventListener('pointercancel', onPCancel);
+				if (!d.on) { return; }
+				justDragged = true; setTimeout(function () { justDragged = false; }, 50);
+				busy = false;
+				document.documentElement.classList.remove('ps-dragging');
+				if (d.ghost.parentNode) { d.ghost.parentNode.removeChild(d.ghost); }
+				if (d.slot.parentNode) { d.slot.parentNode.removeChild(d.slot); }
+				if (d.over) { d.over.classList.remove('is-over'); }
+				d.card.classList.remove('is-drag');
+				var key = drop && d.over ? d.over.getAttribute('data-col') : null;
+				if (key && key !== d.it.status) { moveTo(d.it, key); }
+			};
+			var onPMove = function (e) {
+				if (!drag) { return; }
+				drag.x = e.clientX; drag.y = e.clientY;
+				if (!drag.on) {
+					var far = Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy);
+					if (drag.touch) { if (far > 10) { endDrag(false); } return; } /* finger moved before the hold: it's a scroll */
+					if (far > 6) { startDrag(); }
+					return;
+				}
+				e.preventDefault();
+				dragMove(e.clientX, e.clientY);
+			};
+			var onPUp = function () { endDrag(true); };
+			var onPCancel = function () { endDrag(false); };
+			var stopTouchScroll = function (e) { if (drag && drag.on) { e.preventDefault(); } };
+			var onKeyDrag = function (e) { if (e.key === 'Escape' && drag && drag.on) { if (drag.over) { drag.over.classList.remove('is-over'); } drag.over = null; endDrag(false); } };
+			document.addEventListener('keydown', onKeyDrag);
+			/* Must be in place before a finger touches down, or the phone scrolls instead of dragging. */
+			bd.addEventListener('touchmove', stopTouchScroll, { passive: false });
+			var armDrag = function (card, it, e) {
+				if (modal || drag || (e.button && e.button !== 0)) { return; }
+				if (e.target.closest && e.target.closest('button, a, input, select, textarea')) { return; }
+				var touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+				drag = { card: card, it: it, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, on: false, touch: touch, over: null, scroll: 0 };
+				document.addEventListener('pointermove', onPMove);
+				document.addEventListener('pointerup', onPUp);
+				document.addEventListener('pointercancel', onPCancel);
+				if (touch) { drag.timer = setTimeout(function () { if (drag && !drag.on) { startDrag(); } }, 350); }
+			};
+
 			var cardFor = function (it) {
 				var late = isLate(it), soon = isSoon(it), done = it.status === 'done';
 				var card = el('div', 'ps-bcard' + (late ? ' is-late' : soon ? ' is-soon' : '') + (done ? ' is-done' : ''));
-				card.draggable = true; card.setAttribute('data-id', it.id);
+				card.setAttribute('data-id', it.id);
 				card.tabIndex = 0; card.setAttribute('role', 'button'); card.setAttribute('aria-label', 'Open ' + bigName(it));
-				card.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move'; card.classList.add('is-drag'); busy = true; });
-				card.addEventListener('dragend', function () { card.classList.remove('is-drag'); busy = false; });
-				card.addEventListener('click', function () { openForm(it); });
-				card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openForm(it); } });
+				card.addEventListener('pointerdown', function (e) { armDrag(card, it, e); });
+				card.addEventListener('contextmenu', function (e) { if (drag) { e.preventDefault(); } });
+				card.addEventListener('click', function () { if (!justDragged) { openForm(it); } });
+				card.addEventListener('keydown', function (e) { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openForm(it); } });
+				card.appendChild(el('span', 'ps-bgrip', '⋮⋮')).setAttribute('aria-hidden', 'true');
 				var head = el('div', 'ps-bcard-head');
 				head.appendChild(el('div', 'ps-bcard-title', bigName(it)));
 				if (done) {
@@ -689,6 +881,7 @@
 					if (it.done_at || it.at) { bits.push('Done ' + stampDate(it.done_at || it.at)); }
 					if (isUnpaid(it)) { bits.push('Unpaid'); }
 					if (bits.length) { card.appendChild(el('div', 'ps-bcard-what', bits.join(' · '))); }
+					card.appendChild(quickRow(it));
 					return card;
 				}
 				if (smallText(it)) { card.appendChild(el('div', 'ps-bcard-what', smallText(it))); }
@@ -700,6 +893,7 @@
 				}
 				if (meta.childNodes.length) { card.appendChild(meta); }
 				var sb = stepsBar(it); if (sb) { card.appendChild(sb); }
+				card.appendChild(quickRow(it));
 				return card;
 			};
 
@@ -780,15 +974,6 @@
 					}
 					if (c.key === 'done') { body.appendChild(el('div', 'ps-bcol-foot', 'Finished work moves to the archive after 30 days.')); }
 					col.appendChild(body);
-					col.addEventListener('dragover', function (e) { e.preventDefault(); col.classList.add('is-over'); });
-					col.addEventListener('dragleave', function (e) { if (!col.contains(e.relatedTarget)) { col.classList.remove('is-over'); } });
-					col.addEventListener('drop', function (e) {
-						e.preventDefault(); col.classList.remove('is-over');
-						var id = e.dataTransfer.getData('text/plain');
-						var it = items.filter(function (i) { return i.id === id; })[0];
-						busy = false;
-						if (it && it.status !== c.key) { var n = copyOf(it); n.status = c.key; n.archived = 0; saveItem(n); }
-					});
 					grid.appendChild(col);
 				});
 				boardHost.appendChild(grid);
