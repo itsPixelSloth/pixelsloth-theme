@@ -32,7 +32,7 @@ function pixelsloth_mb_cut( $s, $len ) {
 
 /** Kinds of job a commission can be (shown as a small label on each card). */
 function pixelsloth_commission_types() {
-	return array( 'Skin', 'Glyph tag', 'Armor', 'Cosmetic', 'Render', 'Other' );
+	return array( 'Skin', 'Custom Model', 'Cosmetic', 'Armor', 'Tool & Armor Pack', 'Render', 'Sprite / 2D', 'Discord Art', 'Glyph tag', 'Other' );
 }
 
 /** Progress steps shown as a small checklist on each card. */
@@ -68,7 +68,7 @@ function pixelsloth_commission_log_add( $type, $title, $status = '', $item = arr
 		't'      => $type,
 		'title'  => pixelsloth_mb_cut( (string) $title, 120 ),
 		'status' => $status,
-		'who'    => $u && $u->exists() ? $u->display_name : '',
+		'who'    => ! empty( $GLOBALS['pixelsloth_actor'] ) ? (string) $GLOBALS['pixelsloth_actor'] : ( $u && $u->exists() ? $u->display_name : '' ),
 		'at'     => time(),
 		'id'     => isset( $item['id'] ) ? $item['id'] : '',
 		'price'  => isset( $item['price'] ) ? $item['price'] : '',

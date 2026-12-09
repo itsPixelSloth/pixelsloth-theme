@@ -1,0 +1,202 @@
+<?php
+/**
+ * Discord commission bot -> commission board.
+ *
+ * The PixelSloth Commissions Discord bot adds a card when a request is accepted and moves it
+ * along (Waiting on client, Done) as the ticket progresses. It signs in with a secret key that an
+ * administrator copies from Settings > PixelSloth Bot.
+ *
+ * POST /wp-json/pixelsloth/v1/bot/commission
+ *   Header X-PixelSloth-Key: <key>   (or "key" in the JSON body)
+ *   JSON: id (to update a card), client, title, type, contact, notes, price, status, paid, by
+ *   Returns: { ok: true, id: "<card id>" }
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function pixelsloth_bot_key() {
+	return (string) get_option( 'pixelsloth_bot_key', '' );
+}
+
+function pixelsloth_bot_new_key() {
+	$key = wp_generate_password( 48, false, false );
+	update_option( 'pixelsloth_bot_key', $key, false );
+	return $key;
+}
+
+function pixelsloth_bot_check_key( WP_REST_Request $request ) {
+	$saved = pixelsloth_bot_key();
+	$given = (string) $request->get_header( 'x_pixelsloth_key' );
+	if ( '' === $given ) {
+		$given = (string) $request->get_param( 'key' );
+	}
+	if ( '' === $saved || '' === $given || ! hash_equals( $saved, $given ) ) {
+		return new WP_Error( 'pixelsloth_bad_key', 'Wrong or missing bot key.', array( 'status' => 401 ) );
+	}
+	return true;
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'pixelsloth/v1',
+			'/bot/commission',
+			array(
+				'methods'             => 'POST',
+				'callback'            => 'pixelsloth_bot_save_commission',
+				'permission_callback' => 'pixelsloth_bot_check_key',
+			)
+		);
+		register_rest_route(
+			'pixelsloth/v1',
+			'/bot/ping',
+			array(
+				'methods'             => 'POST',
+				'callback'            => function () {
+					return array( 'ok' => true, 'site' => get_bloginfo( 'name' ) );
+				},
+				'permission_callback' => 'pixelsloth_bot_check_key',
+			)
+		);
+	}
+);
+
+function pixelsloth_bot_save_commission( WP_REST_Request $request ) {
+	$raw  = (array) $request->get_json_params();
+	$list = pixelsloth_commissions();
+	$id   = isset( $raw['id'] ) ? preg_replace( '/[^a-zA-Z0-9\-]/', '', (string) $raw['id'] ) : '';
+	$by   = isset( $raw['by'] ) && '' !== trim( (string) $raw['by'] ) ? pixelsloth_mb_cut( sanitize_text_field( $raw['by'] ), 60 ) : 'Discord bot';
+
+	// Only the fields the bot sent are changed; everything else on the card stays as staff left it.
+	$fields = array();
+	if ( isset( $raw['client'] ) ) {
+		$fields['client'] = pixelsloth_mb_cut( sanitize_text_field( $raw['client'] ), 80 );
+	}
+	if ( isset( $raw['title'] ) ) {
+		$fields['title'] = pixelsloth_mb_cut( sanitize_text_field( $raw['title'] ), 120 );
+	}
+	if ( isset( $raw['contact'] ) ) {
+		$fields['contact'] = pixelsloth_mb_cut( sanitize_text_field( $raw['contact'] ), 120 );
+	}
+	if ( isset( $raw['notes'] ) ) {
+		$fields['notes'] = pixelsloth_mb_cut( sanitize_textarea_field( $raw['notes'] ), 1000 );
+	}
+	if ( isset( $raw['price'] ) ) {
+		$fields['price'] = pixelsloth_clean_price( $raw['price'] );
+	}
+	if ( isset( $raw['type'] ) ) {
+		$fields['type'] = in_array( $raw['type'], pixelsloth_commission_types(), true ) ? $raw['type'] : 'Other';
+	}
+	if ( isset( $raw['status'] ) && in_array( $raw['status'], pixelsloth_commission_statuses(), true ) ) {
+		$fields['status'] = $raw['status'];
+	}
+	if ( isset( $raw['paid'] ) ) {
+		$fields['paid'] = ! empty( $raw['paid'] ) ? 1 : 0;
+	}
+
+	$GLOBALS['pixelsloth_actor'] = $by;
+
+	foreach ( $list as $i => $c ) {
+		if ( $id && isset( $c['id'] ) && $c['id'] === $id ) {
+			$old_status = isset( $c['status'] ) ? $c['status'] : 'new';
+			$item       = array_merge( $c, $fields );
+			$item['by'] = $by;
+			$item['at'] = time();
+			if ( 'done' === $item['status'] && 'done' !== $old_status ) {
+				$item['done_at'] = time();
+			}
+			if ( 'done' !== $item['status'] ) {
+				$item['archived'] = 0;
+			}
+			$list[ $i ] = $item;
+			update_option( 'pixelsloth_commissions', array_values( $list ), false );
+			pixelsloth_commission_log_add( $old_status !== $item['status'] ? 'moved' : 'edited', pixelsloth_commission_name( $item ), $item['status'], $item );
+			return array( 'ok' => true, 'id' => $id );
+		}
+	}
+
+	// New card (also used when the card was deleted from the board by hand).
+	if ( count( $list ) >= 300 ) {
+		return new WP_Error( 'pixelsloth_full', 'The board is full. Delete some archived commissions first.', array( 'status' => 400 ) );
+	}
+	$item = array_merge(
+		array(
+			'client'  => '',
+			'title'   => '',
+			'status'  => 'new',
+			'due'     => '',
+			'price'   => '',
+			'contact' => '',
+			'notes'   => '',
+			'type'    => '',
+			'paid'    => 0,
+			'steps'   => array_fill( 0, count( pixelsloth_commission_steps() ), 0 ),
+		),
+		$fields
+	);
+	if ( '' === $item['client'] && '' === $item['title'] ) {
+		return new WP_Error( 'pixelsloth_empty', 'Add a client or a description.', array( 'status' => 400 ) );
+	}
+	$item['archived'] = 0;
+	$item['by']       = $by;
+	$item['at']       = time();
+	$item['id']       = wp_generate_uuid4();
+	$item['created']  = time();
+	if ( 'done' === $item['status'] ) {
+		$item['done_at'] = time();
+	}
+	$list[] = $item;
+	update_option( 'pixelsloth_commissions', array_values( $list ), false );
+	pixelsloth_commission_log_add( 'added', pixelsloth_commission_name( $item ), $item['status'], $item );
+	return array( 'ok' => true, 'id' => $item['id'] );
+}
+
+/* ---------- Settings > PixelSloth Bot (administrators): copy or replace the key ---------- */
+add_action(
+	'admin_menu',
+	function () {
+		add_options_page( 'PixelSloth Bot', 'PixelSloth Bot', 'manage_options', 'pixelsloth-bot', 'pixelsloth_bot_settings_page' );
+	}
+);
+
+function pixelsloth_bot_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$notice = '';
+	if ( isset( $_POST['pixelsloth_bot_new'] ) && check_admin_referer( 'pixelsloth_bot_key' ) ) {
+		pixelsloth_bot_new_key();
+		$notice = 'New key made. Paste it into the bot\'s config.py and restart the bot - the old key no longer works.';
+	}
+	$key = pixelsloth_bot_key();
+	if ( '' === $key ) {
+		$key = pixelsloth_bot_new_key();
+	}
+	?>
+	<div class="wrap">
+		<h1>PixelSloth Bot</h1>
+		<?php if ( $notice ) : ?>
+			<div class="notice notice-success"><p><?php echo esc_html( $notice ); ?></p></div>
+		<?php endif; ?>
+		<p>The PixelSloth Commissions Discord bot uses these to add accepted commissions to the Staff Hub board.<br>
+		Copy both into the bot's <code>config.py</code>. Keep the key secret - anyone with it can add cards to your board.</p>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row">WEBSITE_URL</th>
+				<td><input type="text" class="regular-text code" readonly value="<?php echo esc_attr( untrailingslashit( home_url() ) ); ?>" onclick="this.select()"></td>
+			</tr>
+			<tr>
+				<th scope="row">WEBSITE_KEY</th>
+				<td><input type="text" class="large-text code" readonly value="<?php echo esc_attr( $key ); ?>" onclick="this.select()"></td>
+			</tr>
+		</table>
+		<form method="post">
+			<?php wp_nonce_field( 'pixelsloth_bot_key' ); ?>
+			<p><button type="submit" name="pixelsloth_bot_new" value="1" class="button" onclick="return confirm('Make a new key? The bot will stop updating the board until you paste the new key into config.py.');">Make a new key</button></p>
+		</form>
+	</div>
+	<?php
+}

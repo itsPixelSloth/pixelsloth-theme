@@ -622,6 +622,7 @@ require_once get_theme_file_path( 'inc/discord.php' );
 require_once get_theme_file_path( 'inc/portfolio-extras.php' );
 require_once get_theme_file_path( 'inc/visits.php' );
 require_once get_theme_file_path( 'inc/site-alerts.php' );
+require_once get_theme_file_path( 'inc/commission-bot.php' );
 
 /**
  * Discord buttons always open the community server. Pages or template parts that were saved in the Site Editor
