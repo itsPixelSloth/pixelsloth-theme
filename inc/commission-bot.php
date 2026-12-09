@@ -197,6 +197,7 @@ function pixelsloth_bot_settings_page() {
 			<?php wp_nonce_field( 'pixelsloth_bot_key' ); ?>
 			<p><button type="submit" name="pixelsloth_bot_new" value="1" class="button" onclick="return confirm('Make a new key? The bot will stop updating the board until you paste the new key into config.py.');">Make a new key</button></p>
 		</form>
+		<?php do_action( 'pixelsloth_bot_settings_after' ); ?>
 	</div>
 	<?php
 }
