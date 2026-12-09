@@ -1110,6 +1110,8 @@
 					bar.appendChild(add); bar.appendChild(cl); box.appendChild(bar);
 				});
 			};
+			var coinRange = 'week';
+			try { coinRange = window.localStorage.getItem('psCoinRange') || 'week'; } catch (e) {}
 			var coinsCard = function () {
 				var card = el('div', 'ps-ins-card ps-coins');
 				var h = el('div', 'ps-coins-head');
@@ -1117,18 +1119,36 @@
 				var acts = el('div', 'ps-coins-acts');
 				var seeAll = el('button', 'ps-mini', 'All entries'); seeAll.type = 'button'; seeAll.onclick = allCoins;
 				var add = el('button', 'ps-mini ps-mini--hot', '+ Log coins'); add.type = 'button'; add.onclick = function () { logCoins(null); };
-				acts.appendChild(seeAll); acts.appendChild(add); h.appendChild(acts);
+				var seg = el('div', 'ps-cchips ps-coins-range'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Chart range');
+				[['week', 'Week'], ['month', 'Month'], ['year', 'Year']].forEach(function (r) {
+					var b = el('button', 'ps-cchip' + (coinRange === r[0] ? ' is-on' : ''), r[1]); b.type = 'button';
+					b.setAttribute('aria-pressed', coinRange === r[0] ? 'true' : 'false');
+					b.onclick = function () { coinRange = r[0]; try { window.localStorage.setItem('psCoinRange', coinRange); } catch (e) {} renderInsights(); };
+					seg.appendChild(b);
+				});
+				acts.appendChild(seg); acts.appendChild(seeAll); acts.appendChild(add); h.appendChild(acts);
 				card.appendChild(h);
 				var now = new Date(), thisWeek = weekStart(now), monthKey = now.getFullYear() + '-' + now.getMonth();
 				var weeks = [];
-				for (var w = 7; w >= 0; w--) { var s = new Date(thisWeek); s.setDate(s.getDate() - w * 7); weeks.push({ start: s, key: ymd(s), total: 0, n: 0 }); }
+				for (var w = 7; w >= 0; w--) { var s0 = new Date(thisWeek); s0.setDate(s0.getDate() - w * 7); weeks.push({ key: ymd(s0), total: 0, n: 0, short: s0.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }); weeks[weeks.length - 1].long = 'Week of ' + weeks[weeks.length - 1].short; }
+				weeks[weeks.length - 1].short = 'This wk';
+				var mons = [];
+				for (var mi = 11; mi >= 0; mi--) { var m0 = new Date(now.getFullYear(), now.getMonth() - mi, 1); mons.push({ key: m0.getFullYear() + '-' + m0.getMonth(), total: 0, n: 0, short: m0.toLocaleDateString(undefined, { month: 'short' }) + (m0.getMonth() === 0 ? ' ’' + String(m0.getFullYear()).slice(2) : ''), long: m0.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) }); }
+				var firstYear = now.getFullYear();
+				coins.list.forEach(function (e) { var y = toDate(e.date).getFullYear(); if (y < firstYear) { firstYear = y; } });
+				firstYear = Math.max(firstYear, now.getFullYear() - 7);
+				var years = [];
+				for (var yi = Math.min(firstYear, now.getFullYear() - 2); yi <= now.getFullYear(); yi++) { years.push({ key: String(yi), total: 0, n: 0, short: String(yi), long: String(yi) }); }
 				var total = 0, month = 0, week = 0;
 				coins.list.forEach(function (e) {
 					var c = parseInt(e.coins, 10) || 0; total += c;
 					var d = toDate(e.date);
-					if ((d.getFullYear() + '-' + d.getMonth()) === monthKey) { month += c; }
-					var k = ymd(weekStart(d));
-					weeks.forEach(function (wk) { if (wk.key === k) { wk.total += c; wk.n++; } });
+					var mk = d.getFullYear() + '-' + d.getMonth();
+					if (mk === monthKey) { month += c; }
+					var wk = ymd(weekStart(d));
+					weeks.forEach(function (x) { if (x.key === wk) { x.total += c; x.n++; } });
+					mons.forEach(function (x) { if (x.key === mk) { x.total += c; x.n++; } });
+					years.forEach(function (x) { if (x.key === String(d.getFullYear())) { x.total += c; x.n++; } });
 				});
 				week = weeks[weeks.length - 1].total;
 				var body = el('div', 'ps-coins-body');
@@ -1139,15 +1159,17 @@
 				tl(nfmt(total), 'all time');
 				tl('≈ ' + coinUsd(total), 'worth at store prices');
 				body.appendChild(tiles);
-				var maxW = Math.max.apply(null, weeks.map(function (wk) { return wk.total; }).concat([1]));
+				var buckets = coinRange === 'month' ? mons : coinRange === 'year' ? years : weeks;
+				var maxW = Math.max.apply(null, buckets.map(function (x) { return x.total; }).concat([1]));
 				var chart = el('div', 'ps-ins-cols ps-coins-cols');
-				weeks.forEach(function (wk, i) {
-					var c = el('div', 'ps-ins-col' + (i === weeks.length - 1 ? ' is-now' : ''));
-					c.appendChild(el('span', 'ps-ins-val', wk.total ? (wk.total >= 10000 ? Math.round(wk.total / 1000) + 'k' : nfmt(wk.total)) : ''));
-					var tr = el('div', 'ps-ins-track'); var b = el('i', 'ps-ins-bar ps-coin-bar'); b.style.height = (wk.total ? Math.max(4, wk.total / maxW * 100) : 0) + '%'; tr.appendChild(b); c.appendChild(tr);
-					var lab = wk.start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-					c.appendChild(el('span', 'ps-ins-lab', i === weeks.length - 1 ? 'This wk' : lab));
-					hoverTip(c, 'Week of ' + lab + ': ' + nfmt(wk.total) + ' coins' + (wk.total ? ' (≈ ' + coinUsd(wk.total) + ')' : ''));
+				chart.style.gridTemplateColumns = 'repeat(' + buckets.length + ', minmax(0, 1fr))';
+				var short = function (n) { return n >= 1000000 ? (Math.round(n / 100000) / 10) + 'm' : n >= 10000 ? Math.round(n / 1000) + 'k' : nfmt(n); };
+				buckets.forEach(function (x, i) {
+					var c = el('div', 'ps-ins-col' + (i === buckets.length - 1 ? ' is-now' : ''));
+					c.appendChild(el('span', 'ps-ins-val', x.total ? short(x.total) : ''));
+					var tr = el('div', 'ps-ins-track'); var bb = el('i', 'ps-ins-bar ps-coin-bar'); bb.style.height = (x.total ? Math.max(4, x.total / maxW * 100) : 0) + '%'; tr.appendChild(bb); c.appendChild(tr);
+					c.appendChild(el('span', 'ps-ins-lab', x.short));
+					hoverTip(c, x.long + ': ' + nfmt(x.total) + ' coins' + (x.total ? ' (≈ ' + coinUsd(x.total) + ')' : '') + (x.n ? ' · ' + x.n + (x.n === 1 ? ' payment' : ' payments') : ''));
 					chart.appendChild(c);
 				});
 				body.appendChild(chart);
