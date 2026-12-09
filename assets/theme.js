@@ -937,9 +937,18 @@
 				}).reduce(function (a, i) { return a + (parseFloat(i.price) || 0); }, 0);
 				stats.appendChild(stat(open.length, 'open'));
 				stats.appendChild(stat(late, 'overdue', late > 0));
-				stats.appendChild(stat(soon, 'due in the next 2 days'));
+				var waiting = items.filter(function (i) { return i.status === 'waiting'; }).length;
+				var doneMonth = items.filter(function (i) {
+					if (i.status !== 'done') { return false; }
+					var t = i.done_at || i.at; if (!t) { return false; }
+					var d = new Date(t * 1000); return (d.getFullYear() + '-' + d.getMonth()) === monthKey;
+				}).length;
+				var monthName = now.toLocaleDateString(undefined, { month: 'long' });
+				stats.appendChild(stat(soon, 'due in 2 days'));
+				stats.appendChild(stat(waiting, 'waiting on client'));
 				stats.appendChild(stat(money(owed), 'still to be paid'));
-				stats.appendChild(stat(money(earned), 'earned in ' + now.toLocaleDateString(undefined, { month: 'long' })));
+				stats.appendChild(stat(money(earned), 'earned in ' + monthName));
+				stats.appendChild(stat(doneMonth, 'finished in ' + monthName));
 			};
 
 			var renderBoard = function () {
@@ -1003,7 +1012,98 @@
 				}
 				boardHost.appendChild(aw);
 			};
-			var render = function () { renderStats(); renderBoard(); };
+			/* Insights: a few numbers and small charts about past work (all from the board's own list). */
+			var insightsHost = el('section', 'ps-insights'); insightsHost.setAttribute('aria-label', 'Commission stats');
+			bd.appendChild(insightsHost);
+			var tip = null;
+			var showTip = function (node, text) {
+				if (!tip) { tip = el('div', 'ps-ins-tip'); document.body.appendChild(tip); }
+				tip.textContent = text; tip.style.display = 'block';
+				var r = node.getBoundingClientRect();
+				var tw = tip.offsetWidth;
+				tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2)) + 'px';
+				tip.style.top = (r.top - tip.offsetHeight - 8) + 'px';
+			};
+			var hideTip = function () { if (tip) { tip.style.display = 'none'; } };
+			var hoverTip = function (node, text) {
+				node.tabIndex = 0; node.setAttribute('aria-label', text);
+				node.addEventListener('mouseenter', function () { showTip(node, text); });
+				node.addEventListener('focus', function () { showTip(node, text); });
+				node.addEventListener('mouseleave', hideTip); node.addEventListener('blur', hideTip);
+			};
+			var renderInsights = function () {
+				insightsHost.textContent = '';
+				var head = el('div', 'ps-ins-head');
+				head.appendChild(el('h3', 'ps-ins-title', 'Stats'));
+				head.appendChild(el('span', 'ps-ins-sub', 'From everything on the board, archive included'));
+				insightsHost.appendChild(head);
+				var done = items.filter(function (i) { return i.status === 'done'; });
+				var dayMs = 86400;
+				/* Headline numbers */
+				var spans = done.filter(function (i) { return i.created && (i.done_at || i.at); }).map(function (i) { return Math.max(0, ((i.done_at || i.at) - i.created) / dayMs); });
+				var avgDays = spans.length ? spans.reduce(function (a, b) { return a + b; }, 0) / spans.length : null;
+				var withDue = done.filter(function (i) { return i.due && (i.done_at || i.at); });
+				var onTime = withDue.filter(function (i) { return ymd(new Date((i.done_at || i.at) * 1000)) <= i.due; }).length;
+				var priced = done.filter(hasPrice);
+				var avgPrice = priced.length ? priced.reduce(function (a, i) { return a + parseFloat(i.price); }, 0) / priced.length : null;
+				var byClient = {};
+				items.forEach(function (i) { var k = (i.client || '').trim(); if (!k) { return; } var key = k.toLowerCase(); byClient[key] = byClient[key] || { name: k, n: 0, total: 0 }; byClient[key].n++; byClient[key].total += hasPrice(i) ? parseFloat(i.price) : 0; });
+				var clients = Object.keys(byClient).map(function (k) { return byClient[k]; });
+				var repeat = clients.filter(function (c) { return c.n > 1; }).length;
+				var tiles = el('div', 'ps-ins-tiles');
+				var tile = function (big, label, note) { var t = el('div', 'ps-ins-tile'); t.appendChild(el('b', null, big)); t.appendChild(el('span', null, label)); if (note) { t.appendChild(el('small', null, note)); } tiles.appendChild(t); };
+				tile(avgDays === null ? '–' : (avgDays < 1 ? '< 1' : String(Math.round(avgDays))) + (avgDays !== null && avgDays >= 1.5 ? ' days' : avgDays === null ? '' : ' day'), 'average time to finish', spans.length ? 'from ' + spans.length + ' finished' : 'nothing finished yet');
+				tile(withDue.length ? Math.round(onTime / withDue.length * 100) + '%' : '–', 'finished on time', withDue.length ? onTime + ' of ' + withDue.length + ' with a due date' : 'needs due dates');
+				tile(avgPrice === null ? '–' : money(avgPrice), 'average price', priced.length ? 'across ' + priced.length + ' paid jobs' : '');
+				tile(clients.length ? repeat + ' of ' + clients.length : '–', 'clients came back', clients.length ? 'ordered more than once' : '');
+				insightsHost.appendChild(tiles);
+
+				var row = el('div', 'ps-ins-row');
+				/* Earned per month, last 6 months */
+				var cardE = el('div', 'ps-ins-card ps-ins-card--wide');
+				cardE.appendChild(el('h4', null, 'Earned per month'));
+				var now = new Date(), months = [];
+				for (var m = 5; m >= 0; m--) { var d0 = new Date(now.getFullYear(), now.getMonth() - m, 1); months.push({ key: d0.getFullYear() + '-' + d0.getMonth(), label: d0.toLocaleDateString(undefined, { month: 'short' }), long: d0.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), total: 0, n: 0 }); }
+				done.forEach(function (i) { var t = i.done_at || i.at; if (!t) { return; } var d = new Date(t * 1000); var k = d.getFullYear() + '-' + d.getMonth(); months.forEach(function (mo) { if (mo.key === k) { mo.n++; mo.total += hasPrice(i) ? parseFloat(i.price) : 0; } }); });
+				var maxT = Math.max.apply(null, months.map(function (mo) { return mo.total; }).concat([1]));
+				var chart = el('div', 'ps-ins-cols');
+				months.forEach(function (mo, idx) {
+					var c = el('div', 'ps-ins-col' + (idx === months.length - 1 ? ' is-now' : ''));
+					c.appendChild(el('span', 'ps-ins-val', mo.total ? money(mo.total) : ''));
+					var track = el('div', 'ps-ins-track');
+					var bar = el('i', 'ps-ins-bar'); bar.style.height = (mo.total ? Math.max(4, mo.total / maxT * 100) : 0) + '%';
+					track.appendChild(bar); c.appendChild(track);
+					c.appendChild(el('span', 'ps-ins-lab', mo.label));
+					hoverTip(c, mo.long + ': ' + money(mo.total) + ' from ' + mo.n + ' finished');
+					chart.appendChild(c);
+				});
+				cardE.appendChild(chart);
+				row.appendChild(cardE);
+				/* Horizontal bar list helper */
+				var barList = function (title, rows, fmt, empty) {
+					var card = el('div', 'ps-ins-card');
+					card.appendChild(el('h4', null, title));
+					if (!rows.length) { card.appendChild(el('div', 'ps-ins-empty', empty)); return card; }
+					var max = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1]));
+					rows.forEach(function (r) {
+						var line = el('div', 'ps-ins-hbar');
+						var top = el('div', 'ps-ins-hbar-top'); top.appendChild(el('span', null, r.name)); top.appendChild(el('b', null, fmt(r)));
+						var tr = el('div', 'ps-ins-htrack'); var f = el('i'); f.style.width = Math.max(3, r.v / max * 100) + '%'; tr.appendChild(f);
+						line.appendChild(top); line.appendChild(tr);
+						hoverTip(line, r.tip);
+						card.appendChild(line);
+					});
+					return card;
+				};
+				var byType = {};
+				items.forEach(function (i) { var k = i.type || 'Other'; byType[k] = byType[k] || { name: k, v: 0, total: 0 }; byType[k].v++; byType[k].total += hasPrice(i) ? parseFloat(i.price) : 0; });
+				var types = Object.keys(byType).map(function (k) { var t = byType[k]; t.tip = t.name + ': ' + t.v + ' commission' + (t.v === 1 ? '' : 's') + ', ' + money(t.total) + ' total'; return t; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
+				row.appendChild(barList('Most asked for', types, function (r) { return String(r.v); }, 'No commissions yet'));
+				var top = clients.filter(function (c) { return c.total > 0; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 5).map(function (c) { return { name: c.name, v: c.total, n: c.n, tip: c.name + ': ' + money(c.total) + ' over ' + c.n + ' commission' + (c.n === 1 ? '' : 's') }; });
+				row.appendChild(barList('Top clients', top, function (r) { return money(r.v); }, 'No paid work yet'));
+				insightsHost.appendChild(row);
+			};
+			var render = function () { renderStats(); renderBoard(); renderInsights(); };
 			render();
 			/* Pick up changes made by other staff. */
 			setInterval(function () {

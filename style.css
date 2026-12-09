@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.15.1
+Version: 1.15.2
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3115,3 +3115,84 @@ html.ps-dragging, html.ps-dragging * { cursor: grabbing !important; }
 	.ps-hero-icon-board .ps-page-hero { padding-right: 1.6rem; }
 	.ps-hero-icon-board .ps-page-hero::after { display: none; }
 }
+
+/* Commissions page: numbers bar as one see-through panel, same width as the board (1.15.2) */
+.ps-board-top .ps-cstrip {
+	display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0;
+	width: 100%;
+	background: rgba(255, 255, 255, 0.025);
+	border: 1px solid var(--ps-border);
+	border-radius: var(--ps-radius);
+	overflow: hidden;
+}
+.ps-board-top .ps-cstat {
+	display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 0.4rem;
+	background: transparent; border: 0; border-right: 1px solid var(--ps-border); border-radius: 0;
+	padding: 0.6rem 0.8rem; min-width: 0; text-align: center;
+}
+.ps-board-top .ps-cstat:last-child { border-right: 0; }
+.ps-board-top .ps-cstat b { font-size: 1.15rem; line-height: 1.3; }
+.ps-board-top .ps-cstat span { font-size: 0.78rem; }
+.ps-board-top .ps-cstat.is-hot { background: rgba(239, 74, 86, 0.09); box-shadow: inset 0 3px 0 var(--ps-red); }
+@media (max-width: 1100px) {
+	.ps-board-top .ps-cstrip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.ps-board-top .ps-cstat:nth-child(4n) { border-right: 0; }
+	.ps-board-top .ps-cstat:nth-child(-n+4) { border-bottom: 1px solid var(--ps-border); }
+}
+@media (max-width: 600px) {
+	.ps-board-top .ps-cstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.ps-board-top .ps-cstat { border-right: 0; border-bottom: 1px solid var(--ps-border); padding: 0.55rem 0.7rem; }
+	.ps-board-top .ps-cstat:nth-child(odd) { border-right: 1px solid var(--ps-border); }
+	.ps-board-top .ps-cstat:last-child { border-bottom: 0; grid-column: 1 / -1; }
+	.ps-board-top .ps-cstat b { font-size: 1.1rem; }
+}
+@media (min-width: 1101px) {
+	.ps-board-top .ps-cstrip { display: flex; }
+	.ps-board-top .ps-cstat { flex: 1 1 auto; flex-wrap: nowrap; white-space: nowrap; padding: 0.65rem 0.7rem; }
+}
+
+/* Commissions page: Stats section under the board (1.15.2) */
+.ps-insights { margin-top: 1.6rem; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--ps-border); border-radius: var(--ps-radius); padding: 1.1rem 1.2rem 1.2rem; }
+.ps-ins-head { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.ps-ins-title { margin: 0 !important; font-family: var(--ps-display); font-size: 0.95rem !important; letter-spacing: 0.08em; text-transform: uppercase; color: var(--wp--preset--color--accent-soft, #ff8a93); }
+.ps-ins-sub { font-size: 0.78rem; color: var(--wp--preset--color--muted); }
+.ps-ins-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--ps-border); border-radius: 14px; overflow: hidden; margin-bottom: 1rem; }
+.ps-ins-tile { display: grid; gap: 0.1rem; padding: 0.8rem 1rem; border-right: 1px solid var(--ps-border); min-width: 0; }
+.ps-ins-tile:last-child { border-right: 0; }
+.ps-ins-tile b { font-size: 1.45rem; line-height: 1.15; color: var(--wp--preset--color--contrast); }
+.ps-ins-tile span { font-size: 0.82rem; color: #d4d4d8; }
+.ps-ins-tile small { font-size: 0.72rem; color: var(--wp--preset--color--muted); }
+.ps-ins-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1rem; }
+.ps-ins-card { border: 1px solid var(--ps-border); border-radius: 14px; padding: 0.9rem 1rem 1rem; min-width: 0; background: rgba(255, 255, 255, 0.015); }
+.ps-ins-card h4 { margin: 0 0 0.8rem !important; font-size: 0.85rem !important; font-weight: 600; color: var(--wp--preset--color--contrast); }
+.ps-ins-empty { font-size: 0.82rem; color: var(--wp--preset--color--muted); padding: 1rem 0; text-align: center; }
+.ps-ins-cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; align-items: end; height: 170px; border-bottom: 1px solid var(--ps-border); }
+.ps-ins-col { display: grid; grid-template-rows: auto 1fr; height: 100%; position: relative; outline: none; cursor: default; }
+.ps-ins-val { font-size: 0.7rem; color: var(--wp--preset--color--muted); text-align: center; min-height: 1rem; }
+.ps-ins-track { display: flex; align-items: flex-end; justify-content: center; height: 100%; }
+.ps-ins-bar { display: block; width: min(34px, 70%); background: rgba(239, 74, 86, 0.45); border-radius: 4px 4px 0 0; transition: background 0.15s ease; }
+.ps-ins-col.is-now .ps-ins-bar { background: var(--ps-red); }
+.ps-ins-col.is-now .ps-ins-val { color: var(--wp--preset--color--contrast); font-weight: 600; }
+.ps-ins-col:hover .ps-ins-bar, .ps-ins-col:focus-visible .ps-ins-bar { background: var(--ps-red-light); }
+.ps-ins-lab { position: absolute; bottom: -1.35rem; left: 0; right: 0; text-align: center; font-size: 0.72rem; color: var(--wp--preset--color--muted); }
+.ps-ins-card--wide { padding-bottom: 1.7rem; }
+.ps-ins-hbar { margin-bottom: 0.7rem; outline: none; }
+.ps-ins-hbar:last-child { margin-bottom: 0; }
+.ps-ins-hbar-top { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.82rem; color: #d4d4d8; margin-bottom: 0.25rem; }
+.ps-ins-hbar-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-ins-hbar-top b { color: var(--wp--preset--color--contrast); font-weight: 600; }
+.ps-ins-htrack { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); }
+.ps-ins-htrack i { display: block; height: 100%; border-radius: 4px; background: rgba(239, 74, 86, 0.7); }
+.ps-ins-hbar:hover .ps-ins-htrack i, .ps-ins-hbar:focus-visible .ps-ins-htrack i { background: var(--ps-red-light); }
+.ps-ins-tip { position: fixed; z-index: 100003; pointer-events: none; background: #0f0f12; border: 1px solid var(--ps-border-hot); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.78rem; color: #f4f4f5; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7); display: none; white-space: nowrap; }
+@media (max-width: 1000px) { .ps-ins-row { grid-template-columns: 1fr 1fr; } .ps-ins-card--wide { grid-column: 1 / -1; } }
+@media (max-width: 600px) {
+	.ps-ins-row { grid-template-columns: 1fr; }
+	.ps-ins-tiles { grid-template-columns: 1fr 1fr; }
+	.ps-ins-tile:nth-child(2n) { border-right: 0; }
+	.ps-ins-tile:nth-child(-n+2) { border-bottom: 1px solid var(--ps-border); }
+}
+/* The old side panels: clients + board history are replaced by Stats */
+.ps-comm-layout .ps-box--clients, .ps-comm-layout .ps-box--clog { display: none !important; }
+/* Reply templates + Notes removed from this page (sloth's choice); saved text is kept in the database. */
+.ps-comm-layout .ps-staff-aside { display: none !important; }
