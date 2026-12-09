@@ -1031,6 +1031,130 @@
 				node.addEventListener('focus', function () { showTip(node, text); });
 				node.addEventListener('mouseleave', hideTip); node.addEventListener('blur', hideTip);
 			};
+			/* CYT coins log */
+			var coins = { list: [], rate: 7.33 };
+			try { var cj = JSON.parse(bd.getAttribute('data-ps-coins') || 'null'); if (cj && cj.list) { coins = cj; } } catch (e) {}
+			var nfmt = function (n) { return Math.round(n).toLocaleString(); };
+			var coinUsd = function (n) { return money(Math.round(n / 1000 * (parseFloat(coins.rate) || 0) * 100) / 100); };
+			var weekStart = function (d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); var wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; };
+			var applyCoins = function (res) {
+				if (res && res.success) { coins = res.data; renderInsights(); return true; }
+				window.alert((res && typeof res.data === 'string') ? res.data : 'Could not save. Try again.'); return false;
+			};
+			var smallModal = function (title, build) {
+				closeModal();
+				lastFocus = document.activeElement;
+				modal = el('div', 'ps-modal');
+				var box = el('div', 'ps-modal-box ps-coinbox');
+				box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+				box.appendChild(el('h3', 'ps-modal-title', title));
+				build(box);
+				modal.appendChild(box);
+				modal.addEventListener('mousedown', function (e) { if (e.target === modal) { closeModal(); } });
+				document.body.appendChild(modal);
+				document.addEventListener('keydown', onKey);
+				var f = box.querySelector('input'); if (f) { f.focus(); }
+			};
+			var logCoins = function (entry) {
+				smallModal(entry ? 'Edit coins entry' : 'Log CYT coins', function (box) {
+					var amt = el('input', 'ps-field'); amt.type = 'number'; amt.min = '1'; amt.step = '1'; amt.inputMode = 'numeric'; amt.placeholder = 'e.g. 2500'; amt.value = entry ? entry.coins : '';
+					var date = el('input', 'ps-field'); date.type = 'date'; date.value = entry ? entry.date : today();
+					var note = el('input', 'ps-field'); note.type = 'text'; note.maxLength = 120; note.placeholder = 'e.g. Weekly pay, bonus'; note.value = entry ? (entry.note || '') : '';
+					var est = el('div', 'ps-cform-by', '');
+					var upd = function () { var n = parseInt(amt.value, 10) || 0; est.textContent = n ? '≈ ' + coinUsd(n) + ' at store prices' : ''; };
+					amt.addEventListener('input', upd); upd();
+					var two = el('div', 'ps-form-two'); two.appendChild(field('Coins', amt)); two.appendChild(field('Date received', date)); box.appendChild(two);
+					box.appendChild(est);
+					box.appendChild(field('Note (optional)', note));
+					var bar = el('div', 'ps-modal-bar');
+					var ok = el('button', 'ps-mini ps-mini--hot', 'Save'); ok.type = 'button';
+					var no = el('button', 'ps-mini', 'Cancel'); no.type = 'button'; no.onclick = closeModal;
+					ok.onclick = function () {
+						if (!(parseInt(amt.value, 10) > 0)) { amt.focus(); return; }
+						ok.disabled = true;
+						post('ps_coins_save', { id: entry ? entry.id : '', coins: amt.value, date: date.value, note: note.value }).then(function (res) { if (applyCoins(res)) { closeModal(); } else { ok.disabled = false; } }).catch(function () { ok.disabled = false; window.alert('Could not save. Check your connection.'); });
+					};
+					box.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
+					bar.appendChild(ok); bar.appendChild(no);
+					if (entry) {
+						var del = el('button', 'ps-mini ps-mini--danger', 'Delete'); del.type = 'button';
+						del.onclick = function () { if (window.confirm('Delete this coins entry?')) { post('ps_coins_delete', { id: entry.id }).then(function (res) { if (applyCoins(res)) { closeModal(); } }); } };
+						bar.appendChild(del);
+					}
+					box.appendChild(bar);
+				});
+			};
+			var allCoins = function () {
+				smallModal('All coin entries', function (box) {
+					var list = coins.list.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0); });
+					var wrap = el('div', 'ps-coinlist');
+					if (!list.length) { wrap.appendChild(el('div', 'ps-ins-empty', 'Nothing logged yet.')); }
+					list.forEach(function (e) {
+						var r = el('button', 'ps-coinrow'); r.type = 'button';
+						r.appendChild(el('span', 'ps-coinrow-d', niceDate(e.date)));
+						r.appendChild(el('span', 'ps-coinrow-n', e.note || ''));
+						r.appendChild(el('b', null, nfmt(e.coins)));
+						r.onclick = function () { logCoins(e); };
+						wrap.appendChild(r);
+					});
+					box.appendChild(wrap);
+					var rate = el('input', 'ps-field'); rate.type = 'number'; rate.min = '0.01'; rate.step = '0.01'; rate.value = coins.rate;
+					var rr = el('div', 'ps-cform-price'); rr.appendChild(rate);
+					var rs = el('button', 'ps-mini', 'Save rate'); rs.type = 'button';
+					rs.onclick = function () { post('ps_coins_rate', { rate: rate.value }).then(function (res) { if (applyCoins(res)) { allCoins(); } }); };
+					rr.appendChild(rs);
+					box.appendChild(field('Dollars per 1,000 coins (for the estimate)', rr));
+					var bar = el('div', 'ps-modal-bar');
+					var add = el('button', 'ps-mini ps-mini--hot', '+ Log coins'); add.type = 'button'; add.onclick = function () { logCoins(null); };
+					var cl = el('button', 'ps-mini', 'Close'); cl.type = 'button'; cl.onclick = closeModal;
+					bar.appendChild(add); bar.appendChild(cl); box.appendChild(bar);
+				});
+			};
+			var coinsCard = function () {
+				var card = el('div', 'ps-ins-card ps-coins');
+				var h = el('div', 'ps-coins-head');
+				var t = el('h4', null, 'CYT coins'); h.appendChild(t);
+				var acts = el('div', 'ps-coins-acts');
+				var seeAll = el('button', 'ps-mini', 'All entries'); seeAll.type = 'button'; seeAll.onclick = allCoins;
+				var add = el('button', 'ps-mini ps-mini--hot', '+ Log coins'); add.type = 'button'; add.onclick = function () { logCoins(null); };
+				acts.appendChild(seeAll); acts.appendChild(add); h.appendChild(acts);
+				card.appendChild(h);
+				var now = new Date(), thisWeek = weekStart(now), monthKey = now.getFullYear() + '-' + now.getMonth();
+				var weeks = [];
+				for (var w = 7; w >= 0; w--) { var s = new Date(thisWeek); s.setDate(s.getDate() - w * 7); weeks.push({ start: s, key: ymd(s), total: 0, n: 0 }); }
+				var total = 0, month = 0, week = 0;
+				coins.list.forEach(function (e) {
+					var c = parseInt(e.coins, 10) || 0; total += c;
+					var d = toDate(e.date);
+					if ((d.getFullYear() + '-' + d.getMonth()) === monthKey) { month += c; }
+					var k = ymd(weekStart(d));
+					weeks.forEach(function (wk) { if (wk.key === k) { wk.total += c; wk.n++; } });
+				});
+				week = weeks[weeks.length - 1].total;
+				var body = el('div', 'ps-coins-body');
+				var tiles = el('div', 'ps-coins-tiles');
+				var tl = function (big, label) { var x = el('div', 'ps-coins-tile'); x.appendChild(el('b', null, big)); x.appendChild(el('span', null, label)); tiles.appendChild(x); };
+				tl(nfmt(week), 'this week');
+				tl(nfmt(month), 'in ' + now.toLocaleDateString(undefined, { month: 'long' }));
+				tl(nfmt(total), 'all time');
+				tl('≈ ' + coinUsd(total), 'worth at store prices');
+				body.appendChild(tiles);
+				var maxW = Math.max.apply(null, weeks.map(function (wk) { return wk.total; }).concat([1]));
+				var chart = el('div', 'ps-ins-cols ps-coins-cols');
+				weeks.forEach(function (wk, i) {
+					var c = el('div', 'ps-ins-col' + (i === weeks.length - 1 ? ' is-now' : ''));
+					c.appendChild(el('span', 'ps-ins-val', wk.total ? (wk.total >= 10000 ? Math.round(wk.total / 1000) + 'k' : nfmt(wk.total)) : ''));
+					var tr = el('div', 'ps-ins-track'); var b = el('i', 'ps-ins-bar ps-coin-bar'); b.style.height = (wk.total ? Math.max(4, wk.total / maxW * 100) : 0) + '%'; tr.appendChild(b); c.appendChild(tr);
+					var lab = wk.start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+					c.appendChild(el('span', 'ps-ins-lab', i === weeks.length - 1 ? 'This wk' : lab));
+					hoverTip(c, 'Week of ' + lab + ': ' + nfmt(wk.total) + ' coins' + (wk.total ? ' (≈ ' + coinUsd(wk.total) + ')' : ''));
+					chart.appendChild(c);
+				});
+				body.appendChild(chart);
+				card.appendChild(body);
+				if (!coins.list.length) { card.appendChild(el('div', 'ps-coins-hint', 'Log the coins CYT pays you each week and they’ll add up here.')); }
+				return card;
+			};
 			var renderInsights = function () {
 				insightsHost.textContent = '';
 				var head = el('div', 'ps-ins-head');
@@ -1102,6 +1226,8 @@
 				var top = clients.filter(function (c) { return c.total > 0; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 5).map(function (c) { return { name: c.name, v: c.total, n: c.n, tip: c.name + ': ' + money(c.total) + ' over ' + c.n + ' commission' + (c.n === 1 ? '' : 's') }; });
 				row.appendChild(barList('Top clients', top, function (r) { return money(r.v); }, 'No paid work yet'));
 				insightsHost.appendChild(row);
+				/* CYT coins: weekly server-currency pay, logged by hand (kept apart from commission money). */
+				insightsHost.appendChild(coinsCard());
 			};
 			var render = function () { renderStats(); renderBoard(); renderInsights(); };
 			render();

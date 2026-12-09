@@ -234,7 +234,7 @@ add_shortcode(
 		if ( ! pixelsloth_staff_can() ) {
 			return '';
 		}
-		return '<div class="ps-board-ui" data-ps-board="' . esc_attr( wp_json_encode( pixelsloth_commissions() ) ) . '" data-ps-types="' . esc_attr( wp_json_encode( pixelsloth_commission_types() ) ) . '" data-ps-steps="' . esc_attr( wp_json_encode( pixelsloth_commission_steps() ) ) . '"></div>';
+		return '<div class="ps-board-ui" data-ps-board="' . esc_attr( wp_json_encode( pixelsloth_commissions() ) ) . '" data-ps-types="' . esc_attr( wp_json_encode( pixelsloth_commission_types() ) ) . '" data-ps-steps="' . esc_attr( wp_json_encode( pixelsloth_commission_steps() ) ) . '" data-ps-coins="' . esc_attr( wp_json_encode( pixelsloth_cyt_payload() ) ) . '"></div>';
 	}
 );
 
@@ -406,5 +406,90 @@ add_shortcode(
 			return '';
 		}
 		return '<a class="ps-back" href="' . esc_url( pixelsloth_staff_url() ) . '">&larr; Staff Hub</a>';
+	}
+);
+
+/*
+ * CYT coins log (1.15.3): coins CraftYourTown pays each week, kept apart from commissions.
+ * Option pixelsloth_cyt_coins: list of { id, coins, date (Y-m-d), note, by, at }.
+ * Option pixelsloth_cyt_rate: dollars per 1,000 coins (store value, for an estimate only).
+ */
+function pixelsloth_cyt_coins() {
+	$list = get_option( 'pixelsloth_cyt_coins', array() );
+	return is_array( $list ) ? array_values( $list ) : array();
+}
+
+function pixelsloth_cyt_rate() {
+	$r = get_option( 'pixelsloth_cyt_rate', '' );
+	return '' === $r ? 7.33 : (float) $r; // 15,000 coins = $109.99 on the CYT store.
+}
+
+function pixelsloth_cyt_payload() {
+	return array( 'list' => pixelsloth_cyt_coins(), 'rate' => pixelsloth_cyt_rate() );
+}
+
+add_action(
+	'wp_ajax_ps_coins_save',
+	function () {
+		pixelsloth_ajax_guard();
+		$id    = isset( $_POST['id'] ) ? preg_replace( '/[^a-zA-Z0-9\-]/', '', (string) wp_unslash( $_POST['id'] ) ) : '';
+		$coins = isset( $_POST['coins'] ) ? (int) preg_replace( '/[^0-9]/', '', (string) wp_unslash( $_POST['coins'] ) ) : 0;
+		$date  = isset( $_POST['date'] ) ? (string) wp_unslash( $_POST['date'] ) : '';
+		$note  = isset( $_POST['note'] ) ? pixelsloth_mb_cut( sanitize_text_field( wp_unslash( $_POST['note'] ) ), 120 ) : '';
+		if ( $coins <= 0 || $coins > 100000000 ) {
+			wp_send_json_error( 'Type how many coins you got.', 400 );
+		}
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
+			$date = wp_date( 'Y-m-d' );
+		}
+		$list  = pixelsloth_cyt_coins();
+		$entry = array( 'coins' => $coins, 'date' => $date, 'note' => $note, 'by' => wp_get_current_user()->display_name, 'at' => time() );
+		$found = false;
+		foreach ( $list as $i => $e ) {
+			if ( $id && isset( $e['id'] ) && $e['id'] === $id ) {
+				$entry['id'] = $id;
+				$list[ $i ]  = $entry;
+				$found       = true;
+				break;
+			}
+		}
+		if ( ! $found ) {
+			if ( count( $list ) >= 1000 ) {
+				$list = array_slice( $list, -999 );
+			}
+			$entry['id'] = wp_generate_uuid4();
+			$list[]      = $entry;
+		}
+		update_option( 'pixelsloth_cyt_coins', array_values( $list ), false );
+		wp_send_json_success( pixelsloth_cyt_payload() );
+	}
+);
+
+add_action(
+	'wp_ajax_ps_coins_delete',
+	function () {
+		pixelsloth_ajax_guard();
+		$id   = isset( $_POST['id'] ) ? preg_replace( '/[^a-zA-Z0-9\-]/', '', (string) wp_unslash( $_POST['id'] ) ) : '';
+		$list = array();
+		foreach ( pixelsloth_cyt_coins() as $e ) {
+			if ( ! isset( $e['id'] ) || $e['id'] !== $id ) {
+				$list[] = $e;
+			}
+		}
+		update_option( 'pixelsloth_cyt_coins', $list, false );
+		wp_send_json_success( pixelsloth_cyt_payload() );
+	}
+);
+
+add_action(
+	'wp_ajax_ps_coins_rate',
+	function () {
+		pixelsloth_ajax_guard();
+		$r = isset( $_POST['rate'] ) ? (float) wp_unslash( $_POST['rate'] ) : 0;
+		if ( $r <= 0 || $r > 1000 ) {
+			wp_send_json_error( 'Type the dollars for 1,000 coins, like 7.33', 400 );
+		}
+		update_option( 'pixelsloth_cyt_rate', round( $r, 4 ), false );
+		wp_send_json_success( pixelsloth_cyt_payload() );
 	}
 );

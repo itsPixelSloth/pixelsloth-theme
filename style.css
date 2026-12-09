@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.15.2
+Version: 1.15.3
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3196,3 +3196,28 @@ html.ps-dragging, html.ps-dragging * { cursor: grabbing !important; }
 .ps-comm-layout .ps-box--clients, .ps-comm-layout .ps-box--clog { display: none !important; }
 /* Reply templates + Notes removed from this page (sloth's choice); saved text is kept in the database. */
 .ps-comm-layout .ps-staff-aside { display: none !important; }
+
+/* CYT coins log inside Stats (1.15.3) */
+.ps-coins { margin-top: 1rem; }
+.ps-coins-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.ps-coins-head h4 { margin: 0 !important; }
+.ps-coins-acts { display: flex; gap: 0.4rem; }
+.ps-coins-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.2rem; align-items: end; padding-bottom: 1.3rem; }
+.ps-coins-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.ps-coins-tile { border: 1px solid var(--ps-border); border-radius: 12px; padding: 0.65rem 0.8rem; display: grid; gap: 0.1rem; min-width: 0; }
+.ps-coins-tile b { font-size: 1.25rem; line-height: 1.2; color: #fcd34d; }
+.ps-coins-tile:last-child b { color: var(--wp--preset--color--contrast); }
+.ps-coins-tile span { font-size: 0.75rem; color: var(--wp--preset--color--muted); }
+.ps-coins-cols { grid-template-columns: repeat(8, minmax(0, 1fr)); height: 150px; }
+.ps-coin-bar { background: rgba(245, 158, 11, 0.45); }
+.ps-ins-col.is-now .ps-coin-bar { background: #f59e0b; }
+.ps-ins-col:hover .ps-coin-bar, .ps-ins-col:focus-visible .ps-coin-bar { background: #fcd34d; }
+.ps-coins-hint { font-size: 0.8rem; color: var(--wp--preset--color--muted); }
+@media (max-width: 800px) { .ps-coins-body { grid-template-columns: minmax(0, 1fr); } }
+.ps-coinbox { width: min(460px, 100%); }
+.ps-coinlist { display: grid; gap: 0.3rem; max-height: 300px; overflow-y: auto; }
+.ps-coinrow { font: inherit; display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; text-align: left; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--ps-border); border-radius: 9px; padding: 0.45rem 0.7rem; color: var(--wp--preset--color--contrast); cursor: pointer; }
+.ps-coinrow:hover { border-color: var(--ps-border-hot); }
+.ps-coinrow-d { font-size: 0.8rem; color: var(--wp--preset--color--muted); }
+.ps-coinrow-n { font-size: 0.82rem; color: #d4d4d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-coinrow b { color: #fcd34d; }
