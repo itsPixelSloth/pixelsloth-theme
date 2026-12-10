@@ -159,6 +159,16 @@ function pixelsloth_bot_save_commission( WP_REST_Request $request ) {
 	if ( isset( $raw['paid'] ) ) {
 		$fields['paid'] = ! empty( $raw['paid'] ) ? 1 : 0;
 	}
+	if ( isset( $raw['due'] ) ) {
+		$fields['due'] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $raw['due'] ) ? (string) $raw['due'] : '';
+	}
+	if ( isset( $raw['steps'] ) && is_array( $raw['steps'] ) ) {
+		$steps_in        = array_values( $raw['steps'] );
+		$fields['steps'] = array();
+		foreach ( pixelsloth_commission_steps() as $i => $unused ) {
+			$fields['steps'][] = ! empty( $steps_in[ $i ] ) ? 1 : 0;
+		}
+	}
 
 	$GLOBALS['pixelsloth_actor'] = $by;
 
