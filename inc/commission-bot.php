@@ -10,6 +10,9 @@
  *   Header X-PixelSloth-Key: <key>   (or "key" in the JSON body)
  *   JSON: id (to update a card), client, title, type, contact, notes, price, status, paid, by
  *   Returns: { ok: true, id: "<card id>" }
+ *
+ * GET /wp-json/pixelsloth/v1/bot/commissions (same key): read-only copy of the board for the
+ *   Desktop Work Tree app.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -50,6 +53,16 @@ add_action(
 				'permission_callback' => 'pixelsloth_bot_check_key',
 			)
 		);
+		// Read-only feed for the Desktop Work Tree app (same key as the bot). Changes nothing.
+		register_rest_route(
+			'pixelsloth/v1',
+			'/bot/commissions',
+			array(
+				'methods'             => 'GET',
+				'callback'            => 'pixelsloth_bot_list_commissions',
+				'permission_callback' => 'pixelsloth_bot_check_key',
+			)
+		);
 		register_rest_route(
 			'pixelsloth/v1',
 			'/bot/ping',
@@ -63,6 +76,30 @@ add_action(
 		);
 	}
 );
+
+/**
+ * GET /wp-json/pixelsloth/v1/bot/commissions
+ *   Header X-PixelSloth-Key: <key>
+ *   Returns every card on the board plus the labels the board uses and the latest history,
+ *   so the Desktop Work Tree app can show the same board. Read-only.
+ */
+function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
+	$response = rest_ensure_response(
+		array(
+			'ok'          => true,
+			'site'        => get_bloginfo( 'name' ),
+			'board_url'   => pixelsloth_commissions_url(),
+			'statuses'    => pixelsloth_commission_status_names(),
+			'steps'       => pixelsloth_commission_steps(),
+			'types'       => pixelsloth_commission_types(),
+			'commissions' => pixelsloth_commissions(),
+			'log'         => array_slice( pixelsloth_commission_log(), 0, 40 ),
+			'time'        => time(),
+		)
+	);
+	$response->header( 'Cache-Control', 'no-store' );
+	return $response;
+}
 
 function pixelsloth_bot_save_commission( WP_REST_Request $request ) {
 	$raw  = (array) $request->get_json_params();
