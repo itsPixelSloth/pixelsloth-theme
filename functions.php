@@ -626,16 +626,22 @@ require_once get_theme_file_path( 'inc/commission-bot.php' );
 require_once get_theme_file_path( 'inc/bot-extras.php' );
 
 /**
- * Discord buttons always open the community server. Pages or template parts that were saved in the Site Editor
- * with the old personal-profile link are corrected on the fly, so nothing has to be edited by hand.
+ * Discord buttons always open the community server's current invite. Pages, posts or template parts that were saved
+ * in the Site Editor with an old link (the personal profile, or the invite that expired in Dec 2026) are corrected
+ * on the fly, so nothing has to be edited by hand.
  */
+define( 'PIXELSLOTH_DISCORD_INVITE', 'https://discord.gg/Zqu8RWv3gf' );
 add_filter(
 	'render_block',
 	function ( $html ) {
-		if ( is_string( $html ) && false !== strpos( $html, 'discord.com/users/1363549814188544121' ) ) {
-			$html = str_replace( 'https://discord.com/users/1363549814188544121', 'https://discord.gg/tdxnx3m2de', $html );
+		if ( ! is_string( $html ) || false === stripos( $html, 'discord' ) ) {
+			return $html;
 		}
-		return $html;
+		return preg_replace(
+			'#(?:https?://)?(?:www\.)?(?:discord\.com/users/1363549814188544121|discord\.gg/tdxnx3m2de|discord(?:app)?\.com/invite/tdxnx3m2de)#i',
+			PIXELSLOTH_DISCORD_INVITE,
+			$html
+		);
 	},
 	20
 );
