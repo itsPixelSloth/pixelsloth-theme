@@ -78,10 +78,33 @@ add_action(
 );
 
 /**
+ * Money earned per month (Y-m => dollars) from finished commissions, using the same rule as
+ * pixelsloth_commission_money(): the newest event for each commission decides.
+ */
+function pixelsloth_commission_money_by_month() {
+	$seen   = array();
+	$months = array();
+	foreach ( pixelsloth_commission_log() as $e ) {
+		$id = isset( $e['id'] ) ? $e['id'] : '';
+		if ( '' === $id || isset( $seen[ $id ] ) || ! in_array( isset( $e['t'] ) ? $e['t'] : '', array( 'added', 'moved', 'edited', 'deleted' ), true ) ) {
+			continue;
+		}
+		$seen[ $id ] = true;
+		if ( 'deleted' !== $e['t'] && isset( $e['status'] ) && 'done' === $e['status'] && ! empty( $e['at'] ) ) {
+			$m            = wp_date( 'Y-m', (int) $e['at'] );
+			$months[ $m ] = ( isset( $months[ $m ] ) ? $months[ $m ] : 0 ) + (float) ( isset( $e['price'] ) ? $e['price'] : 0 );
+		}
+	}
+	krsort( $months );
+	return $months;
+}
+
+/**
  * GET /wp-json/pixelsloth/v1/bot/commissions
  *   Header X-PixelSloth-Key: <key>
  *   Returns every card on the board plus the labels the board uses and the latest history,
  *   so the Desktop Work Tree app can show the same board. Read-only.
+ *   Since 1.16.1 it also has money (this month + open), months (earned per month) and coins (CYT coin log + rate).
  */
 function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
 	$response = rest_ensure_response(
@@ -94,6 +117,9 @@ function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
 			'types'       => pixelsloth_commission_types(),
 			'commissions' => pixelsloth_commissions(),
 			'log'         => array_slice( pixelsloth_commission_log(), 0, 40 ),
+			'money'       => pixelsloth_commission_money(),
+			'months'      => pixelsloth_commission_money_by_month(),
+			'coins'       => function_exists( 'pixelsloth_cyt_payload' ) ? pixelsloth_cyt_payload() : null,
 			'time'        => time(),
 		)
 	);
