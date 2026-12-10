@@ -44,6 +44,7 @@ function pixelsloth_discord_public( $s ) {
 		'events'    => array_map( 'intval', $s['events'] ),
 		'pconnected' => pixelsloth_discord_valid_url( $s['purl'] ),
 		'phint'     => pixelsloth_discord_valid_url( $s['purl'] ) ? '…' . substr( $s['purl'], -4 ) : '',
+		'invite'    => pixelsloth_discord_invite(),
 	);
 }
 
@@ -290,7 +291,7 @@ add_filter(
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return '';
 		}
-		return pixelsloth_panel_box( 'discord', 'Discord alerts', '<div data-ps-discord="' . esc_attr( wp_json_encode( pixelsloth_discord_public( pixelsloth_discord_settings() ) ) ) . '"></div>' );
+		return pixelsloth_panel_box( 'discord', 'Discord invite link and alerts', '<div data-ps-discord="' . esc_attr( wp_json_encode( pixelsloth_discord_public( pixelsloth_discord_settings() ) ) ) . '"></div>' );
 	},
 	10,
 	2
@@ -319,6 +320,36 @@ add_action(
 		}
 		update_option( 'pixelsloth_discord', $s, false );
 		wp_send_json_success( pixelsloth_discord_public( $s ) );
+	}
+);
+
+/* Server invite link used by every Discord button on the site (see pixelsloth_discord_invite() in functions.php). */
+add_action(
+	'wp_ajax_ps_discord_invite_save',
+	function () {
+		pixelsloth_ajax_guard();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Only administrators can change this.', 403 );
+		}
+		$url = trim( (string) wp_unslash( isset( $_POST['invite'] ) ? $_POST['invite'] : '' ) );
+		if ( '' !== $url && ! preg_match( '#^https?://#i', $url ) ) {
+			$url = 'https://' . $url;
+		}
+		$url  = preg_replace( '#^http://#i', 'https://', $url );
+		$code = pixelsloth_discord_invite_code( $url );
+		if ( ! $code ) {
+			wp_send_json_error( 'That does not look like a Discord invite link. It looks like https://discord.gg/abc123', 400 );
+		}
+		$url = 'https://discord.gg/' . $code;
+		$was = pixelsloth_discord_invite_code( pixelsloth_discord_invite() );
+		if ( strcasecmp( $was, $code ) ) {
+			$past   = get_option( 'pixelsloth_discord_invite_old', array() );
+			$past   = is_array( $past ) ? $past : array();
+			$past[] = $was;
+			update_option( 'pixelsloth_discord_invite_old', array_slice( array_values( array_unique( $past ) ), -30 ), false );
+		}
+		update_option( 'pixelsloth_discord_invite', $url, true );
+		wp_send_json_success( pixelsloth_discord_public( pixelsloth_discord_settings() ) );
 	}
 );
 

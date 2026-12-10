@@ -626,25 +626,48 @@ require_once get_theme_file_path( 'inc/commission-bot.php' );
 require_once get_theme_file_path( 'inc/bot-extras.php' );
 
 /**
- * Discord buttons always open the community server's current invite. Pages, posts or template parts that were saved
- * in the Site Editor with an old link (the personal profile, or the invite that expired in Dec 2026) are corrected
- * on the fly, so nothing has to be edited by hand.
+ * Discord server invite. One link, set in the Staff Hub ("Discord server invite" in the Discord box, administrators only),
+ * drives every Discord button and link on the site. Any older link (the personal profile, earlier invites, or the
+ * invite written into the theme files) is swapped for the current one as the page is shown, so pages, posts and
+ * Site Editor copies never need editing by hand when the invite changes.
  */
 define( 'PIXELSLOTH_DISCORD_INVITE', 'https://discord.gg/Zqu8RWv3gf' );
-add_filter(
-	'render_block',
-	function ( $html ) {
-		if ( ! is_string( $html ) || false === stripos( $html, 'discord' ) ) {
-			return $html;
-		}
-		return preg_replace(
-			'#(?:https?://)?(?:www\.)?(?:discord\.com/users/1363549814188544121|discord\.gg/tdxnx3m2de|discord(?:app)?\.com/invite/tdxnx3m2de)#i',
-			PIXELSLOTH_DISCORD_INVITE,
-			$html
-		);
-	},
-	20
-);
+
+function pixelsloth_discord_invite() {
+	$u = get_option( 'pixelsloth_discord_invite', '' );
+	return pixelsloth_discord_invite_code( $u ) ? $u : PIXELSLOTH_DISCORD_INVITE;
+}
+
+/** The invite code from a discord.gg / discord.com/invite link, or '' if it is not one. */
+function pixelsloth_discord_invite_code( $u ) {
+	return preg_match( '#^https://(?:www\.)?(?:discord\.gg|discord(?:app)?\.com/invite)/([A-Za-z0-9-]{2,40})/?$#i', trim( (string) $u ), $m ) ? $m[1] : '';
+}
+
+/** Every invite code the site has used, except the current one. */
+function pixelsloth_discord_old_codes() {
+	$codes = array( 'tdxnx3m2de', pixelsloth_discord_invite_code( PIXELSLOTH_DISCORD_INVITE ) );
+	$past  = get_option( 'pixelsloth_discord_invite_old', array() );
+	if ( is_array( $past ) ) {
+		$codes = array_merge( $codes, $past );
+	}
+	$now = pixelsloth_discord_invite_code( pixelsloth_discord_invite() );
+	return array_values( array_filter( array_unique( $codes ), function ( $c ) use ( $now ) {
+		return $c && preg_match( '/^[A-Za-z0-9-]+$/', $c ) && strcasecmp( $c, $now );
+	} ) );
+}
+
+/** Swaps any old Discord link in a piece of text or HTML for the current invite. */
+function pixelsloth_discord_fix_links( $html ) {
+	if ( ! is_string( $html ) || false === stripos( $html, 'discord' ) ) {
+		return $html;
+	}
+	$alts = array( 'discord\.com/users/1363549814188544121' );
+	foreach ( pixelsloth_discord_old_codes() as $c ) {
+		$alts[] = '(?:discord\.gg|discord(?:app)?\.com/invite)/' . preg_quote( $c, '#' ) . '(?![A-Za-z0-9-])';
+	}
+	return preg_replace( '#(?:https?://)?(?:www\.)?(?:' . implode( '|', $alts ) . ')/?#i', pixelsloth_discord_invite(), $html );
+}
+add_filter( 'render_block', 'pixelsloth_discord_fix_links', 20 );
 
 // A sale banner hides itself after the day in its "ps-ends-YYYY-MM-DD" class (site time zone), so it never shows an expired sale.
 add_filter(

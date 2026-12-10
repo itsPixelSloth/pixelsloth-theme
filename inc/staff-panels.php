@@ -50,7 +50,7 @@ function pixelsloth_default_snippets() {
 		array( 'label' => 'Hashtags', 'text' => '#minecraft #blockbench #minecraftmodels #3dart #lowpoly #pixelart #portfolio #gamedev' ),
 		array( 'label' => 'Website', 'text' => 'https://pixelsloth.net' ),
 		array( 'label' => 'Email', 'text' => 'Hello@pixelsloth.net' ),
-		array( 'label' => 'Discord', 'text' => 'https://discord.gg/Zqu8RWv3gf' ),
+		array( 'label' => 'Discord', 'text' => pixelsloth_discord_invite() ),
 		array( 'label' => 'Commission reply', 'text' => "Thanks for reaching out! Tell me what you need, the style you're after and your deadline, and I'll get back to you with a quote." ),
 	);
 }
@@ -73,6 +73,12 @@ function pixelsloth_snippet_option( $scope ) {
 function pixelsloth_snippets( $scope = '' ) {
 	$s = get_option( pixelsloth_snippet_option( $scope ), null );
 	if ( is_array( $s ) ) {
+		// Saved snippets keep whatever Discord link they were saved with; show the current invite instead.
+		foreach ( $s as $i => $row ) {
+			if ( is_array( $row ) && isset( $row['text'] ) ) {
+				$s[ $i ]['text'] = pixelsloth_discord_fix_links( $row['text'] );
+			}
+		}
 		return $s;
 	}
 	return 'commission' === $scope ? pixelsloth_default_commission_snippets() : pixelsloth_default_snippets();

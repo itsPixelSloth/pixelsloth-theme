@@ -1331,6 +1331,27 @@
 				bar.appendChild(save); bar.appendChild(test);
 				if (dstate.connected) { var off = el('button', 'ps-mini ps-mini--danger', 'Disconnect'); off.type = 'button'; bar.appendChild(off); }
 				dc.appendChild(bar); dc.appendChild(msg);
+				var ibox = el('div', 'ps-dc-portfolio');
+				ibox.appendChild(el('h4', 'ps-dc-sub', 'Discord server invite'));
+				ibox.appendChild(el('p', 'ps-dc-note', 'Every Discord button and link on the website opens this invite. If it expires, paste a new one here and press Save. Old links are swapped for the new one everywhere.'));
+				var iline = el('div', 'ps-dc-state'); iline.appendChild(el('i', 'ps-dot is-on'));
+				var ia = el('a', null, dstate.invite || ''); ia.href = dstate.invite || '#'; ia.target = '_blank'; ia.rel = 'noopener';
+				var ispan = el('span', null, 'Now using: '); ispan.appendChild(ia); iline.appendChild(ispan); ibox.appendChild(iline);
+				var iurl = el('input', 'ps-field'); iurl.type = 'url'; iurl.autocomplete = 'off'; iurl.spellcheck = false; iurl.placeholder = 'Paste a new invite link, like https://discord.gg/abc123'; ibox.appendChild(iurl);
+				var ibar = el('div', 'ps-dc-bar');
+				var isave = el('button', 'ps-mini ps-mini--hot', 'Save invite'); isave.type = 'button';
+				ibar.appendChild(isave); ibox.appendChild(ibar);
+				var imsg = el('div', 'ps-dc-msg'); ibox.appendChild(imsg);
+				var isay = function (m, bad) { imsg.textContent = m; imsg.className = 'ps-dc-msg' + (bad ? ' is-bad' : ''); };
+				if (dstate.imsg) { isay(dstate.imsg); delete dstate.imsg; }
+				isave.onclick = function () {
+					if (!iurl.value.trim()) { isay('Paste the new invite link first.', true); return; }
+					isay('Saving…');
+					post('ps_discord_invite_save', { invite: iurl.value.trim() }).then(function (r) {
+						if (r && r.success) { dstate = r.data; dstate.imsg = 'Saved. Every Discord button now opens ' + dstate.invite; drawDc(); } else { isay((r && r.data) || 'Could not save.', true); }
+					}).catch(function () { isay('Could not save. Check your connection.', true); });
+				};
+				dc.appendChild(ibox);
 				var pbox = el('div', 'ps-dc-portfolio');
 				pbox.appendChild(el('h4', 'ps-dc-sub', 'Public #portfolio channel'));
 				pbox.appendChild(el('p', 'ps-dc-note', 'Every new portfolio item you publish is posted there with its picture. Use a separate webhook from the staff channel above.'));
