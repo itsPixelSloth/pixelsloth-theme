@@ -81,3 +81,79 @@ function pixelsloth_views_today() {
 	$jp = pixelsloth_views_today_jetpack();
 	return null !== $jp ? $jp : pixelsloth_views_today_local();
 }
+
+/**
+ * Site stats for the Desktop Work Tree app (added to the bot feed in 1.16.3).
+ * Uses Jetpack Stats when it's connected (same numbers as the Jetpack Stats page),
+ * otherwise the theme's own daily counter. Cached for 15 minutes so the app never slows the site.
+ */
+function pixelsloth_site_stats() {
+	$cached = get_transient( 'pixelsloth_app_site_stats' );
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+	$out = array( 'source' => 'theme', 'days' => array(), 'top' => array(), 'referrers' => array(), 'countries' => array() );
+	$num = function ( $v ) { return is_numeric( $v ) ? (int) $v : null; };
+	if ( class_exists( '\Automattic\Jetpack\Stats\WPCOM_Stats' ) ) {
+		try {
+			$api = new \Automattic\Jetpack\Stats\WPCOM_Stats();
+			$arr = function ( $r ) { return ( ! $r || is_wp_error( $r ) ) ? array() : json_decode( wp_json_encode( $r ), true ); };
+			$s   = $arr( $api->get_stats() );
+			if ( isset( $s['stats'] ) ) {
+				$out['source']         = 'jetpack';
+				$out['today']          = $num( $s['stats']['views_today'] ?? null );
+				$out['yesterday']      = $num( $s['stats']['views_yesterday'] ?? null );
+				$out['visitors_today'] = $num( $s['stats']['visitors_today'] ?? null );
+				$out['all_time']       = $num( $s['stats']['views'] ?? null );
+				$out['best_day']       = isset( $s['stats']['views_best_day'] ) ? array( 'date' => (string) $s['stats']['views_best_day'], 'views' => $num( $s['stats']['views_best_day_total'] ?? null ) ) : null;
+				$out['followers']      = $num( $s['stats']['followers_blog'] ?? null );
+			}
+			if ( method_exists( $api, 'get_visits' ) ) {
+				$v = $arr( $api->get_visits( array( 'unit' => 'day', 'quantity' => 30 ) ) );
+				$fields = isset( $v['fields'] ) ? array_flip( (array) $v['fields'] ) : array();
+				foreach ( (array) ( $v['data'] ?? array() ) as $row ) {
+					$out['days'][] = array( 'date' => (string) $row[0], 'views' => (int) ( $row[ $fields['views'] ?? 1 ] ?? 0 ), 'visitors' => (int) ( $row[ $fields['visitors'] ?? 2 ] ?? 0 ) );
+				}
+			}
+			$week = array( 'period' => 'day', 'num' => 7, 'summarize' => 1 );
+			if ( method_exists( $api, 'get_top_posts' ) ) {
+				$t = $arr( $api->get_top_posts( $week ) );
+				foreach ( array_slice( (array) ( $t['summary']['postviews'] ?? array() ), 0, 6 ) as $p ) {
+					$out['top'][] = array( 'title' => wp_strip_all_tags( (string) ( $p['title'] ?? '' ) ), 'url' => (string) ( $p['href'] ?? '' ), 'views' => (int) ( $p['views'] ?? 0 ) );
+				}
+			}
+			if ( method_exists( $api, 'get_referrers' ) ) {
+				$r = $arr( $api->get_referrers( $week ) );
+				foreach ( array_slice( (array) ( $r['summary']['groups'] ?? array() ), 0, 6 ) as $g ) {
+					$out['referrers'][] = array( 'name' => (string) ( $g['name'] ?? $g['group'] ?? '' ), 'views' => (int) ( $g['total'] ?? 0 ) );
+				}
+			}
+			if ( method_exists( $api, 'get_views_by_country' ) ) {
+				$c = $arr( $api->get_views_by_country( $week ) );
+				$info = (array) ( $c['country-info'] ?? array() );
+				foreach ( array_slice( (array) ( $c['summary']['views'] ?? array() ), 0, 5 ) as $g ) {
+					$code = (string) ( $g['country_code'] ?? '' );
+					$out['countries'][] = array( 'name' => (string) ( $info[ $code ]['country_full'] ?? $code ), 'views' => (int) ( $g['views'] ?? 0 ) );
+				}
+			}
+		} catch ( \Throwable $e ) {
+			$out['source'] = 'theme';
+		}
+	}
+	if ( 'theme' === $out['source'] || ! $out['days'] ) {
+		$data = get_option( 'pixelsloth_visits', array() );
+		if ( is_array( $data ) ) {
+			ksort( $data );
+			$out['days'] = array();
+			foreach ( $data as $d => $n ) {
+				$out['days'][] = array( 'date' => (string) $d, 'views' => (int) $n );
+			}
+		}
+		if ( 'theme' === $out['source'] ) {
+			$out['today']     = pixelsloth_views_today_local();
+			$out['yesterday'] = (int) ( $data[ wp_date( 'Y-m-d', time() - DAY_IN_SECONDS ) ] ?? 0 );
+		}
+	}
+	set_transient( 'pixelsloth_app_site_stats', $out, 15 * MINUTE_IN_SECONDS );
+	return $out;
+}

@@ -105,6 +105,7 @@ function pixelsloth_commission_money_by_month() {
  *   Returns every card on the board plus the labels the board uses and the latest history,
  *   so the Desktop Work Tree app can show the same board. Read-only.
  *   Since 1.16.1 it also has money (this month + open), months (earned per month) and coins (CYT coin log + rate).
+ *   Since 1.16.3 it also has stats: site views (Jetpack Stats when connected, else the theme's own counter).
  */
 function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
 	$response = rest_ensure_response(
@@ -120,6 +121,7 @@ function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
 			'money'       => pixelsloth_commission_money(),
 			'months'      => pixelsloth_commission_money_by_month(),
 			'coins'       => function_exists( 'pixelsloth_cyt_payload' ) ? pixelsloth_cyt_payload() : null,
+			'stats'       => function_exists( 'pixelsloth_site_stats' ) ? pixelsloth_site_stats() : null,
 			'time'        => time(),
 		)
 	);
@@ -158,6 +160,16 @@ function pixelsloth_bot_save_commission( WP_REST_Request $request ) {
 	}
 	if ( isset( $raw['paid'] ) ) {
 		$fields['paid'] = ! empty( $raw['paid'] ) ? 1 : 0;
+	}
+	if ( isset( $raw['due'] ) ) {
+		$fields['due'] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $raw['due'] ) ? (string) $raw['due'] : '';
+	}
+	if ( isset( $raw['steps'] ) && is_array( $raw['steps'] ) ) {
+		$steps_in        = array_values( $raw['steps'] );
+		$fields['steps'] = array();
+		foreach ( pixelsloth_commission_steps() as $i => $unused ) {
+			$fields['steps'][] = ! empty( $steps_in[ $i ] ) ? 1 : 0;
+		}
 	}
 
 	$GLOBALS['pixelsloth_actor'] = $by;
