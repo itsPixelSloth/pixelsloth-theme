@@ -105,6 +105,7 @@ function pixelsloth_commission_money_by_month() {
  *   Returns every card on the board plus the labels the board uses and the latest history,
  *   so the Desktop Work Tree app can show the same board. Read-only.
  *   Since 1.16.1 it also has money (this month + open), months (earned per month) and coins (CYT coin log + rate).
+ *   Since 1.16.3 it also has stats: site views (Jetpack Stats when connected, else the theme's own counter).
  */
 function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
 	$response = rest_ensure_response(
@@ -120,6 +121,7 @@ function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
 			'money'       => pixelsloth_commission_money(),
 			'months'      => pixelsloth_commission_money_by_month(),
 			'coins'       => function_exists( 'pixelsloth_cyt_payload' ) ? pixelsloth_cyt_payload() : null,
+			'stats'       => function_exists( 'pixelsloth_site_stats' ) ? pixelsloth_site_stats() : null,
 			'time'        => time(),
 		)
 	);
