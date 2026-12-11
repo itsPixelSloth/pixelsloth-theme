@@ -114,6 +114,7 @@
 		{ "name": "page-staff", "title": "Staff", "postTypes": ["page"] },
 		{ "name": "page-staff-commissions", "title": "Staff Commissions", "postTypes": ["page"] },
 		{ "name": "page-commission-info", "title": "Commission Info", "postTypes": ["page"] },
+		{ "name": "page-rgb", "title": "RGB Text Generator", "postTypes": ["page"] },
 			{ "name": "single-blog", "title": "Blog Article", "postTypes": ["post"] }
 	]
 }
