@@ -208,6 +208,7 @@
 	}
 
 	function renderStops() {
+		closePicker();
 		el.stops.textContent = '';
 		state.stops.forEach(function (hex, i) {
 			var row = document.createElement('div');
@@ -217,15 +218,19 @@
 			label.className = 'ps-rgb-stop-n';
 			label.textContent = i + 1;
 
-			var pick = document.createElement('input');
-			pick.type = 'color';
-			pick.value = hex;
-			pick.setAttribute('aria-label', 'Color ' + (i + 1));
-			pick.addEventListener('input', function () {
-				state.stops[i] = pick.value.toLowerCase();
-				field.value = state.stops[i].toUpperCase();
-				field.classList.remove('is-bad');
-				update(false);
+			var pick = document.createElement('button');
+			pick.type = 'button';
+			pick.className = 'ps-rgb-swatch-btn';
+			pick.style.background = hex;
+			pick.setAttribute('aria-label', 'Pick color ' + (i + 1));
+			pick.setAttribute('aria-haspopup', 'dialog');
+			pick.addEventListener('click', function (e) {
+				e.stopPropagation();
+				if (picker.open && picker.i === i) {
+					closePicker();
+				} else {
+					openPicker(i, pick, field);
+				}
 			});
 
 			var field = document.createElement('input');
@@ -240,7 +245,10 @@
 				field.classList.toggle('is-bad', !good);
 				if (good) {
 					state.stops[i] = good;
-					pick.value = good;
+					pick.style.background = good;
+					if (picker.open && picker.i === i) {
+						syncPicker(good);
+					}
 					update(false);
 				}
 			});
@@ -320,6 +328,173 @@
 		renderOutput();
 		save();
 	}
+
+
+	/* ---------- pop-up colour picker (1.17.1): shade square + hue slider ---------- */
+	var MC_COLORS = ['#000000', '#0000aa', '#00aa00', '#00aaaa', '#aa0000', '#aa00aa', '#ffaa00', '#aaaaaa', '#555555', '#5555ff', '#55ff55', '#55ffff', '#ff5555', '#ff55ff', '#ffff55', '#ffffff'];
+	var picker = { open: false, i: -1, btn: null, field: null, h: 0, s: 0, v: 0 };
+	var pop = document.createElement('div');
+	pop.className = 'ps-rgb-pop';
+	pop.setAttribute('role', 'dialog');
+	pop.setAttribute('aria-label', 'Color picker');
+	pop.hidden = true;
+	pop.innerHTML = '<div class="ps-rgb-sv" tabindex="0" aria-label="Shade"><div class="ps-rgb-sv-dot"></div></div>' +
+		'<div class="ps-rgb-hue" tabindex="0" aria-label="Hue"><div class="ps-rgb-hue-dot"></div></div>' +
+		'<div class="ps-rgb-pop-foot"><span class="ps-rgb-pop-now"></span><code class="ps-rgb-pop-hex"></code><button type="button" class="ps-rgb-mini ps-rgb-pop-done">Done</button></div>' +
+		'<span class="ps-rgb-pop-label">Minecraft colors</span><div class="ps-rgb-pop-mc"></div>';
+	root.appendChild(pop);
+	var sv = pop.querySelector('.ps-rgb-sv');
+	var svDot = pop.querySelector('.ps-rgb-sv-dot');
+	var hue = pop.querySelector('.ps-rgb-hue');
+	var hueDot = pop.querySelector('.ps-rgb-hue-dot');
+	var nowSw = pop.querySelector('.ps-rgb-pop-now');
+	var nowHex = pop.querySelector('.ps-rgb-pop-hex');
+	var mcRow = pop.querySelector('.ps-rgb-pop-mc');
+	MC_COLORS.forEach(function (c) {
+		var b = document.createElement('button');
+		b.type = 'button';
+		b.style.background = c;
+		b.title = c.toUpperCase();
+		b.setAttribute('aria-label', 'Use ' + c.toUpperCase());
+		b.addEventListener('click', function () {
+			syncPicker(c);
+			commit();
+		});
+		mcRow.appendChild(b);
+	});
+	pop.querySelector('.ps-rgb-pop-done').addEventListener('click', closePicker);
+
+	function hexToHsv(hex) {
+		var c = toRgb(hex).map(function (x) { return x / 255; });
+		var max = Math.max(c[0], c[1], c[2]);
+		var min = Math.min(c[0], c[1], c[2]);
+		var d = max - min;
+		var h = 0;
+		if (d) {
+			if (max === c[0]) { h = ((c[1] - c[2]) / d) % 6; }
+			else if (max === c[1]) { h = (c[2] - c[0]) / d + 2; }
+			else { h = (c[0] - c[1]) / d + 4; }
+			h *= 60;
+			if (h < 0) { h += 360; }
+		}
+		return [h, max ? d / max : 0, max];
+	}
+	function hsvToHex(h, s, v) {
+		var f = function (n) {
+			var k = (n + h / 60) % 6;
+			return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+		};
+		return toHex([f(5) * 255, f(3) * 255, f(1) * 255]);
+	}
+	function drawPicker() {
+		var hex = hsvToHex(picker.h, picker.s, picker.v);
+		sv.style.backgroundColor = 'hsl(' + picker.h + ', 100%, 50%)';
+		svDot.style.left = (picker.s * 100) + '%';
+		svDot.style.top = ((1 - picker.v) * 100) + '%';
+		svDot.style.background = hex;
+		hueDot.style.left = (picker.h / 360 * 100) + '%';
+		hueDot.style.background = 'hsl(' + picker.h + ', 100%, 50%)';
+		nowSw.style.background = hex;
+		nowHex.textContent = hex.toUpperCase();
+		return hex;
+	}
+	function syncPicker(hex) {
+		var hsv = hexToHsv(hex);
+		// Keep the current hue when the colour is grey, so the slider doesn't jump to red.
+		if (hsv[1] > 0 && hsv[2] > 0) { picker.h = hsv[0]; }
+		picker.s = hsv[1];
+		picker.v = hsv[2];
+		drawPicker();
+	}
+	function commit() {
+		var hex = drawPicker();
+		if (picker.i < 0 || picker.i >= state.stops.length) { return; }
+		state.stops[picker.i] = hex;
+		if (picker.btn) { picker.btn.style.background = hex; }
+		if (picker.field) { picker.field.value = hex.toUpperCase(); picker.field.classList.remove('is-bad'); }
+		update(false);
+	}
+	function placePicker() {
+		var r = root.getBoundingClientRect();
+		var b = picker.btn.getBoundingClientRect();
+		var w = pop.offsetWidth;
+		var left = Math.max(8, Math.min(b.left - r.left, r.width - w - 8));
+		pop.style.left = left + 'px';
+		pop.style.top = (b.bottom - r.top + 8) + 'px';
+	}
+	function openPicker(i, btn, field) {
+		if (picker.btn) { picker.btn.classList.remove('is-open'); }
+		picker.open = true;
+		picker.i = i;
+		picker.btn = btn;
+		picker.field = field;
+		btn.classList.add('is-open');
+		pop.hidden = false;
+		syncPicker(state.stops[i]);
+		placePicker();
+	}
+	function closePicker() {
+		if (!picker.open) { return; }
+		picker.open = false;
+		pop.hidden = true;
+		if (picker.btn) {
+			picker.btn.classList.remove('is-open');
+			if (pop.contains(document.activeElement)) { picker.btn.focus(); }
+		}
+		picker.i = -1;
+		picker.btn = null;
+		picker.field = null;
+	}
+	function dragOn(area, onMove) {
+		area.addEventListener('pointerdown', function (e) {
+			e.preventDefault();
+			try { area.setPointerCapture(e.pointerId); } catch (err) {}
+			area.focus();
+			var move = function (ev) {
+				var r = area.getBoundingClientRect();
+				onMove(Math.min(Math.max((ev.clientX - r.left) / r.width, 0), 1), Math.min(Math.max((ev.clientY - r.top) / r.height, 0), 1));
+				commit();
+			};
+			move(e);
+			var up = function () {
+				area.removeEventListener('pointermove', move);
+				area.removeEventListener('pointerup', up);
+				area.removeEventListener('pointercancel', up);
+			};
+			area.addEventListener('pointermove', move);
+			area.addEventListener('pointerup', up);
+			area.addEventListener('pointercancel', up);
+		});
+	}
+	dragOn(sv, function (x, y) { picker.s = x; picker.v = 1 - y; });
+	dragOn(hue, function (x) { picker.h = x * 359.9; });
+	sv.addEventListener('keydown', function (e) {
+		var step = e.shiftKey ? 0.1 : 0.02;
+		if (e.key === 'ArrowLeft') { picker.s = Math.max(0, picker.s - step); }
+		else if (e.key === 'ArrowRight') { picker.s = Math.min(1, picker.s + step); }
+		else if (e.key === 'ArrowUp') { picker.v = Math.min(1, picker.v + step); }
+		else if (e.key === 'ArrowDown') { picker.v = Math.max(0, picker.v - step); }
+		else { return; }
+		e.preventDefault();
+		commit();
+	});
+	hue.addEventListener('keydown', function (e) {
+		var step = e.shiftKey ? 20 : 4;
+		if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { picker.h = (picker.h - step + 360) % 360; }
+		else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { picker.h = (picker.h + step) % 360; }
+		else { return; }
+		e.preventDefault();
+		commit();
+	});
+	document.addEventListener('pointerdown', function (e) {
+		if (picker.open && !pop.contains(e.target) && e.target !== picker.btn) { closePicker(); }
+	});
+	document.addEventListener('keydown', function (e) {
+		if (e.key === 'Escape') { closePicker(); }
+	});
+	window.addEventListener('resize', function () {
+		if (picker.open) { placePicker(); }
+	});
 
 	/* ---------- copy ---------- */
 	function copyText(text, done) {
