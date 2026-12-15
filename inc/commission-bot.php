@@ -13,6 +13,8 @@
  *
  * GET /wp-json/pixelsloth/v1/bot/commissions (same key): read-only copy of the board for the
  *   Desktop Work Tree app.
+ *
+ * POST /wp-json/pixelsloth/v1/bot/commission/delete (same key): JSON id, deletes that card (since 1.17.2).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -60,6 +62,16 @@ add_action(
 			array(
 				'methods'             => 'GET',
 				'callback'            => 'pixelsloth_bot_list_commissions',
+				'permission_callback' => 'pixelsloth_bot_check_key',
+			)
+		);
+		// Delete one card (SlothOS desktop app). Logged like a delete on the board, so money history stays right.
+		register_rest_route(
+			'pixelsloth/v1',
+			'/bot/commission/delete',
+			array(
+				'methods'             => 'POST',
+				'callback'            => 'pixelsloth_bot_delete_commission',
 				'permission_callback' => 'pixelsloth_bot_check_key',
 			)
 		);
@@ -127,6 +139,32 @@ function pixelsloth_bot_list_commissions( WP_REST_Request $request ) {
 	);
 	$response->header( 'Cache-Control', 'no-store' );
 	return $response;
+}
+
+/**
+ * POST /wp-json/pixelsloth/v1/bot/commission/delete
+ *   Header X-PixelSloth-Key: <key>
+ *   JSON: id (card to delete)
+ *   Returns: { ok: true, id } or 404 when no card has that id.
+ */
+function pixelsloth_bot_delete_commission( WP_REST_Request $request ) {
+	$raw   = (array) $request->get_json_params();
+	$id    = isset( $raw['id'] ) ? preg_replace( '/[^a-zA-Z0-9\-]/', '', (string) $raw['id'] ) : '';
+	$list  = array();
+	$found = false;
+	foreach ( pixelsloth_commissions() as $c ) {
+		if ( '' !== $id && isset( $c['id'] ) && $c['id'] === $id ) {
+			$found = true;
+			pixelsloth_commission_log_add( 'deleted', pixelsloth_commission_name( $c ), '', $c );
+		} else {
+			$list[] = $c;
+		}
+	}
+	if ( ! $found ) {
+		return new WP_Error( 'pixelsloth_no_card', 'That commission is not on the board any more.', array( 'status' => 404 ) );
+	}
+	update_option( 'pixelsloth_commissions', $list, false );
+	return array( 'ok' => true, 'id' => $id );
 }
 
 function pixelsloth_bot_save_commission( WP_REST_Request $request ) {
