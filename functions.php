@@ -625,6 +625,7 @@ require_once get_theme_file_path( 'inc/site-alerts.php' );
 require_once get_theme_file_path( 'inc/commission-bot.php' );
 require_once get_theme_file_path( 'inc/bot-extras.php' );
 require_once get_theme_file_path( 'inc/rgb-tool.php' );
+require_once get_theme_file_path( 'inc/menu-builder.php' );
 require_once get_theme_file_path( 'inc/calendar-feed.php' );
 
 /**
@@ -704,6 +705,8 @@ add_filter(
 				'page-staff-commissions' => 'board',
 				'page-rgb'               => 'rgb',
 				'rgb'                    => 'rgb',
+				'page-menu-builder'      => 'menus',
+				'menu-builder'           => 'menus',
 				'contact'                => 'contact',
 				'contact-me'             => 'contact',
 				'portfolio'              => 'portfolio',
