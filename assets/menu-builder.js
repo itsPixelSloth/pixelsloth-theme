@@ -108,7 +108,7 @@
 	/* Special material forms from the wiki (Item options > material). */
 	var SPECIAL = [
 		['head-', 'Player head by name', 'Player name, or %player_name% for the viewer', 'head-%player_name%'],
-		['basehead-', 'Custom head (base64 texture)', 'The long value from a head website', ''],
+		['basehead-', 'Custom head (Value code)', 'Find a head on minecraft-heads.com and copy its Value code', ''],
 		['texture-', 'Custom head (texture id)', 'The id after textures.minecraft.net/texture/', ''],
 		['hdb-', 'HeadDatabase head', 'HeadDatabase id, e.g. 1234', ''],
 		['itemsadder-', 'ItemsAdder item', 'namespace:item', ''],
@@ -305,7 +305,7 @@
 	   Settings, storage and state
 	   ===================================================================== */
 	var KEY = 'ps_menu_builder';
-	var S = Object.assign({ theme: 'dark', fmt: 'legacy', nums: true, keepPack: true, yaml: true, tips: true }, LS.get(KEY + '_settings', {}));
+	var S = Object.assign({ theme: 'dark', fmt: 'legacy', nums: true, keepPack: true, yaml: true, tips: true, heads3d: true }, LS.get(KEY + '_settings', {}));
 	var recent = LS.get(KEY + '_recent', ['GRAY_STAINED_GLASS_PANE', 'BARRIER', 'ARROW', 'PLAYER_HEAD']);
 	/* Custom model items (1.19.7): saved in this browser and shared by every menu.
 	   Each is { id, name, mat, md (model_data), im (item_model), png (preview picture, optional) }. */
@@ -381,9 +381,28 @@
 	/* Head pictures (1.19.2) come from mc-heads.net: a player name or a skin texture hash gives the face. */
 	var HEAD_IMG = 'https://mc-heads.net/avatar/';
 	// A skin texture id is drawn from the skin itself (face plus hat layer, cropped in CSS); a player name uses mc-heads.
+	// 3D heads (1.19.9): a small CSS cube showing the front, top and side of the skin, like heads in the inventory.
+	/* Old 64 x 32 skins often fill the hat area with solid black, which Minecraft ignores. Each skin's size is checked
+	   once; for old ones the hat layer is left out. */
+	var SKINSZ = {}, skinRedraw = null;
+	function skinBg(url) {
+		if (!SKINSZ[url]) {
+			SKINSZ[url] = 'wait';
+			var im = new Image();
+			im.onload = function () { SKINSZ[url] = im.height <= 32 ? 'old' : 'new'; if (SKINSZ[url] === 'old') { clearTimeout(skinRedraw); skinRedraw = setTimeout(renderAll, 60); } };
+			im.onerror = function () { SKINSZ[url] = 'new'; };
+			im.src = url;
+		}
+		return SKINSZ[url] === 'old' ? 'background-image:url(\'' + url + '\');background-size:8em auto;background-position:var(--mb-base)' : 'background-image:url(\'' + url + '\'),url(\'' + url + '\')';
+	}
+	function head3D(url, g) {
+		var bg = skinBg(url);
+		return '<span class="mb-ic mb-h3' + g + '"><span class="mb-cube"><i class="mb-cf" style="' + bg + '"></i><i class="mb-ct" style="' + bg + '"></i><i class="mb-cs" style="' + bg + '"></i></span></span>';
+	}
 	function headHTML(id, glow) {
 		var g = glow ? ' mb-glow' : '';
-		if (/^[0-9a-f]{20,}$/.test(id)) { var t = 'https://textures.minecraft.net/texture/' + id; return '<span class="mb-ic mb-skin' + g + '" style="background-image:url(\'' + t + '\'),url(\'' + t + '\')"></span>'; }
+		if (S.heads3d) { return head3D(/^[0-9a-f]{20,}$/.test(id) ? 'https://textures.minecraft.net/texture/' + id : 'https://mc-heads.net/skin/' + encodeURIComponent(id), g); }
+		if (/^[0-9a-f]{20,}$/.test(id)) { var t = 'https://textures.minecraft.net/texture/' + id; return '<span class="mb-ic mb-skin' + g + '" style="' + skinBg(t) + '"></span>'; }
 		return '<span class="mb-ic mb-head' + g + '" style="background-image:url(\'' + HEAD_IMG + encodeURIComponent(id) + '/64\')"></span>';
 	}
 	function headValue(hash) { return btoa('{"textures":{"SKIN":{"url":"http://textures.minecraft.net/texture/' + hash + '"}}}'); }
@@ -405,9 +424,9 @@
 		if (m.toUpperCase() === 'PLAYER_HEAD') { return 'MHF_Steve'; }
 		return null;
 	}
-	/* HeadDatabase pictures (1.19.8): hdb-<id> has no public picture source, so the user pastes the head's value once.
-	   Stored as { id: skin texture hash } in this browser and shared by every menu; the .yml keeps hdb-<id>. */
-	var HDBPIC = LS.get(KEY + '_hdb', {});
+	/* Heads are written as basehead-<Value code> (1.19.9): DeluxeMenus reads it directly, no HeadDatabase plugin needed,
+	   and the builder can draw it. hdb-<id> slots offer to switch to the value. */
+	var HEAD_HELP = 'To get a head, find it on <a href="https://minecraft-heads.com/custom-heads" target="_blank" rel="noopener">minecraft-heads.com</a> and copy its <b>Value</b> code.';
 	function hdbNum(mat) { var m = String(mat || '').match(/^hdb-(\d+)$/i); return m ? m[1] : null; }
 	function parseHeadInput(v) {
 		v = String(v || '').trim().replace(/^basehead-/i, '');
@@ -416,9 +435,14 @@
 		if (/^[0-9a-f]{40,}$/i.test(v)) { return v.toLowerCase(); }
 		return v ? headId('basehead-' + v) : null;
 	}
+	// The material for a pasted Value code (kept as pasted), texture link or texture id. null if it is not a head.
+	function headMat(v) {
+		var hash = parseHeadInput(v);
+		if (!hash) { return null; }
+		var raw = String(v).trim().replace(/^basehead-/i, '').replace(/\s+/g, '');
+		return 'basehead-' + (/^[A-Za-z0-9+/_=-]{40,}$/.test(raw) && !/^[0-9a-f]+$/i.test(raw) ? raw : headValue(hash));
+	}
 	function icon(mat, glow) {
-		var hn = hdbNum(mat);
-		if (hn && HDBPIC[hn]) { return headHTML(HDBPIC[hn], glow); }
 		var hd = headId(mat);
 		if (hd) { return headHTML(hd, glow); }
 		var u = tex(mat), g = glow ? ' mb-glow' : '';
@@ -669,6 +693,7 @@
 					'<div class="mb-step" data-rowstep><button type="button" data-cmd="rowsDown" aria-label="One row less">' + I.minus + '</button><span data-rows></span><button type="button" data-cmd="rowsUp" aria-label="One row more">' + I.plus + '</button></div>' +
 					'<button type="button" class="mb-pill" data-cmd="fill">' + I.fill + 'Fill empty slots</button>' +
 					'<button type="button" class="mb-pill" data-cmd="nums" data-numsbtn># Slot numbers</button>' +
+					'<button type="button" class="mb-pill" data-cmd="heads3d" data-h3btn title="Show heads as 3D blocks or flat faces">' + I.sModel + '<span data-h3label></span></button>' +
 				'</div>' +
 				'<p class="mb-status" data-status></p>' +
 				'<p class="mb-hint">Double-click a slot to choose its item. Drag items to move them, hold Alt to copy, right-click to empty a slot.</p></section>' +
@@ -836,6 +861,8 @@
 		$('[data-rows]').textContent = t === 'CHEST' ? (d.count / 9) + ' row' + (d.count > 9 ? 's' : '') : INVMAP[t][1];
 		$('[data-rowstep]').classList.toggle('is-off', t !== 'CHEST');
 		$('[data-numsbtn]').classList.toggle('is-on', !!S.nums);
+		$('[data-h3btn]').classList.toggle('is-on', !!S.heads3d);
+		$('[data-h3label]').textContent = S.heads3d ? '3D heads' : '2D heads';
 		$('[data-steps]').classList.toggle('is-hidden', !S.tips);
 		renderGui(d);
 	}
@@ -1067,11 +1094,9 @@
 		if (it.noSlot) { head += help('This item had no slot in the file, so it was put in slot 0.'); }
 		var hn = hdbNum(mat);
 		if (hn) {
-			head += HDBPIC[hn] ?
-				'<div class="mb-hdbbox is-set"><span>' + I.check + 'Showing the real head for <b>hdb-' + esc(hn) + '</b> in every menu.</span><button type="button" class="mb-btn mb-ghost" data-act="hdbDel">Remove</button></div>' :
-				'<div class="mb-hdbbox"><label class="mb-label" for="mb-hdb">Show the real head in the preview</label>' +
-				'<p class="mb-hint2">HeadDatabase heads have no public picture. Open head <b>' + esc(hn) + '</b> on <a href="https://minecraft-heads.com/custom-heads" target="_blank" rel="noopener">minecraft-heads.com</a>, copy its <b>Value</b> code and paste it here. <b>Your file keeps hdb-' + esc(hn) + '.</b></p>' +
-				'<div class="mb-row"><input class="mb-f" id="mb-hdb" data-hdbin placeholder="Paste the Value code (eyJ0ZXh0dXJlcy…)" spellcheck="false" autocomplete="off"><button type="button" class="mb-btn mb-pri" data-act="hdbSave">Show it</button></div></div>';
+			head += '<div class="mb-hdbbox"><label class="mb-label" for="mb-hdb">Use the head\'s Value code instead</label>' +
+				'<p class="mb-hint2">' + HEAD_HELP + ' It works without the HeadDatabase plugin and shows the real head here.</p>' +
+				'<div class="mb-row"><input class="mb-f" id="mb-hdb" data-hdbin placeholder="Paste the Value code (eyJ0ZXh0dXJlcy…)" spellcheck="false" autocomplete="off"><button type="button" class="mb-btn mb-pri" data-act="hdbSave">Use this head</button></div></div>';
 		}
 
 		var text = fld('i', ['display_name'], 'fmt', 'Name', { id: 'mb-i-name', pv: 'mb-pv-name', ph: '&6My item', help: 'Use a <b>single space</b> for no name, e.g. on glass fillers.' }) +
@@ -1208,7 +1233,7 @@
 		}).catch(function () { headsState = 'error'; if (picker.open && pcat === 'heads') { renderPicker(); } });
 	}
 	function renderHeads() {
-		var q = $('[data-pq]').value.trim().toLowerCase(), out = '';
+		var q = $('[data-pq]').value.trim().toLowerCase(), out = '<div class="mb-cmform mb-hpaste"><label class="mb-label" for="mb-hp">Paste a head</label><p class="mb-hint2">' + HEAD_HELP + '</p><div class="mb-row"><input class="mb-f" id="mb-hp" data-hpaste placeholder="Paste the Value code (eyJ0ZXh0dXJlcy…)" spellcheck="false" autocomplete="off"><button type="button" class="mb-btn mb-pri" data-hpastego>Use this head</button></div></div>';
 		var vanilla = HEADS_SET.filter(function (m) { return !q || m.toLowerCase().indexOf(q.replace(/\s+/g, '_')) >= 0; });
 		if (vanilla.length) { out += '<span class="mb-label mb-plabel">Minecraft heads</span>' + vanilla.map(function (m) { return '<button type="button" class="mb-tile" data-m="' + m + '" title="' + m + '"><span class="mb-ti">' + icon(m) + '</span><span class="mb-tl">' + esc(matLabel(m)) + '</span></button>'; }).join(''); }
 		out += '<span class="mb-label mb-plabel">HeadDB heads <small>from headdb.org · work without the HeadDatabase plugin</small></span>';
@@ -1318,7 +1343,12 @@
 		var c = e.target.closest('[data-hcat]');
 		if (c) { hcat = c.getAttribute('data-hcat'); renderPicker(); return; }
 		var h = e.target.closest('[data-head]');
-		if (h) { pick('basehead-' + headValue(h.getAttribute('data-head'))); }
+		if (h) { pick('basehead-' + headValue(h.getAttribute('data-head'))); return; }
+		if (e.target.closest('[data-hpastego]')) {
+			var pm = headMat($('[data-hpaste]').value);
+			if (!pm) { toast('That does not look like a head Value code. Copy the long code under “Value” on the head\'s page.'); $('[data-hpaste]').focus(); return; }
+			pick(pm);
+		}
 	});
 	$('[data-pq]').addEventListener('keydown', function (e) {
 		if (e.key === 'Enter') { e.preventDefault(); var f = $('[data-pgrid] [data-m]'); if (f) { pick(f.getAttribute('data-m')); } }
@@ -1336,6 +1366,7 @@
 		}
 	});
 	$('[data-pgrid]').addEventListener('keydown', function (e) {
+		if (e.target.hasAttribute('data-hpaste') && e.key === 'Enter') { e.preventDefault(); $('[data-hpastego]').click(); return; }
 		var sp = e.target.closest('[data-specin]');
 		if (sp && e.key === 'Enter') { e.preventDefault(); $('[data-specgo="' + sp.getAttribute('data-specin') + '"]').click(); return; }
 		var t = e.target.closest('.mb-tile');
@@ -1578,15 +1609,15 @@
 			return;
 		}
 		if (a === 'hdbSave') {
-			var hin = insp.querySelector('[data-hdbin]'), hash = parseHeadInput(hin && hin.value), num = hdbNum(curItem().o.material);
-			if (!hash) { toast('That does not look like a head Value code. Copy the long code under “Value” on the head\'s page.'); if (hin) { hin.focus(); } return; }
-			HDBPIC[num] = hash;
-			LS.set(KEY + '_hdb', HDBPIC);
+			var hin = insp.querySelector('[data-hdbin]'), nm = headMat(hin && hin.value), old = String(curItem().o.material).toLowerCase(), cnt = 0;
+			if (!nm) { toast('That does not look like a head Value code. Copy the long code under “Value” on the head\'s page.'); if (hin) { hin.focus(); } return; }
+			// Every item in this menu using the same hdb- id switches, so one menu never mixes two codes for one head.
+			state.items.forEach(function (x) { if (String(x.o.material).toLowerCase() === old) { x.o.material = nm; cnt++; } });
+			checkpoint();
 			renderAll();
-			toast('Every slot using hdb-' + num + ' now shows this head.');
+			toast('Switched ' + cnt + ' item' + (cnt > 1 ? 's' : '') + ' from ' + old + ' to the Value code.');
 			return;
 		}
-		if (a === 'hdbDel') { delete HDBPIC[hdbNum(curItem().o.material)]; LS.set(KEY + '_hdb', HDBPIC); renderAll(); return; }
 		if (a === 'mpngDel') { var mm = modelOf(curItem().o); if (mm) { mm.png = ''; saveModels(); renderAll(); } return; }
 		if (a === 'notesSum') {
 			var sum = rewardSummary();
@@ -1820,6 +1851,7 @@
 		clearAll: function () { state.items = []; sel = null; panel = 'menu'; checkpoint(); renderAll(); toast('All items removed. Ctrl Z brings them back.'); },
 		yamlv: function () { S.yaml = !S.yaml; saveS(); renderYaml(); },
 		nums: function () { S.nums = !S.nums; saveS(); applyS(); renderGrid(); },
+		heads3d: function () { S.heads3d = !S.heads3d; saveS(); renderAll(); toast(S.heads3d ? 'Heads show as 3D blocks.' : 'Heads show as flat faces.'); },
 		hidetips: function () { S.tips = false; saveS(); applyS(); renderGrid(); },
 		settings: function () { applyS(); renderPack(); $('[data-settings]').showModal(); },
 		rowsDown: function () { setRows(dims().count / 9 - 1); },
