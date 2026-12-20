@@ -70,6 +70,7 @@
 		sLive: svg('M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5'),
 		sText: svg('M4 6h16M4 12h16M4 18h10'),
 		sClick: svg('m3 3 7.07 16.97 2.51-7.39 7.39-2.51z'),
+		sNotes: svg('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5'),
 		sView: svg('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'),
 		sLook: svg('m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z'),
 		sColor: svg('M12 2.7l5.7 5.6a8 8 0 1 1-11.4 0z'),
@@ -533,7 +534,21 @@
 		});
 		return out;
 	}
-	function yamlText() { return dump(toDoc(state)); }
+	/* Notes at the top of the file (1.19.6): kept as state.notes and written as '#' comment lines above the menu. */
+	function notesText(n) {
+		n = String(n == null ? '' : n).replace(/\s+$/, '');
+		return n ? n.split('\n').map(function (l) { return l.trim() ? '# ' + l : '#'; }).join('\n') + '\n\n' : '';
+	}
+	function readNotes(t) {
+		var out = [], ls = String(t).replace(/^\uFEFF/, '').split(/\r?\n/);
+		for (var i = 0; i < ls.length; i++) {
+			if (/^\s*#/.test(ls[i])) { out.push(ls[i].replace(/^\s*# ?/, '')); }
+			else if (ls[i].trim()) { break; }
+			else if (out.length) { break; } // a blank line ends the top block
+		}
+		return out.join('\n').replace(/\s+$/, '');
+	}
+	function yamlText() { return notesText(state.notes) + dump(toDoc(state)); }
 
 	/* =====================================================================
 	   YAML in
@@ -794,7 +809,7 @@
 		$('[data-steps]').classList.toggle('is-hidden', !S.tips);
 		renderGui(d);
 	}
-	function hl(y) { return esc(y).split('\n').map(function (l) { return l.replace(/^(\s*)(- )?([A-Za-z0-9_\-]+):/, function (m, a, b, k) { return a + (b || '') + '<span class="mb-yk">' + k + '</span>:'; }); }).join('\n'); }
+	function hl(y) { return esc(y).split('\n').map(function (l) { return /^\s*#/.test(l) ? '<span class="mb-yc">' + l + '</span>' : l.replace(/^(\s*)(- )?([A-Za-z0-9_\-]+):/, function (m, a, b, k) { return a + (b || '') + '<span class="mb-yk">' + k + '</span>:'; }); }).join('\n'); }
 	function cfgLine() { return state.id + ':\n  file: ' + fileName(); }
 	function renderYaml() {
 		var f = fileName();
@@ -815,7 +830,7 @@
 	function plain(t) { return String(t == null ? '' : t).replace(/&#[0-9a-f]{6}|[&\u00a7][0-9a-fk-orx]|<[^>]*>|\{#[0-9a-f]{6}\}/gi, '').trim(); }
 	function clip2(t, n) { t = plain(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
 	/* The list of sections, or one section with Back / Next. */
-	function sections(kind, head, list, intro) {
+	function sections(kind, head, list, intro, pagePre) {
 		var cur0 = page[kind], i = -1;
 		list.forEach(function (x, n) { if (x.id === cur0) { i = n; } });
 		if (i < 0) {
@@ -828,7 +843,7 @@
 		var x = list[i], nx = list[i + 1];
 		return '<div class="mb-pagehead"><button type="button" class="mb-backbtn" data-sec="">' + I.back + '<span>' + (kind === 'menu' ? 'All menu settings' : 'All slot settings') + '</span></button>' +
 			'<div class="mb-pagetitle"><span class="mb-secic">' + (I[x.ic] || I.gear) + '</span><h3>' + x.title + '</h3></div></div>' +
-			'<div class="mb-page">' + x.body + '</div>' +
+			(pagePre || '') + '<div class="mb-page">' + x.body + '</div>' +
 			'<div class="mb-pagefoot"><button type="button" class="mb-btn" data-sec="">' + I.back + 'Back</button>' + (nx ? '<button type="button" class="mb-btn mb-nextbtn" data-sec="' + nx.id + '">Next: ' + nx.title + I.next + '</button>' : '') + '</div>';
 	}
 	function help(t) { return t ? '<p class="mb-hint2">' + t + '</p>' : ''; }
@@ -962,8 +977,31 @@
 			acc('m-events', 'When it opens or closes', ev ? ev + ' action' + (ev > 1 ? 's' : '') : 'Nothing happens', events, ev, 'sEvents', ev > 0),
 			acc('m-gui', 'Custom GUI texture', nxp ? 'Glyph ' + esc(nxp.glyph) + (gOn ? ' · preview on' : '') : gOn ? 'Preview on · ' + esc(GUIIMG[doc().id].name) : 'Off', guiForm(), 0, 'sGui', gOn || !!nxp),
 			acc('m-live', 'Live updates', o.update_interval ? 'Every ' + esc(o.update_interval) + ' s' : 'Off', live, 0, 'sLive', !!o.update_interval),
+			acc('m-notes', 'Notes at the top of the file', state.notes ? esc(clip2(String(state.notes).split('\n').filter(function (l) { return /[A-Za-z0-9]/.test(l); })[0] || 'Notes', 30)) : 'None', notesForm(), 0, 'sNotes', !!state.notes),
 			acc('m-adv', 'Advanced', 'Rarely needed', adv, 0, 'gear', false)
 		], 'Click the chest on the left to edit a slot, or pick a setting below.');
+	}
+	function notesForm() {
+		return help('Written as <b># comment lines</b> at the top of the .yml file. DeluxeMenus ignores them. Use them for notes to your team, like a list of rewards.') +
+			'<label class="mb-label" for="mb-notes">Notes</label><textarea class="mb-f mb-notes" id="mb-notes" data-notes rows="9" spellcheck="false" placeholder="e.g. Advent calendar 2026. Day 1: Frozenheart tag">' + esc(state.notes || '') + '</textarea>' +
+			'<button type="button" class="mb-btn mb-wide" data-act="notesSum">' + I.sText + 'Make a reward summary from the items</button>' +
+			help('Lists each item that runs commands when clicked, with its commands. <b>Replaces the notes above</b>, and Ctrl Z brings them back. Comments further down a file are not kept.');
+	}
+	/* One line per item that runs console or player commands when clicked; sounds and permission bookkeeping are left out. */
+	function rewardSummary() {
+		var rows = [];
+		state.items.forEach(function (it) {
+			var cmds = [];
+			CLICK_KEYS.forEach(function (k) {
+				lines(it.o[k + '_commands']).forEach(function (c) {
+					var m = String(c).match(/^\s*\[(console|player)\]\s*(.+)$/i);
+					if (m && !/\bplaysound\b|\bpermission (set|unset|settemp)\b/i.test(m[2])) { cmds.push(m[2].replace(/<(delay|chance)=[^>]*>/gi, '').trim()); }
+				});
+			});
+			if (cmds.length) { rows.push(' ' + (plain(it.o.display_name) || it.key) + ': ' + cmds.join(' + ')); }
+		});
+		if (!rows.length) { return ''; }
+		return '============ REWARD SUMMARY ============\n' + rows.join('\n') + '\n========================================';
 	}
 	function countReqs(b) { return isObj(b) && isObj(b.requirements) ? Object.keys(b.requirements).length : 0; }
 	function otherKeys(o, known) {
@@ -975,13 +1013,24 @@
 	   Slot panel
 	   ===================================================================== */
 	var ITEM_FIELDS_SHOWN = ITEM_ORDER.concat(['nbt_string', 'nbt_strings', 'nbt_int', 'nbt_ints', 'nbt_short', 'nbt_shorts', 'nbt_byte', 'nbt_bytes', 'data']);
+	/* The Clicks section opens on a click type the item actually uses. Chosen again whenever the item being edited
+	   changes (another slot, another version in the same slot, keyboard), so it never opens on an empty "Any click". */
+	var ctabFor = null;
+	function bestTab(it) {
+		return CLICK_KEYS.filter(function (k) { return lines(it.o[k + '_commands']).length; })[0] ||
+			CLICK_KEYS.filter(function (k) { return countReqs(it.o[k + '_requirement']); })[0] || 'click';
+	}
 	function itemForm(it) {
+		if (ctabFor !== it) { ctab = bestTab(it); ctabFor = it; }
 		var o = it.o, mat = String(o.material || ''), M = mat.toUpperCase(), layers = itemsAt(sel);
-		var head = '';
+		var head = '', layersPage = '';
 		if (layers.length > 1) {
 			head += '<div class="mb-layersbar"><span class="mb-label">' + I.layers + ' ' + layers.length + ' items share slot ' + sel + '</span><div class="mb-layerlist">' + layers.map(function (l, i) {
 				return '<button type="button" class="mb-layer' + (l === it ? ' is-on' : '') + '" data-act="layer" data-key="' + esc(l.key) + '"><span class="mb-ti">' + icon(l.o.material, glowing(l)) + '</span><span><b>' + (i === 0 ? 'Shown first' : 'Then') + '</b><small>' + esc(l.key) + (l.o.priority != null && l.o.priority !== '' ? ' · priority ' + esc(l.o.priority) : '') + '</small></span></button>';
-			}).join('') + '</div>' + help('Players see the <b>first item whose “Who sees it” checks pass</b>. <b>Lower priority numbers come first.</b>') + '</div>';
+			}).join('') + '</div>';
+			// On a section page the versions bar stays, without the help line, so you can switch versions in place.
+			layersPage = head + '</div>';
+			head += help('Players see the <b>first item whose “Who sees it” checks pass</b>. <b>Lower priority numbers come first.</b>') + '</div>';
 		}
 		head += '<div class="mb-card"><span class="mb-cardic">' + icon(mat, glowing(it)) + '</span><div class="mb-cardt"><b>' + esc(matLabel(mat)) + '</b><span>' + esc(mat) + (it.s.length > 1 ? ' · in ' + it.s.length + ' slots' : '') + '</span></div>' +
 			'<button type="button" class="mb-btn" data-act="pick">' + I.swap + 'Change</button><button type="button" class="mb-ib mb-ib-dng" data-act="delItem" title="Remove this item" aria-label="Remove this item">' + I.trash + '</button></div>';
@@ -1052,7 +1101,7 @@
 		list.push(acc('i-models', 'Custom models', hasModel ? 'Set' : 'For resource packs', models, 0, 'sModel', hasModel),
 			acc('i-place', 'Position and id', 'Slot' + (it.s.length > 1 ? 's ' : ' ') + esc(clip2(slotText(it.s), 18)) + (o.update ? ' · updates' : ''), place, 0, 'sPlace', it.s.length > 1 || !!o.update),
 			acc('i-adv', 'Advanced and old options', 'NBT, old hide options', nbt, 0, 'gear', false));
-		return sections('slot', head, list);
+		return sections('slot', head, list, '', layersPage);
 	}
 	function flagBoxes(o) {
 		var cur0 = lines(o.item_flags).map(function (x) { return x.toUpperCase(); });
@@ -1272,6 +1321,7 @@
 
 	insp.addEventListener('input', function (e) {
 		var el = e.target;
+		if (el.hasAttribute('data-notes')) { state.notes = el.value; renderYaml(); queueCp(); return; }
 		if (el.hasAttribute('data-nexo')) {
 			// Keep a file's own shift glyph and any text after the picture; otherwise use the standard shift.
 			var np0 = nexoParts(state.o.menu_title), gv = el.value;
@@ -1402,6 +1452,16 @@
 			if (gb) { gb.focus({ preventScroll: true }); }
 			return;
 		}
+		if (a === 'notesSum') {
+			var sum = rewardSummary();
+			if (!sum) { toast('No items run commands when clicked, so there is nothing to list yet.'); return; }
+			state.notes = sum;
+			checkpoint();
+			renderInsp();
+			renderYaml();
+			toast('Summary added. Edit it any way you like.');
+			return;
+		}
 		if (a === 'gReset') { S.gx = 0; S.gy = 0; saveS(); renderAll(); return; }
 		if (a === 'guiDel') { delete GUIIMG[doc().id]; idbDel('gui:' + doc().id); state.ui = Object.assign({}, state.ui || {}, { gui: false }); checkpoint(); renderAll(); return; }
 		if (a === 'pick') { openPicker('set'); return; }
@@ -1488,8 +1548,6 @@
 		var n = +s.getAttribute('data-n');
 		if (n !== sel) {
 			selKey = null;
-			var first = itemAt(n);
-			ctab = (first && CLICK_KEYS.filter(function (k) { return lines(first.o[k + '_commands']).length; })[0]) || 'click';
 		}
 		sel = n;
 		panel = 'slot';
@@ -1572,7 +1630,8 @@
 	function importText(t, id) {
 		try {
 			if (!window.jsyaml) { throw new Error('the YAML reader did not load. Check your connection and reload the page.'); }
-			var s = fromDoc(window.jsyaml.load(t), id), shared = 0, seen = {};
+			var s = fromDoc(window.jsyaml.load(t), id), shared = 0, seen = {}, notes = readNotes(t);
+			if (notes) { s.notes = notes; }
 			s.items.forEach(function (it) { it.s.forEach(function (n) { if (seen[n]) { shared++; } seen[n] = 1; }); });
 			openNew(s, 'Opened ' + s.id + '.yml with ' + s.items.length + ' items' + (shared ? '. Some slots hold more than one item (shown by priority).' : ''));
 			return true;
