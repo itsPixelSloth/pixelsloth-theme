@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.1
+Version: 1.19.2
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3887,3 +3887,36 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 	.ps-hero-icon-menus .ps-page-hero { padding-right: 1.6rem; }
 	.ps-hero-icon-menus .ps-page-hero::after { display: none; }
 }
+
+/* Menu builder 1.19.2: head pictures, HeadDB browser, custom GUI textures */
+.ps-mb .mb-head { background-size: cover; image-rendering: pixelated; border-radius: 2px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.ps-mb img.mb-head { object-fit: cover; }
+.mb-plabel { grid-column: 1 / -1; margin: 0.4rem 0 0; }
+.mb-plabel small { font-weight: 400; color: var(--mb-faint); margin-left: 0.35rem; }
+.mb-hcats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.mb-hcats button { padding: 0.3rem 0.7rem; background: none; border: 1px solid var(--mb-line2); border-radius: 999px; font-size: 0.8rem; color: var(--mb-muted); }
+.mb-hcats button:hover { color: var(--mb-text); }
+.mb-hcats button.is-on { background: var(--mb-accbg); border-color: transparent; color: var(--mb-acc); }
+.mb-credit { border: 0; font-size: 0.78rem; }
+.mb-credit a { color: var(--mb-muted); }
+.mb-chest { position: relative; }
+.mb-guiimg { position: absolute; display: none; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; }
+.mb-chest.mb-cgui { background: none; box-shadow: none; border-radius: 0; padding: calc(var(--mb-slot) * 17 / 18) calc(var(--mb-slot) * 7 / 18) calc(var(--mb-slot) * 7 / 18); }
+.mb-cgui .mb-guiimg { display: block; }
+.mb-cgui .mb-ctitle { position: absolute; left: calc(var(--mb-slot) * 8 / 18); top: calc(var(--mb-slot) * 4 / 18); margin: 0; min-height: 0; z-index: 1; font-size: calc(var(--mb-slot) * 0.42); }
+.mb-cgui .mb-grid { position: relative; z-index: 1; }
+.mb-cgui-hide .mb-slot { background: transparent; box-shadow: none; }
+.mb-cgui-hide .mb-slot:hover { background: rgba(255, 255, 255, 0.16); }
+.mb-cgui-hide .mb-slot.is-on { background: rgba(239, 74, 86, 0.18); box-shadow: inset 0 0 0 2px var(--mb-acc); }
+.mb-cgui-hide .mb-slot.is-drop { background: rgba(59, 130, 246, 0.25); box-shadow: inset 0 0 0 2px #3b82f6; }
+.mb-cgui .mb-slot em { color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8); }
+.mb-guithumb { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.6rem; padding: 0.6rem; background: var(--mb-bg); border: 1px solid var(--mb-line); border-radius: 11px; font-size: 0.85rem; color: var(--mb-muted); }
+.mb-guithumb img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; background: repeating-conic-gradient(#2a2a30 0 25%, #1f1f24 0 50%) 0 0 / 12px 12px; border-radius: 6px; }
+.mb-guithumb b { display: block; color: var(--mb-text); }
+.mb-nudge { display: flex; align-items: center; gap: 0.3rem; }
+.mb-nudge .mb-f { text-align: center; }
+.ps-mb .mb-skin { width: 1em; height: 1em; font-size: calc(var(--mb-slot) * 0.68); background-repeat: no-repeat; background-size: 8em auto, 8em auto; background-position: -5em -1em, -1em -1em; image-rendering: pixelated; border-radius: 1px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.ps-mb .mb-ti .mb-skin { font-size: 38px; }
+.ps-mb .mb-cardic .mb-skin { font-size: 36px; }
+.ps-mb .mb-tile-s .mb-skin { font-size: 30px; }
+.ps-mb .mb-dic .mb-skin, .ps-mb .mb-layer .mb-skin { font-size: 26px; }

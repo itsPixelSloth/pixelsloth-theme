@@ -77,8 +77,8 @@
 	var BASEMATS = uniq([].concat(BLOCKS, COLOURED, ITEMS, GEAR, FOOD, HEADS));
 	var MATS = BASEMATS.slice();
 	var SET_BLOCK = toSet(BLOCKS.concat(COLOURED.filter(function (m) { return /_(WOOL|CONCRETE|TERRACOTTA|STAINED_GLASS|SHULKER_BOX|CARPET|BED)$/.test(m); })));
-	var SET_FOOD = toSet(FOOD), SET_GEAR = toSet(GEAR), SET_HEADS = toSet(HEADS);
-	var CATS = [['all', 'All'], ['recent', 'Recent'], ['glass', 'Glass'], ['blocks', 'Blocks'], ['items', 'Items'], ['gear', 'Tools & armor'], ['food', 'Food'], ['heads', 'Heads'], ['special', 'Custom heads & plugins']];
+	var SET_FOOD = toSet(FOOD), SET_GEAR = toSet(GEAR), SET_HEADS = toSet(HEADS), HEADS_SET = HEADS.slice();
+	var CATS = [['all', 'All'], ['recent', 'Recent'], ['glass', 'Glass'], ['blocks', 'Blocks'], ['items', 'Items'], ['gear', 'Tools & armor'], ['food', 'Food'], ['heads', 'Heads (HeadDB)'], ['special', 'Heads & plugins']];
 	function catOf(m) {
 		if (/GLASS/.test(m)) { return 'glass'; }
 		if (SET_HEADS[m] || /_(HEAD|SKULL)$/.test(m)) { return 'heads'; }
@@ -342,7 +342,36 @@
 		var fx = SPECIAL_FIXED.filter(function (x) { return x[0] === m.toUpperCase(); })[0];
 		return fx ? fx[1] : pretty(m);
 	}
+	/* Head pictures (1.19.2) come from mc-heads.net: a player name or a skin texture hash gives the face. */
+	var HEAD_IMG = 'https://mc-heads.net/avatar/';
+	// A skin texture id is drawn from the skin itself (face plus hat layer, cropped in CSS); a player name uses mc-heads.
+	function headHTML(id, glow) {
+		var g = glow ? ' mb-glow' : '';
+		if (/^[0-9a-f]{20,}$/.test(id)) { var t = 'https://textures.minecraft.net/texture/' + id; return '<span class="mb-ic mb-skin' + g + '" style="background-image:url(\'' + t + '\'),url(\'' + t + '\')"></span>'; }
+		return '<span class="mb-ic mb-head' + g + '" style="background-image:url(\'' + HEAD_IMG + encodeURIComponent(id) + '/64\')"></span>';
+	}
+	function headValue(hash) { return btoa('{"textures":{"SKIN":{"url":"http://textures.minecraft.net/texture/' + hash + '"}}}'); }
+	function headId(mat) {
+		var m = String(mat || ''), low = m.toLowerCase(), v;
+		if (low.indexOf('head-') === 0) { v = m.slice(5); return /^[A-Za-z0-9_]{3,16}$/.test(v) ? v : 'MHF_Steve'; }
+		if (low.indexOf('texture-') === 0) { v = m.slice(8); return /^[0-9a-f]{20,}$/i.test(v) ? v.toLowerCase() : null; }
+		if (low.indexOf('basehead-') === 0) {
+			v = m.slice(9).replace(/\s+/g, '');
+			if (/^[0-9a-f]{40,}$/i.test(v)) { return v.toLowerCase(); }
+			try {
+				v = v.replace(/-/g, '+').replace(/_/g, '/');
+				while (v.length % 4) { v += '='; }
+				var url = JSON.parse(atob(v)).textures.SKIN.url;
+				v = String(url).split('/').pop();
+				return /^[0-9a-f]{20,}$/i.test(v) ? v.toLowerCase() : null;
+			} catch (e) { return null; }
+		}
+		if (m.toUpperCase() === 'PLAYER_HEAD') { return 'MHF_Steve'; }
+		return null;
+	}
 	function icon(mat, glow) {
+		var hd = headId(mat);
+		if (hd) { return headHTML(hd, glow); }
 		var u = tex(mat), g = glow ? ' mb-glow' : '';
 		if (u) { return '<span class="mb-ic' + g + '" style="background-image:url(\'' + u + '\')"></span>'; }
 		var c = phColor(mat);
@@ -572,7 +601,7 @@
 		'<div class="mb-body">' +
 			'<div class="mb-main"><section class="mb-canvas" aria-label="Menu preview">' +
 				'<div class="mb-steps" data-steps><span><b>1</b>Click a slot</span><span><b>2</b>Choose an item</span><span><b>3</b>Name it and say what clicking does</span><span><b>4</b>Export the .yml</span><button type="button" class="mb-ib" data-cmd="hidetips" aria-label="Hide these steps">' + I.x + '</button></div>' +
-				'<div class="mb-stage"><div class="mb-chest" data-chest><div class="mb-ctitle" data-ctitle></div><div class="mb-grid" data-grid role="grid" aria-label="Menu slots"></div></div></div>' +
+				'<div class="mb-stage"><div class="mb-chest" data-chest><div class="mb-guiimg" data-guiimg></div><div class="mb-ctitle" data-ctitle></div><div class="mb-grid" data-grid role="grid" aria-label="Menu slots"></div></div></div>' +
 				'<div class="mb-quick">' +
 					'<div class="mb-step" data-rowstep><button type="button" data-cmd="rowsDown" aria-label="One row less">' + I.minus + '</button><span data-rows></span><button type="button" data-cmd="rowsUp" aria-label="One row more">' + I.plus + '</button></div>' +
 					'<button type="button" class="mb-pill" data-cmd="fill">' + I.fill + 'Fill empty slots</button>' +
@@ -625,6 +654,71 @@
 	/* =====================================================================
 	   Rendering: grid and YAML
 	   ===================================================================== */
+	/* Custom GUI textures (1.19.2): a picture shown behind the slots, lined up on Minecraft's own grid.
+	   The picture is kept in this browser (IndexedDB, one per menu) and is never written into the .yml. */
+	var GUIIMG = {};
+	function guiOf() {
+		var u = state.ui || {}, g = GUIIMG[doc().id];
+		return u.gui && g ? { g: g, x: +u.gx || 0, y: +u.gy || 0, hide: u.hide !== false } : null;
+	}
+	function renderGui(d) {
+		var cg = guiOf(), chest = $('[data-chest]'), gi = $('[data-guiimg]');
+		chest.classList.toggle('mb-cgui', !!cg);
+		chest.classList.toggle('mb-cgui-hide', !!(cg && cg.hide));
+		if (!cg) { chest.style.margin = ''; return; }
+		var slot = grid.firstElementChild ? grid.firstElementChild.getBoundingClientRect().width : 0;
+		if (!slot) { requestAnimationFrame(function () { if (grid.firstElementChild && grid.firstElementChild.getBoundingClientRect().width) { renderGui(d); } }); return; }
+		var k = slot / 18, g = cg.g, b = g.bbox || [0, 0, g.w, g.h];
+		var w = 14 + d.cols * 18, h = 24 + Math.ceil(d.count / d.cols) * 18;
+		gi.style.cssText = 'left:' + (-cg.x * k) + 'px;top:' + (-cg.y * k) + 'px;width:' + (g.w * k) + 'px;height:' + (g.h * k) + 'px;background-image:url(' + g.url + ')';
+		chest.style.margin = Math.max(0, cg.y - b[1]) * k + 'px ' + Math.max(0, b[2] - cg.x - w) * k + 'px ' + Math.max(0, b[3] - cg.y - h) * k + 'px ' + Math.max(0, cg.x - b[0]) * k + 'px';
+	}
+	function readGui(file) {
+		var fr = new FileReader();
+		fr.onload = function () {
+			var img = new Image();
+			img.onload = function () {
+				var c = document.createElement('canvas'), x, y, a, b = [img.width, img.height, 0, 0];
+				c.width = img.width;
+				c.height = img.height;
+				var cx = c.getContext('2d');
+				cx.drawImage(img, 0, 0);
+				var px = cx.getImageData(0, 0, img.width, img.height).data;
+				for (y = 0; y < img.height; y++) { for (x = 0; x < img.width; x++) { a = px[(y * img.width + x) * 4 + 3]; if (a > 10) { if (x < b[0]) { b[0] = x; } if (y < b[1]) { b[1] = y; } if (x + 1 > b[2]) { b[2] = x + 1; } if (y + 1 > b[3]) { b[3] = y + 1; } } } }
+				if (b[2] <= b[0]) { b = [0, 0, img.width, img.height]; }
+				var id = doc().id, g = { url: fr.result, w: img.width, h: img.height, bbox: b, name: file.name };
+				GUIIMG[id] = g;
+				idbPut('gui:' + id, g);
+				var u = state.ui = Object.assign({}, state.ui || {});
+				u.gui = true;
+				if (u.gx == null) { u.gx = 0; }
+				// Default line-up: PixelSloth's 256 x 256 GUI format has the menu's top edge at y 154. Otherwise, the top of the picture.
+				if (u.gy == null) { u.gy = img.width === 256 && img.height === 256 ? 154 : b[1]; }
+				if (u.hide == null) { u.hide = true; }
+				checkpoint();
+				renderAll();
+				toast('Added ' + file.name + '. Use the arrows under “Line it up” if the slots are off.');
+			};
+			img.onerror = function () { toast('That file is not a picture this browser can open.'); };
+			img.src = fr.result;
+		};
+		fr.readAsDataURL(file);
+	}
+	function nudge(k, label) {
+		var v = (state.ui || {})[k] || 0;
+		return '<div><label class="mb-label" for="mb-' + k + '">' + label + '</label><div class="mb-nudge"><button type="button" class="mb-x" data-act="gnudge" data-k="' + k + '" data-d="-1" aria-label="Less">' + I.minus + '</button><input class="mb-f mb-n" id="mb-' + k + '" data-guinum="' + k + '" value="' + esc(v) + '" inputmode="numeric"><button type="button" class="mb-x" data-act="gnudge" data-k="' + k + '" data-d="1" aria-label="More">' + I.plus + '</button></div></div>';
+	}
+	function guiForm() {
+		var u = state.ui || {}, g = GUIIMG[doc().id];
+		return help('Use your own menu picture, like the ones your resource pack shows with a font character. It only changes the preview here. <b>The .yml file is not affected.</b>') +
+			(g ? '<div class="mb-guithumb"><img src="' + g.url + '" alt=""><div><b>' + esc(g.name) + '</b>' + g.w + ' × ' + g.h + ' px</div></div>' : '') +
+			'<div class="mb-row"><label class="mb-btn' + (g ? '' : ' mb-pri') + '">' + I.up + (g ? 'Replace picture' : 'Upload a PNG') + '<input type="file" accept="image/png,image/*" data-guifile hidden></label>' + (g ? '<button type="button" class="mb-btn mb-dng" data-act="guiDel">Remove</button>' : '') + '</div>' +
+			(g ? '<label class="mb-chk"><input type="checkbox" data-gui="gui"' + (u.gui ? ' checked' : '') + '><span>Show it in the preview</span></label>' +
+				'<label class="mb-chk"><input type="checkbox" data-gui="hide"' + (u.hide !== false ? ' checked' : '') + '><span>Hide the normal slot squares<small>Your picture draws its own slots.</small></span></label>' +
+				'<span class="mb-label">Line it up</span>' + help('The pixel in your picture where the menu\'s <b>top-left corner</b> is. Use the arrows until the slots sit on your picture.') +
+				'<div class="mb-two">' + nudge('gx', 'Across (X)') + nudge('gy', 'Down (Y)') + '</div>' +
+				help('In-game the picture comes from your resource pack: put its <b>font character at the start of the menu title</b>, the way your pack plugin (ItemsAdder, Oraxen, Nexo…) describes.') : '');
+	}
 	function renderGrid() {
 		var d = dims(), html = '';
 		$('[data-chest]').style.setProperty('--cols', d.cols);
@@ -643,6 +737,7 @@
 		$('[data-rowstep]').classList.toggle('is-off', t !== 'CHEST');
 		$('[data-numsbtn]').classList.toggle('is-on', !!S.nums);
 		$('[data-steps]').classList.toggle('is-hidden', !S.tips);
+		renderGui(d);
 	}
 	function hl(y) { return esc(y).split('\n').map(function (l) { return l.replace(/^(\s*)(- )?([A-Za-z0-9_\-]+):/, function (m, a, b, k) { return a + (b || '') + '<span class="mb-yk">' + k + '</span>:'; }); }).join('\n'); }
 	function cfgLine() { return state.id + ':\n  file: ' + fileName(); }
@@ -789,6 +884,7 @@
 			acc('m-args', 'Extra words after the command', 'Arguments', args, al.length) +
 			acc('m-who', 'Who can open it', 'Requirements', who, countReqs(o.open_requirement)) +
 			acc('m-events', 'When it opens or closes', 'Actions', events, lines(o.open_commands).length + lines(o.close_commands).length) +
+			acc('m-gui', 'Custom GUI texture', 'Your own menu picture', guiForm(), GUIIMG[doc().id] && (state.ui || {}).gui ? 'On' : '') +
 			acc('m-live', 'Live updates', 'Refresh placeholders', live) +
 			acc('m-adv', 'Advanced', 'Rarely needed', adv);
 	}
@@ -913,9 +1009,39 @@
 	   Item picker
 	   ===================================================================== */
 	var picker = $('[data-picker]'), pcat = 'all', pickMode = 'set';
+	/* HeadDB (1.19.2): the site passes on headdb.org's head list (see inc/menu-builder.php). */
+	var HEADS_URL = root.getAttribute('data-heads') || '', HDB = null, headsState = '', hcat = 'all';
+	var HCATS = [['all', 'All'], ['blocks', 'Blocks'], ['food', 'Food'], ['characters', 'Characters'], ['letters', 'Letters'], ['flags', 'Flags'], ['electronics', 'Electronics'], ['halloween', 'Halloween'], ['christmas', 'Christmas'], ['youtubers', 'YouTubers'], ['other', 'Other']];
+	function loadHeads() {
+		if (HDB || headsState === 'loading' || !HEADS_URL) { return; }
+		headsState = 'loading';
+		fetch(HEADS_URL).then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); }).then(function (l) {
+			HDB = Array.isArray(l) ? l.filter(function (h) { return Array.isArray(h) && /^[0-9a-f]{20,}$/.test(h[2]); }) : [];
+			headsState = HDB.length ? 'ok' : 'empty';
+			if (picker.open && pcat === 'heads') { renderPicker(); }
+		}).catch(function () { headsState = 'error'; if (picker.open && pcat === 'heads') { renderPicker(); } });
+	}
+	function renderHeads() {
+		var q = $('[data-pq]').value.trim().toLowerCase(), out = '';
+		var vanilla = HEADS_SET.filter(function (m) { return !q || m.toLowerCase().indexOf(q.replace(/\s+/g, '_')) >= 0; });
+		if (vanilla.length) { out += '<span class="mb-label mb-plabel">Minecraft heads</span>' + vanilla.map(function (m) { return '<button type="button" class="mb-tile" data-m="' + m + '" title="' + m + '"><span class="mb-ti">' + icon(m) + '</span><span class="mb-tl">' + esc(matLabel(m)) + '</span></button>'; }).join(''); }
+		out += '<span class="mb-label mb-plabel">HeadDB heads <small>from headdb.org · work without the HeadDatabase plugin</small></span>';
+		if (!HEADS_URL) { out += '<p class="mb-empty">The head list is only available on the website.</p>'; }
+		else if (!HDB) { loadHeads(); out += '<p class="mb-empty">' + (headsState === 'error' ? 'Could not load the head list. Try again later.' : 'Loading heads…') + '</p>'; }
+		else {
+			out += '<div class="mb-hcats">' + HCATS.filter(function (c) { return c[0] === 'all' || HDB.some(function (h) { return h[1] === c[0]; }); }).map(function (c) { return '<button type="button" data-hcat="' + c[0] + '" class="' + (hcat === c[0] ? 'is-on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>';
+			var l = HDB.filter(function (h) { return (hcat === 'all' || h[1] === hcat) && (!q || h[0].toLowerCase().indexOf(q) >= 0); }), shown = l.slice(0, 300);
+			out += shown.map(function (h) { return '<button type="button" class="mb-tile" data-head="' + h[2] + '" title="' + esc(h[0]) + '"><span class="mb-ti">' + headHTML(h[2]) + '</span><span class="mb-tl">' + esc(h[0]) + '</span></button>'; }).join('') +
+				(!l.length ? '<p class="mb-empty">No heads match “' + esc(q) + '”.</p>' : '') +
+				(l.length > shown.length ? '<p class="mb-empty">' + (l.length - shown.length) + ' more. Search to narrow it down.</p>' : '');
+		}
+		out += '<p class="mb-empty mb-credit">Head pictures by <a href="https://mc-heads.net" target="_blank" rel="noopener">MCHeads</a>. Heads from <a href="https://headdb.org" target="_blank" rel="noopener">HeadDB</a>. For HeadDatabase plugin ids, use “Heads &amp; plugins”.</p>';
+		$('[data-pgrid]').innerHTML = out;
+	}
 	function renderPicker() {
 		var q = $('[data-pq]').value.trim().toUpperCase().replace(/\s+/g, '_');
 		$('[data-pcats]').innerHTML = CATS.map(function (c) { return '<button type="button" data-pcat="' + c[0] + '" class="' + (pcat === c[0] ? 'is-on' : '') + '">' + c[1] + '</button>'; }).join('');
+		if (pcat === 'heads') { renderHeads(); return; }
 		if (pcat === 'special') {
 			$('[data-pgrid]').innerHTML = '<div class="mb-special">' + SPECIAL.map(function (x, i) {
 				return '<div class="mb-spec"><label class="mb-label" for="mb-sp-' + i + '">' + x[1] + '</label><div class="mb-row"><span class="mb-pre">' + x[0] + '</span><input class="mb-f" id="mb-sp-' + i + '" data-specin="' + i + '" placeholder="' + esc(x[2]) + '"' + (x[3] ? ' value="' + esc(x[3].slice(x[0].length)) + '"' : '') + '><button type="button" class="mb-btn" data-specgo="' + i + '">Use</button></div></div>';
@@ -937,6 +1063,12 @@
 		setMaterial(sel, m);
 	}
 	$('[data-pq]').addEventListener('input', function () { if (pcat === 'special') { pcat = 'all'; } renderPicker(); });
+	$('[data-pgrid]').addEventListener('click', function (e) {
+		var c = e.target.closest('[data-hcat]');
+		if (c) { hcat = c.getAttribute('data-hcat'); renderPicker(); return; }
+		var h = e.target.closest('[data-head]');
+		if (h) { pick('basehead-' + headValue(h.getAttribute('data-head'))); }
+	});
 	$('[data-pq]').addEventListener('keydown', function (e) {
 		if (e.key === 'Enter') { e.preventDefault(); var f = $('[data-pgrid] [data-m]'); if (f) { pick(f.getAttribute('data-m')); } }
 		if (e.key === 'ArrowDown') { e.preventDefault(); var t = $('[data-pgrid] .mb-tile'); if (t) { t.focus(); } }
@@ -1056,6 +1188,7 @@
 
 	insp.addEventListener('input', function (e) {
 		var el = e.target;
+		if (el.hasAttribute('data-guinum')) { state.ui = Object.assign({}, state.ui || {}); state.ui[el.getAttribute('data-guinum')] = parseInt(el.value, 10) || 0; renderGrid(); queueCp(); return; }
 		var row = el.closest('.mb-act');
 		if (row && el.getAttribute('data-part') !== 't') { writeAct(row); afterSoft(el); return; }
 		if (el.hasAttribute('data-change') || el.hasAttribute('data-re') || el.hasAttribute('data-reqtype')) { return; }
@@ -1080,6 +1213,9 @@
 	function afterSoft() { renderGrid(); renderYaml(); queueCp(); }
 	insp.addEventListener('change', function (e) {
 		var el = e.target, it = curItem();
+		if (el.hasAttribute('data-guifile')) { var gf = el.files[0]; el.value = ''; if (gf) { readGui(gf); } return; }
+		if (el.hasAttribute('data-gui')) { state.ui = Object.assign({}, state.ui || {}); state.ui[el.getAttribute('data-gui')] = el.checked; checkpoint(); renderGrid(); return; }
+		if (el.hasAttribute('data-guinum')) { checkpoint(); return; }
 		var row = el.closest('.mb-act');
 		if (row && el.getAttribute('data-part') === 't') { writeAct(row); checkpoint(); renderInsp(); renderYaml(); return; }
 		if (el.hasAttribute('data-argname')) { renameArg(+el.getAttribute('data-argname'), el.value, true); return; }
@@ -1151,6 +1287,17 @@
 		if (b.hasAttribute('data-ins')) { insertCode(b); return; }
 		var a = b.getAttribute('data-act'), it = curItem(), box, pr, arr, i;
 		if (a === 'ctab') { ctab = b.getAttribute('data-c'); renderInsp(); return; }
+		if (a === 'gnudge') {
+			var gk = b.getAttribute('data-k');
+			state.ui = Object.assign({}, state.ui || {});
+			state.ui[gk] = (+state.ui[gk] || 0) + (+b.getAttribute('data-d')) * (e.shiftKey ? 9 : 1);
+			var gin = insp.querySelector('[data-guinum="' + gk + '"]');
+			if (gin) { gin.value = state.ui[gk]; }
+			renderGrid();
+			queueCp();
+			return;
+		}
+		if (a === 'guiDel') { delete GUIIMG[doc().id]; idbDel('gui:' + doc().id); state.ui = Object.assign({}, state.ui || {}, { gui: false }); checkpoint(); renderAll(); return; }
 		if (a === 'pick') { openPicker('set'); return; }
 		if (a === 'addLayer') { openPicker('layer'); return; }
 		if (a === 'layer') { selKey = b.getAttribute('data-key'); renderInsp(); return; }
@@ -1346,10 +1493,12 @@
 		'export': doExport,
 		copy: function () { copyText(yamlText()); },
 		copycfg: function () { copyText(cfgLine(), 'Copied. Paste it under gui_menus: in config.yml'); },
-		dup: function () { var s = clone(state); s.id = s.id + '_copy'; openNew(s, 'Duplicated as ' + s.id + '.yml'); },
+		dup: function () { var s = clone(state), g = GUIIMG[doc().id]; s.id = s.id + '_copy'; openNew(s, 'Duplicated as ' + s.id + '.yml'); if (g) { GUIIMG[doc().id] = g; idbPut('gui:' + doc().id, g); renderGrid(); } },
 		del: function () {
 			confirmBox('Delete ' + fileName() + '?', 'This removes the menu from this browser. Export it first if you want to keep a copy.', function () {
 				var name = fileName();
+				idbDel('gui:' + docs[cur].id);
+				delete GUIIMG[docs[cur].id];
 				docs.splice(cur, 1);
 				if (!docs.length) { newDoc(blank()); }
 				cur = Math.min(cur, docs.length - 1);
@@ -1509,6 +1658,9 @@
 	state = docs[cur].s;
 	applyS();
 	renderAll();
+	docs.forEach(function (d) { idbGet('gui:' + d.id).then(function (g) { if (g && g.url) { GUIIMG[d.id] = g; if (d === doc()) { renderAll(); } } }); });
+	var rsz;
+	window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(function () { if (guiOf()) { renderGui(dims()); } }, 120); });
 	(S.keepPack ? idbGet('pack') : Promise.resolve(null)).then(function (f) { if (f) { loadPack(f, false); } else { loadSite(); } });
 	window.psMenuBuilderTest = { toDoc: toDoc, fromDoc: fromDoc, dump: dump, get state() { return state; } };
 }());

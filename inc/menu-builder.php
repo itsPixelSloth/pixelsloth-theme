@@ -9,6 +9,9 @@
  *
  * js-yaml reads .yml files and JSZip reads resource packs; both come from cdnjs.
  *
+ * Heads (1.19.2): /wp-json/pixelsloth/v1/heads passes on the head list from headdb.org, cached for a day,
+ * because headdb.org does not let browsers on other sites call it directly.
+ *
  * Settings > Menu Builder (1.19.1) picks a resource pack .zip from the Media Library. Every visitor then
  * sees items with those textures, unless they load their own pack in the tool.
   */
@@ -35,7 +38,8 @@ add_shortcode(
 		);
 
 		$pack = pixelsloth_mb_pack();
-		$attr = $pack ? ' data-pack="' . esc_url( $pack['url'] ) . '" data-pack-name="' . esc_attr( $pack['name'] ) . '"' : '';
+		$attr  = $pack ? ' data-pack="' . esc_url( $pack['url'] ) . '" data-pack-name="' . esc_attr( $pack['name'] ) . '"' : '';
+		$attr .= ' data-heads="' . esc_url( rest_url( 'pixelsloth/v1/heads' ) ) . '"';
 
 		return '<div class="ps-mb" data-ps-mb' . $attr . '><noscript><p class="ps-mb-note">The menu builder needs JavaScript turned on.</p></noscript><p class="ps-mb-loading">Loading the menu builder…</p></div>';
 	}
@@ -73,16 +77,24 @@ add_action(
  * @return array{url:string,name:string}|null
  */
 function pixelsloth_mb_pack() {
-	$id = (int) get_option( 'pixelsloth_mb_pack_id', 0 );
-	$url = $id ? wp_get_attachment_url( $id ) : '';
-	if ( ! $url ) {
-		return null;
-	}
+	$id   = (int) get_option( 'pixelsloth_mb_pack_id', 0 );
+	$url  = $id ? wp_get_attachment_url( $id ) : '';
 	$name = trim( (string) get_option( 'pixelsloth_mb_pack_name', '' ) );
-	return array(
-		'url'  => $url,
-		'name' => '' !== $name ? $name : get_the_title( $id ),
-	);
+	if ( $url ) {
+		return array(
+			'url'  => $url,
+			'name' => '' !== $name ? $name : get_the_title( $id ),
+		);
+	}
+	// The pack shipped with the theme (1.19.2): assets/menu-builder/pack.zip, used when none is picked.
+	$file = 'assets/menu-builder/pack.zip';
+	if ( file_exists( get_theme_file_path( $file ) ) ) {
+		return array(
+			'url'  => add_query_arg( 'ver', wp_get_theme()->get( 'Version' ), get_theme_file_uri( $file ) ),
+			'name' => '' !== $name ? $name : 'PixelSloth textures',
+		);
+	}
+	return null;
 }
 
 /* ---------- Settings > Menu Builder (administrators): the texture pack everyone sees ---------- */
@@ -160,4 +172,66 @@ function pixelsloth_mb_settings_page() {
 	}() );
 	</script>
 	<?php
+}
+
+/* ---------- Head list for the picker (1.19.2), from headdb.org, cached for a day ---------- */
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'pixelsloth/v1',
+			'/heads',
+			array(
+				'methods'             => 'GET',
+				'callback'            => 'pixelsloth_mb_heads',
+				'permission_callback' => '__return_true',
+			)
+		);
+	}
+);
+
+/**
+ * Every head as [name, category, texture hash]. The browser rebuilds the base64 value from the hash.
+ */
+function pixelsloth_mb_heads() {
+	$cached = get_transient( 'pixelsloth_mb_heads' );
+	if ( is_array( $cached ) ) {
+		return rest_ensure_response( $cached );
+	}
+	$cats  = array( 'all', 'blocks', 'characters', 'christmas', 'electronics', 'flags', 'food', 'halloween', 'letters', 'youtubers' );
+	$heads = array();
+	foreach ( $cats as $cat ) {
+		$res = wp_remote_get( 'https://headdb.org/api/category/' . $cat, array( 'timeout' => 15 ) );
+		if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+			continue;
+		}
+		$list = json_decode( wp_remote_retrieve_body( $res ), true );
+		if ( ! is_array( $list ) ) {
+			continue;
+		}
+		foreach ( $list as $uuid => $head ) {
+			if ( ! is_array( $head ) || empty( $head['value'] ) ) {
+				continue;
+			}
+			$decoded = json_decode( base64_decode( (string) $head['value'] ), true );
+			$url     = isset( $decoded['textures']['SKIN']['url'] ) ? (string) $decoded['textures']['SKIN']['url'] : '';
+			$hash    = preg_replace( '/[^0-9a-f]/', '', strtolower( substr( strrchr( $url, '/' ), 1 ) ) );
+			if ( '' === $hash ) {
+				continue;
+			}
+			$key = (string) $uuid;
+			if ( isset( $heads[ $key ] ) && 'all' !== $cat ) {
+				$heads[ $key ][1] = $cat; // Keep the real category over "all".
+				continue;
+			}
+			$heads[ $key ] = array( sanitize_text_field( (string) ( $head['name'] ?? 'Head' ) ), 'all' === $cat ? 'other' : $cat, $hash );
+		}
+	}
+	$out = array_values( $heads );
+	if ( $out ) {
+		set_transient( 'pixelsloth_mb_heads', $out, DAY_IN_SECONDS );
+	} else {
+		set_transient( 'pixelsloth_mb_heads', array(), 10 * MINUTE_IN_SECONDS );
+	}
+	return rest_ensure_response( $out );
 }
