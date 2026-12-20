@@ -800,20 +800,21 @@
 	}
 	/* Nexo glyph titles (1.19.4): a custom GUI is shown in-game by putting glyph placeholders at the start of the title,
 	   e.g. '&f%nexo_crate_neg_shift%%nexo_advent26%'. The last placeholder is the picture; any before it are shifts. */
-	var NEXO_RE = /^((?:&#[0-9a-f]{6}|&[0-9a-fk-or])*)((?:%nexo_[^%\s]+%)+)/i;
+	// The start of the title may hold colour codes and MiniMessage tags such as <shift:-8> or <white> before the glyphs (1.19.10).
+	var NEXO_RE = /^((?:&#[0-9a-f]{6}|&[0-9a-fk-or]|<[^<>]+>)*)((?:%nexo_[^%\s]+%)+)/i;
 	function nexoParts(t) {
 		t = String(t == null ? '' : t);
 		var m = t.match(NEXO_RE);
 		if (!m) { return null; }
 		var ids = m[2].slice(1, -1).split('%%').map(function (x) { return x.replace(/^nexo_/i, ''); });
-		return { glyph: ids.pop(), shift: ids.join(' '), rest: t.slice(m[0].length) };
+		return { pre: m[1], glyph: ids.pop(), shift: ids.join(' '), rest: t.slice(m[0].length) };
 	}
 	function nexoId(v) { return String(v || '').trim().replace(/^%|%$/g, '').replace(/^nexo_/i, '').replace(/[^A-Za-z0-9_\-:.]/g, ''); }
-	function nexoTitle(glyph, shift, rest) {
+	function nexoTitle(glyph, shift, rest, pre) {
 		glyph = nexoId(glyph);
 		if (!glyph) { return rest; }
 		var sh = String(shift || '').split(/[\s,]+/).map(nexoId).filter(Boolean).map(function (x) { return '%nexo_' + x + '%'; }).join('');
-		return '&f' + sh + '%nexo_' + glyph + '%' + (rest || '');
+		return (pre != null ? pre : '&f') + sh + '%nexo_' + glyph + '%' + (rest || '');
 	}
 	// Every PixelSloth GUI uses the same shift glyph and '&f' colour, so only the glyph id is asked for (1.19.5).
 	var NEXO_SHIFT = 'crate_neg_shift';
@@ -839,8 +840,14 @@
 				'<div class="mb-two">' + nudge('gx', 'Move right') + nudge('gy', 'Move up') + '</div>' + ((+S.gx || +S.gy) ? '<button type="button" class="mb-btn mb-ghost" data-act="gReset">Back to the bottom-left corner</button>' : '') : '');
 	}
 	/* The chest title: glyph placeholders are the picture, so the preview shows only the text after them. */
+	// With a custom GUI picture on, everything that draws the picture in-game is hidden: glyph placeholders
+	// (Nexo, Oraxen, ItemsAdder), <shift:…> tags and :font_image: codes. Only real title text is left.
+	function guiTitle(t) {
+		return String(t == null ? '' : t).replace(/%(?:nexo|oraxen|itemsadder|img)_[^%\s]+%/gi, '').replace(/<\/?(?:shift|font|glyph)[^<>]*>/gi, '').replace(/:[a-z0-9_-]+:/gi, '');
+	}
 	function titleHTML(t) {
 		var np = nexoParts(t);
+		if (guiOf()) { return fmt(guiTitle(np ? np.rest : t), '#404040'); }
 		if (!np) { return fmt(t, '#404040'); }
 		return (guiOf() ? '' : '<span class="mb-glyph" title="Shown in-game as your Nexo picture">' + I.sGui + esc(np.glyph) + '</span>') + fmt(np.rest, '#404040');
 	}
@@ -1480,7 +1487,7 @@
 		if (el.hasAttribute('data-nexo')) {
 			// Keep a file's own shift glyph and any text after the picture; otherwise use the standard shift.
 			var np0 = nexoParts(state.o.menu_title), gv = el.value;
-			state.o.menu_title = nexoId(gv) ? nexoTitle(gv, np0 && np0.shift ? np0.shift : NEXO_SHIFT, np0 ? np0.rest : '') : (np0 ? np0.rest : state.o.menu_title);
+			state.o.menu_title = nexoId(gv) ? nexoTitle(gv, np0 ? np0.shift : NEXO_SHIFT, np0 ? np0.rest : '', np0 ? np0.pre : null) : (np0 ? np0.rest : state.o.menu_title);
 			var code = insp.querySelector('[data-nxcode]');
 			if (code) { code.textContent = state.o.menu_title || ''; }
 			renderGrid();
