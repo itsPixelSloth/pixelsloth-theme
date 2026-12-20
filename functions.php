@@ -627,6 +627,7 @@ require_once get_theme_file_path( 'inc/bot-extras.php' );
 require_once get_theme_file_path( 'inc/rgb-tool.php' );
 require_once get_theme_file_path( 'inc/menu-builder.php' );
 require_once get_theme_file_path( 'inc/calendar-feed.php' );
+require_once get_theme_file_path( 'inc/author-privacy.php' );
 
 /**
  * Discord server invite. One link, set in the Staff Hub ("Discord server invite" in the Discord box, administrators only),
