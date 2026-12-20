@@ -1227,7 +1227,25 @@
 		}
 		else { insp.innerHTML = itemForm(it); }
 		insp.scrollTop = top;
+		fitSide();
 	}
+	/* No scrolling inside the sidebar (1.19.12): the sidebar is as tall as its content and only the page scrolls.
+	   Text boxes grow with their text. A sidebar shorter than the window stays in view (sticky); a taller one
+	   scrolls with the page until its bottom shows, then stays there, so every part of it can be reached. */
+	var side = root.querySelector('.mb-side');
+	function growBox(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+	function stickPx() { return parseFloat(getComputedStyle(side).getPropertyValue('--mb-stickpx')) || 88; }
+	function fitSide() {
+		Array.prototype.forEach.call(insp.querySelectorAll('textarea.mb-f'), growBox);
+		if (getComputedStyle(side).position !== 'sticky') { side.style.top = ''; return; }
+		side.style.top = Math.min(stickPx(), window.innerHeight - side.offsetHeight - 16) + 'px';
+	}
+	// When a new section opens, make sure its top is in view.
+	function showSideTop() {
+		var r = side.getBoundingClientRect();
+		if (r.top < stickPx() - 1) { window.scrollBy(0, r.top - stickPx()); }
+	}
+	window.addEventListener('resize', fitSide);
 	function renderAll() { renderGrid(); renderInsp(); renderYaml(); }
 
 	/* =====================================================================
@@ -1489,6 +1507,7 @@
 
 	insp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.hasAttribute('data-hdbin')) { e.preventDefault(); var hb = insp.querySelector('[data-act="hdbSave"]'); if (hb) { hb.click(); } } });
 	insp.addEventListener('input', function (e) {
+		if (e.target.matches('textarea.mb-f')) { var h0 = side.offsetHeight; growBox(e.target); if (side.offsetHeight !== h0) { fitSide(); } }
 		var el = e.target;
 		if (el.hasAttribute('data-notes')) { state.notes = el.value; renderYaml(); queueCp(); return; }
 		if (el.hasAttribute('data-nexo')) {
@@ -1602,6 +1621,7 @@
 		page[kind] = to;
 		renderInsp();
 		insp.scrollTop = 0;
+		showSideTop();
 		// Keep keyboard users in place: on a section, focus Back; back on the list, focus the section just left.
 		var f = to ? insp.querySelector('.mb-backbtn') : insp.querySelector('.mb-sec[data-sec="' + prev + '"]');
 		if (f) { f.focus({ preventScroll: true }); }
