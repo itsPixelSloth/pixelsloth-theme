@@ -41,7 +41,9 @@ add_shortcode(
 		$attr  = $pack ? ' data-pack="' . esc_url( $pack['url'] ) . '" data-pack-name="' . esc_attr( $pack['name'] ) . '"' : '';
 		$attr .= ' data-heads="' . esc_url( rest_url( 'pixelsloth/v1/heads' ) ) . '"';
 
-		return '<div class="ps-mb" data-ps-mb' . $attr . '><noscript><p class="ps-mb-note">The menu builder needs JavaScript turned on.</p></noscript><p class="ps-mb-loading">Loading the menu builder…</p></div>';
+		// The bundled pack is Faithful 32x: its license asks for visible credit, a link and the license.
+		$credit = ! empty( $pack['bundled'] ) ? '<p class="ps-mb-credit">Item textures: <a href="https://faithfulpack.net" target="_blank" rel="noopener">Faithful 32x</a> by the Faithful team, used under the <a href="https://faithfulpack.net/license" target="_blank" rel="noopener">Faithful License</a>. Head pictures: <a href="https://mc-heads.net" target="_blank" rel="noopener">MCHeads</a>. Head list: <a href="https://headdb.org" target="_blank" rel="noopener">HeadDB</a>. Not affiliated with Mojang.</p>' : '';
+		return '<div class="ps-mb" data-ps-mb' . $attr . '><noscript><p class="ps-mb-note">The menu builder needs JavaScript turned on.</p></noscript><p class="ps-mb-loading">Loading the menu builder…</p></div>' . $credit;
 	}
 );
 
@@ -91,7 +93,8 @@ function pixelsloth_mb_pack() {
 	if ( file_exists( get_theme_file_path( $file ) ) ) {
 		return array(
 			'url'  => add_query_arg( 'ver', wp_get_theme()->get( 'Version' ), get_theme_file_uri( $file ) ),
-			'name' => '' !== $name ? $name : 'PixelSloth textures',
+			'name'    => '' !== $name ? $name : 'Faithful 32x',
+			'bundled' => true,
 		);
 	}
 	return null;

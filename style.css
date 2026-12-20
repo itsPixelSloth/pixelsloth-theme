@@ -3920,3 +3920,5 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 .ps-mb .mb-cardic .mb-skin { font-size: 36px; }
 .ps-mb .mb-tile-s .mb-skin { font-size: 30px; }
 .ps-mb .mb-dic .mb-skin, .ps-mb .mb-layer .mb-skin { font-size: 26px; }
+.ps-mb-credit { margin: 0.9rem auto 0; max-width: 60rem; text-align: center; font-size: 0.8rem; opacity: 0.6; }
+.ps-mb-credit a { color: inherit; text-decoration: underline; }
