@@ -57,7 +57,24 @@
 		layers: svg('m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5'),
 		arrowUp: svg('M12 19V5M5 12l7-7 7 7'),
 		arrowDown: svg('M12 5v14M19 12l-7 7-7-7'),
-		info: svg('M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01')
+		info: svg('M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01'),
+		back: svg('m15 18-6-6 6-6'),
+		next: svg('m9 18 6-6-6-6'),
+		// Section icons (1.19.3)
+		sBasics: svg('M3 3h18v18H3zM3 9h18M9 21V9'),
+		sOpen: svg('m4 17 6-6-6-6M12 19h8'),
+		sArgs: svg('M4 7V4h16v3M9 20h6M12 4v16'),
+		sWho: svg('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'),
+		sEvents: svg('M13 2 3 14h9l-1 8 10-12h-9l1-8z'),
+		sGui: svg('M3 3h18v18H3zM21 15l-5-5L5 21M8.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'),
+		sLive: svg('M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5'),
+		sText: svg('M4 6h16M4 12h16M4 18h10'),
+		sClick: svg('m3 3 7.07 16.97 2.51-7.39 7.39-2.51z'),
+		sView: svg('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'),
+		sLook: svg('m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z'),
+		sColor: svg('M12 2.7l5.7 5.6a8 8 0 1 1-11.4 0z'),
+		sModel: svg('M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8'),
+		sPlace: svg('M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20')
 	};
 
 	/* =====================================================================
@@ -290,7 +307,8 @@
 	var S = Object.assign({ theme: 'dark', fmt: 'legacy', nums: true, keepPack: true, yaml: true, tips: true }, LS.get(KEY + '_settings', {}));
 	var recent = LS.get(KEY + '_recent', ['GRAY_STAINED_GLASS_PANE', 'BARRIER', 'ARROW', 'PLAYER_HEAD']);
 	var docs = [], cur = 0, state = null, sel = null, selKey = null, panel = 'menu', clip = null, qt = null, ctab = 'click', rtab = 'click';
-	var openAcc = toSet(['m-basics', 'm-open', 'i-text', 'i-clicks']);
+	// Sidebar (1.19.3): a list of sections; clicking one shows just that section. null = the list.
+	var page = { menu: null, slot: null };
 	var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
 	function newDoc(s) { var d = { id: uid(), s: s, past: [], future: [], last: JSON.stringify(s) }; docs.push(d); return d; }
 	function persist() { LS.set(KEY + '_docs', { v: 2, active: docs[cur] ? docs[cur].id : '', docs: docs.map(function (d) { return { id: d.id, s: d.s }; }) }); }
@@ -659,7 +677,9 @@
 	var GUIIMG = {};
 	function guiOf() {
 		var u = state.ui || {}, g = GUIIMG[doc().id];
-		return u.gui && g ? { g: g, x: +u.gx || 0, y: +u.gy || 0, hide: u.hide !== false } : null;
+		// Line-up is shared by every menu (1.19.3): the picture's bottom-left corner sits on the menu's bottom-left corner,
+		// moved by S.gx (right) and S.gy (up). All PixelSloth GUIs are the same size, so one setting fits them all.
+		return u.gui && g ? { g: g, x: +S.gx || 0, y: +S.gy || 0, hide: u.hide !== false } : null;
 	}
 	function renderGui(d) {
 		var cg = guiOf(), chest = $('[data-chest]'), gi = $('[data-guiimg]');
@@ -670,8 +690,11 @@
 		if (!slot) { requestAnimationFrame(function () { if (grid.firstElementChild && grid.firstElementChild.getBoundingClientRect().width) { renderGui(d); } }); return; }
 		var k = slot / 18, g = cg.g, b = g.bbox || [0, 0, g.w, g.h];
 		var w = 14 + d.cols * 18, h = 24 + Math.ceil(d.count / d.cols) * 18;
-		gi.style.cssText = 'left:' + (-cg.x * k) + 'px;top:' + (-cg.y * k) + 'px;width:' + (g.w * k) + 'px;height:' + (g.h * k) + 'px;background-image:url(' + g.url + ')';
-		chest.style.margin = Math.max(0, cg.y - b[1]) * k + 'px ' + Math.max(0, b[2] - cg.x - w) * k + 'px ' + Math.max(0, b[3] - cg.y - h) * k + 'px ' + Math.max(0, cg.x - b[0]) * k + 'px';
+		// The anchor is the bottom-left corner of the menu part of a real chest screen, where the player's inventory begins:
+		// 13 px below the last row (the preview's chest box stops 7 px below it).
+		var ox = cg.x - b[0], oy = (h + 6) - b[3] - cg.y; // where the whole picture's top-left lands, in picture pixels from the menu's top-left
+		gi.style.cssText = 'left:' + (ox * k) + 'px;top:' + (oy * k) + 'px;width:' + (g.w * k) + 'px;height:' + (g.h * k) + 'px;background-image:url(' + g.url + ')';
+		chest.style.margin = Math.max(0, -(oy + b[1])) * k + 'px ' + Math.max(0, ox + b[2] - w) * k + 'px ' + Math.max(0, oy + b[3] - h) * k + 'px ' + Math.max(0, -(ox + b[0])) * k + 'px';
 	}
 	function readGui(file) {
 		var fr = new FileReader();
@@ -691,9 +714,6 @@
 				idbPut('gui:' + id, g);
 				var u = state.ui = Object.assign({}, state.ui || {});
 				u.gui = true;
-				if (u.gx == null) { u.gx = 0; }
-				// Default line-up: PixelSloth's 256 x 256 GUI format has the menu's top edge at y 154. Otherwise, the top of the picture.
-				if (u.gy == null) { u.gy = img.width === 256 && img.height === 256 ? 154 : b[1]; }
 				if (u.hide == null) { u.hide = true; }
 				checkpoint();
 				renderAll();
@@ -705,7 +725,7 @@
 		fr.readAsDataURL(file);
 	}
 	function nudge(k, label) {
-		var v = (state.ui || {})[k] || 0;
+		var v = S[k] || 0;
 		return '<div><label class="mb-label" for="mb-' + k + '">' + label + '</label><div class="mb-nudge"><button type="button" class="mb-x" data-act="gnudge" data-k="' + k + '" data-d="-1" aria-label="Less">' + I.minus + '</button><input class="mb-f mb-n" id="mb-' + k + '" data-guinum="' + k + '" value="' + esc(v) + '" inputmode="numeric"><button type="button" class="mb-x" data-act="gnudge" data-k="' + k + '" data-d="1" aria-label="More">' + I.plus + '</button></div></div>';
 	}
 	function guiForm() {
@@ -715,8 +735,8 @@
 			'<div class="mb-row"><label class="mb-btn' + (g ? '' : ' mb-pri') + '">' + I.up + (g ? 'Replace picture' : 'Upload a PNG') + '<input type="file" accept="image/png,image/*" data-guifile hidden></label>' + (g ? '<button type="button" class="mb-btn mb-dng" data-act="guiDel">Remove</button>' : '') + '</div>' +
 			(g ? '<label class="mb-chk"><input type="checkbox" data-gui="gui"' + (u.gui ? ' checked' : '') + '><span>Show it in the preview</span></label>' +
 				'<label class="mb-chk"><input type="checkbox" data-gui="hide"' + (u.hide !== false ? ' checked' : '') + '><span>Hide the normal slot squares<small>Your picture draws its own slots.</small></span></label>' +
-				'<span class="mb-label">Line it up</span>' + help('The pixel in your picture where the menu\'s <b>top-left corner</b> is. Use the arrows until the slots sit on your picture.') +
-				'<div class="mb-two">' + nudge('gx', 'Across (X)') + nudge('gy', 'Down (Y)') + '</div>' +
+				'<span class="mb-label">Line it up</span>' + help('Your picture is lined up from its <b>bottom-left corner</b>, so it stays in place whatever the menu size. Use the arrows to move it if the slots are off. <b>This setting is shared by all your menus</b>, so you only set it once.') +
+				'<div class="mb-two">' + nudge('gx', 'Move right') + nudge('gy', 'Move up') + '</div>' + ((+S.gx || +S.gy) ? '<button type="button" class="mb-btn mb-ghost" data-act="gReset">Back to the bottom-left corner</button>' : '') +
 				help('In-game the picture comes from your resource pack: put its <b>font character at the start of the menu title</b>, the way your pack plugin (ItemsAdder, Oraxen, Nexo…) describes.') : '');
 	}
 	function renderGrid() {
@@ -756,8 +776,25 @@
 	   Form building blocks
 	   ===================================================================== */
 	function uid2() { return 'mb' + Math.random().toString(36).slice(2, 9); }
-	function acc(id, title, sub, body, count) {
-		return '<details class="mb-acc" data-acc="' + id + '"' + (openAcc[id] ? ' open' : '') + '><summary><span class="mb-acct"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (count ? '<i class="mb-count">' + count + '</i>' : '') + I.chev + '</summary><div class="mb-accb">' + body + '</div></details>';
+	function acc(id, title, sub, body, count, ic, set) { return { id: id, title: title, sub: sub, body: body, count: count, ic: ic, set: set }; }
+	function plain(t) { return String(t == null ? '' : t).replace(/&#[0-9a-f]{6}|[&\u00a7][0-9a-fk-orx]|<[^>]*>|\{#[0-9a-f]{6}\}/gi, '').trim(); }
+	function clip2(t, n) { t = plain(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+	/* The list of sections, or one section with Back / Next. */
+	function sections(kind, head, list, intro) {
+		var cur0 = page[kind], i = -1;
+		list.forEach(function (x, n) { if (x.id === cur0) { i = n; } });
+		if (i < 0) {
+			page[kind] = null;
+			return head + (intro ? '<p class="mb-secintro">' + intro + '</p>' : '') + '<div class="mb-seclist">' + list.map(function (x) {
+				return '<button type="button" class="mb-sec' + (x.set ? ' is-set' : '') + '" data-sec="' + x.id + '"><span class="mb-secic">' + (I[x.ic] || I.gear) + '</span><span class="mb-sect"><b>' + x.title + '</b><small>' + x.sub + '</small></span>' +
+					(x.count ? '<i class="mb-count">' + x.count + '</i>' : '') + I.next + '</button>';
+			}).join('') + '</div>';
+		}
+		var x = list[i], nx = list[i + 1];
+		return '<div class="mb-pagehead"><button type="button" class="mb-backbtn" data-sec="">' + I.back + '<span>' + (kind === 'menu' ? 'All menu settings' : 'All slot settings') + '</span></button>' +
+			'<div class="mb-pagetitle"><span class="mb-secic">' + (I[x.ic] || I.gear) + '</span><h3>' + x.title + '</h3></div></div>' +
+			'<div class="mb-page">' + x.body + '</div>' +
+			'<div class="mb-pagefoot"><button type="button" class="mb-btn" data-sec="">' + I.back + 'Back</button>' + (nx ? '<button type="button" class="mb-btn mb-nextbtn" data-sec="' + nx.id + '">Next: ' + nx.title + I.next + '</button>' : '') + '</div>';
 	}
 	function help(t) { return t ? '<p class="mb-hint2">' + t + '</p>' : ''; }
 	function tb(id) {
@@ -879,14 +916,18 @@
 		var live = fld('m', ['update_interval'], 'num', 'Refresh every (seconds)', { min: 1, ph: 'off', help: 'Items with <b>“Keep it updated”</b> turned on refresh their name and lore this often, so placeholders like balance stay current.' });
 		var adv = fld('m', ['parse_placeholders_after_arguments'], 'bool', 'Read placeholders after arguments (old behaviour)', { help: 'Only for old menus that need it. Players could type placeholders into arguments.' }) +
 			fld('m', ['arguments_support_placeholders'], 'bool', 'Let arguments contain placeholders', { help: '<b>Careful:</b> players could read other placeholders this way.' }) + otherKeys(o, MENU_ORDER);
-		return acc('m-basics', 'Basics', 'Name, title and size', basics) +
-			acc('m-open', 'How players open it', 'Commands', opening) +
-			acc('m-args', 'Extra words after the command', 'Arguments', args, al.length) +
-			acc('m-who', 'Who can open it', 'Requirements', who, countReqs(o.open_requirement)) +
-			acc('m-events', 'When it opens or closes', 'Actions', events, lines(o.open_commands).length + lines(o.close_commands).length) +
-			acc('m-gui', 'Custom GUI texture', 'Your own menu picture', guiForm(), GUIIMG[doc().id] && (state.ui || {}).gui ? 'On' : '') +
-			acc('m-live', 'Live updates', 'Refresh placeholders', live) +
-			acc('m-adv', 'Advanced', 'Rarely needed', adv);
+		var cl = cmds.split(',').map(function (c) { return c.trim(); }).filter(Boolean), rq = countReqs(o.open_requirement), ev = lines(o.open_commands).length + lines(o.close_commands).length, gOn = !!(GUIIMG[doc().id] && (state.ui || {}).gui);
+		var ti = invType() === 'CHEST' ? dims().count / 9 + ' rows' : (INV.filter(function (x) { return x[0] === invType(); })[0] || [0, 'Chest'])[1];
+		return sections('menu', '', [
+			acc('m-basics', 'Name, title and size', esc(clip2(o.menu_title, 26) || 'No title') + ' · ' + esc(ti), basics, 0, 'sBasics', true),
+			acc('m-open', 'How players open it', cl.length ? esc(cl.map(function (c) { return '/' + c; }).join(', ')) : 'Only from other menus', opening, 0, 'sOpen', cl.length > 0),
+			acc('m-args', 'Extra words after the command', al.length ? al.map(function (x) { return '{' + esc(x.name) + '}'; }).join(' ') : 'None', args, al.length, 'sArgs', al.length > 0),
+			acc('m-who', 'Who can open it', rq ? rq + ' check' + (rq > 1 ? 's' : '') : 'Everyone', who, rq, 'sWho', rq > 0),
+			acc('m-events', 'When it opens or closes', ev ? ev + ' action' + (ev > 1 ? 's' : '') : 'Nothing happens', events, ev, 'sEvents', ev > 0),
+			acc('m-gui', 'Custom GUI texture', gOn ? 'On · ' + esc(GUIIMG[doc().id].name) : 'Off', guiForm(), 0, 'sGui', gOn),
+			acc('m-live', 'Live updates', o.update_interval ? 'Every ' + esc(o.update_interval) + ' s' : 'Off', live, 0, 'sLive', !!o.update_interval),
+			acc('m-adv', 'Advanced', 'Rarely needed', adv, 0, 'gear', false)
+		], 'Click the chest on the left to edit a slot, or pick a setting below.');
 	}
 	function countReqs(b) { return isObj(b) && isObj(b.requirements) ? Object.keys(b.requirements).length : 0; }
 	function otherKeys(o, known) {
@@ -960,15 +1001,22 @@
 			fld('i', ['hide_enchantments'], 'bool', 'hide_enchantments') + fld('i', ['hide_attributes'], 'bool', 'hide_attributes') + fld('i', ['hide_unbreakable'], 'bool', 'hide_unbreakable') + fld('i', ['hide_effects'], 'bool', 'hide_effects') +
 			otherKeys(o, ITEM_FIELDS_SHOWN);
 
-		return head +
-			acc('i-text', 'Name and description', 'What players read', text) +
-			acc('i-clicks', 'What happens when clicked', 'Actions', clicks, clickCount) +
-			acc('i-view', 'Who sees it', 'Show it only to some players', view, viewCount) +
-			acc('i-look', 'Look', 'Stack size, glow, tooltip', look) +
-			(special ? acc('i-special', 'Colours and extras for this item', matLabel(mat), special) : '') +
-			acc('i-models', 'Custom models (resource packs)', 'Model data, item model', models) +
-			acc('i-place', 'Position and id', 'Slots, updates', place) +
-			acc('i-adv', 'Advanced and old options', 'NBT, old hide options', nbt);
+		var loreN = lines(o.lore).length, lookBits = [];
+		if (+o.amount > 1) { lookBits.push(o.amount + ' items'); }
+		if (o.enchantment_glint_override || lines(o.enchantments).length) { lookBits.push('glowing'); }
+		if (o.hide_tooltip) { lookBits.push('no tooltip'); }
+		var hasModel = !!(o.item_model || o.model_data || o.model_data_component || o.tooltip_style);
+		var list = [
+			acc('i-text', 'Name and description', esc(clip2(o.display_name, 24) || 'No name yet') + (loreN ? ' · ' + loreN + ' line' + (loreN > 1 ? 's' : '') : ''), text, 0, 'sText', !!(o.display_name || loreN)),
+			acc('i-clicks', 'What happens when clicked', clickCount ? clickCount + ' action' + (clickCount > 1 ? 's' : '') : 'Nothing yet', clicks, clickCount, 'sClick', clickCount > 0),
+			acc('i-view', 'Who sees it', viewCount ? viewCount + ' check' + (viewCount > 1 ? 's' : '') : 'Everyone', view, viewCount, 'sView', viewCount > 0),
+			acc('i-look', 'Look', lookBits.length ? esc(lookBits.join(', ')) : 'Stack size, glow, tooltip', look, 0, 'sLook', lookBits.length > 0)
+		];
+		if (special) { list.push(acc('i-special', 'Colours and extras', esc(matLabel(mat)), special, 0, 'sColor', !!(o.rgb || o.potion_effects || o.banner_meta || o.base_color || o.trim_material || o.light_level))); }
+		list.push(acc('i-models', 'Custom models', hasModel ? 'Set' : 'For resource packs', models, 0, 'sModel', hasModel),
+			acc('i-place', 'Position and id', 'Slot' + (it.s.length > 1 ? 's ' : ' ') + esc(clip2(slotText(it.s), 18)) + (o.update ? ' · updates' : ''), place, 0, 'sPlace', it.s.length > 1 || !!o.update),
+			acc('i-adv', 'Advanced and old options', 'NBT, old hide options', nbt, 0, 'gear', false));
+		return sections('slot', head, list);
 	}
 	function flagBoxes(o) {
 		var cur0 = lines(o.item_flags).map(function (x) { return x.toUpperCase(); });
@@ -1128,7 +1176,7 @@
 		state.items.push(ni);
 		selKey = ni.key;
 		addRecent(m);
-		openAcc['i-view'] = 1;
+		page.slot = 'i-view';
 		checkpoint();
 		renderAll();
 		toast('Added. Give the first item a “Who sees it” check so some players see this one instead.');
@@ -1188,7 +1236,7 @@
 
 	insp.addEventListener('input', function (e) {
 		var el = e.target;
-		if (el.hasAttribute('data-guinum')) { state.ui = Object.assign({}, state.ui || {}); state.ui[el.getAttribute('data-guinum')] = parseInt(el.value, 10) || 0; renderGrid(); queueCp(); return; }
+		if (el.hasAttribute('data-guinum')) { S[el.getAttribute('data-guinum')] = parseInt(el.value, 10) || 0; saveS(); renderGrid(); return; }
 		var row = el.closest('.mb-act');
 		if (row && el.getAttribute('data-part') !== 't') { writeAct(row); afterSoft(el); return; }
 		if (el.hasAttribute('data-change') || el.hasAttribute('data-re') || el.hasAttribute('data-reqtype')) { return; }
@@ -1215,7 +1263,7 @@
 		var el = e.target, it = curItem();
 		if (el.hasAttribute('data-guifile')) { var gf = el.files[0]; el.value = ''; if (gf) { readGui(gf); } return; }
 		if (el.hasAttribute('data-gui')) { state.ui = Object.assign({}, state.ui || {}); state.ui[el.getAttribute('data-gui')] = el.checked; checkpoint(); renderGrid(); return; }
-		if (el.hasAttribute('data-guinum')) { checkpoint(); return; }
+		if (el.hasAttribute('data-guinum')) { renderInsp(); return; }
 		var row = el.closest('.mb-act');
 		if (row && el.getAttribute('data-part') === 't') { writeAct(row); checkpoint(); renderInsp(); renderYaml(); return; }
 		if (el.hasAttribute('data-argname')) { renameArg(+el.getAttribute('data-argname'), el.value, true); return; }
@@ -1280,7 +1328,17 @@
 		if (al.some(function (x) { return x.req && countReqs(x.req); })) { var o = {}; al.forEach(function (x) { o[x.name] = x.req && countReqs(x.req) ? x.req : {}; }); state.o.args = o; }
 		else { state.o.args = al.map(function (x) { return x.name; }); }
 	}
-	insp.addEventListener('toggle', function (e) { var d = e.target; if (d.matches && d.matches('.mb-acc')) { var id = d.getAttribute('data-acc'); if (d.open) { openAcc[id] = 1; } else { delete openAcc[id]; } } }, true);
+	insp.addEventListener('click', function (e) {
+		var b = e.target.closest('[data-sec]');
+		if (!b) { return; }
+		var kind = sel == null || panel === 'menu' ? 'menu' : 'slot', prev = page[kind], to = b.getAttribute('data-sec') || null;
+		page[kind] = to;
+		renderInsp();
+		insp.scrollTop = 0;
+		// Keep keyboard users in place: on a section, focus Back; back on the list, focus the section just left.
+		var f = to ? insp.querySelector('.mb-backbtn') : insp.querySelector('.mb-sec[data-sec="' + prev + '"]');
+		if (f) { f.focus({ preventScroll: true }); }
+	});
 	insp.addEventListener('click', function (e) {
 		var b = e.target.closest('[data-act],[data-ins]');
 		if (!b) { return; }
@@ -1289,14 +1347,15 @@
 		if (a === 'ctab') { ctab = b.getAttribute('data-c'); renderInsp(); return; }
 		if (a === 'gnudge') {
 			var gk = b.getAttribute('data-k');
-			state.ui = Object.assign({}, state.ui || {});
-			state.ui[gk] = (+state.ui[gk] || 0) + (+b.getAttribute('data-d')) * (e.shiftKey ? 9 : 1);
-			var gin = insp.querySelector('[data-guinum="' + gk + '"]');
-			if (gin) { gin.value = state.ui[gk]; }
+			S[gk] = (+S[gk] || 0) + (+b.getAttribute('data-d')) * (e.shiftKey ? 9 : 1);
+			saveS();
 			renderGrid();
-			queueCp();
+			renderInsp(); // shows the new number and the "Back to the bottom-left corner" button
+			var gb = insp.querySelector('[data-act="gnudge"][data-k="' + gk + '"][data-d="' + b.getAttribute('data-d') + '"]');
+			if (gb) { gb.focus({ preventScroll: true }); }
 			return;
 		}
+		if (a === 'gReset') { S.gx = 0; S.gy = 0; saveS(); renderAll(); return; }
 		if (a === 'guiDel') { delete GUIIMG[doc().id]; idbDel('gui:' + doc().id); state.ui = Object.assign({}, state.ui || {}, { gui: false }); checkpoint(); renderAll(); return; }
 		if (a === 'pick') { openPicker('set'); return; }
 		if (a === 'addLayer') { openPicker('layer'); return; }
