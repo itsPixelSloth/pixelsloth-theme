@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.5
+Version: 1.19.6
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3972,3 +3972,7 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 .mb-nxcode code { overflow-wrap: anywhere; font-size: 0.82rem; color: var(--mb-text); }
 .mb-glyph { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.35rem; padding: 0 0.4rem; background: rgba(0, 0, 0, 0.12); border-radius: 4px; font: 600 0.7em/1.6 system-ui, sans-serif; color: #404040; vertical-align: middle; }
 .mb-glyph svg { width: 1em; height: 1em; }
+.mb-pagehead + .mb-layersbar { margin-top: 0.1rem; }
+/* 1.19.6: notes at the top of the file */
+.mb-yc { color: var(--mb-faint); font-style: italic; }
+.ps-mb textarea.mb-notes { min-height: 11rem; font: 0.8rem/1.5 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; }
