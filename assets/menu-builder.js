@@ -395,6 +395,13 @@
 		}
 		return SKINSZ[url] === 'old' ? 'background-image:url(\'' + url + '\');background-size:8em auto;background-position:var(--mb-base)' : 'background-image:url(\'' + url + '\'),url(\'' + url + '\')';
 	}
+	// Short material for tooltips and the item card: long head value codes become "basehead-eyJ0ZX… (custom head)" (1.19.11).
+	function shortMat(m) {
+		m = String(m == null ? '' : m);
+		if (/^basehead-/i.test(m) && m.length > 24) { return m.slice(0, 18) + '… (custom head)'; }
+		if (/^texture-/i.test(m) && m.length > 28) { return m.slice(0, 20) + '… (custom head)'; }
+		return m.length > 48 ? m.slice(0, 46) + '…' : m;
+	}
 	function head3D(url, g) {
 		var bg = skinBg(url);
 		return '<span class="mb-ic mb-h3' + g + '"><span class="mb-cube"><i class="mb-cf" style="' + bg + '"></i><i class="mb-ct" style="' + bg + '"></i><i class="mb-cs" style="' + bg + '"></i></span></span>';
@@ -1096,7 +1103,7 @@
 			layersPage = head + '</div>';
 			head += help('Players see the <b>first item whose “Who sees it” checks pass</b>. <b>Lower priority numbers come first.</b>') + '</div>';
 		}
-		head += '<div class="mb-card"><span class="mb-cardic">' + itemIcon(it, glowing(it)) + '</span><div class="mb-cardt"><b>' + esc((modelOf(o) && modelOf(o).name) || matLabel(mat)) + '</b><span>' + esc(mat) + (o.item_model ? ' · ' + esc(o.item_model) : o.model_data != null && o.model_data !== '' ? ' · model ' + esc(o.model_data) : '') + (it.s.length > 1 ? ' · in ' + it.s.length + ' slots' : '') + '</span></div>' +
+		head += '<div class="mb-card"><span class="mb-cardic">' + itemIcon(it, glowing(it)) + '</span><div class="mb-cardt"><b>' + esc((modelOf(o) && modelOf(o).name) || matLabel(mat)) + '</b><span title="' + esc(mat) + '">' + esc(shortMat(mat)) + (o.item_model ? ' · ' + esc(o.item_model) : o.model_data != null && o.model_data !== '' ? ' · model ' + esc(o.model_data) : '') + (it.s.length > 1 ? ' · in ' + it.s.length + ' slots' : '') + '</span></div>' +
 			'<button type="button" class="mb-btn" data-act="pick">' + I.swap + 'Change</button><button type="button" class="mb-ib mb-ib-dng" data-act="delItem" title="Remove this item" aria-label="Remove this item">' + I.trash + '</button></div>';
 		if (it.noSlot) { head += help('This item had no slot in the file, so it was put in slot 0.'); }
 		var hn = hdbNum(mat);
@@ -1747,7 +1754,7 @@
 		if (!it || e.pointerType === 'touch') { hideTip(); return; }
 		if (tip.getAttribute('data-n') !== s.getAttribute('data-n') || tip.style.display !== 'block') {
 			tip.setAttribute('data-n', s.getAttribute('data-n'));
-			tip.innerHTML = '<div>' + fmt(it.o.display_name || matLabel(it.o.material), '#ffffff') + '</div>' + (it.o.lore ? '<div>' + loreHTML(it.o.lore) + '</div>' : '') + '<small>' + esc(it.o.material) + ' · slot ' + s.getAttribute('data-n') + '</small>';
+			tip.innerHTML = '<div>' + fmt(it.o.display_name || matLabel(it.o.material), '#ffffff') + '</div>' + (it.o.lore ? '<div>' + loreHTML(it.o.lore) + '</div>' : '') + '<small>' + esc(shortMat(it.o.material)) + ' · slot ' + s.getAttribute('data-n') + '</small>';
 			tip.style.display = 'block';
 		}
 		var w = tip.offsetWidth, h = tip.offsetHeight, x = e.clientX + 16, y = e.clientY - 10;

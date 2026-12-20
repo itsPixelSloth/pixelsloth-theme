@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.10
+Version: 1.19.11
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3845,7 +3845,7 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 
 /* Tooltip and toast */
 .mb-tip { position: fixed; z-index: 100000; display: none; max-width: 340px; padding: 0.45rem 0.6rem; background: rgba(16, 0, 16, 0.94); border: 2px solid #2b0f5b; border-radius: 4px; font-family: var(--ps-display, "Pixelify Sans"), monospace; font-size: 0.95rem; line-height: 1.3; color: #fff; pointer-events: none; white-space: pre-wrap; }
-.mb-tip small { display: block; margin-top: 0.3rem; font: 0.72rem ui-monospace, Consolas, monospace; color: #8b8b9b; }
+.mb-tip small { display: block; margin-top: 0.3rem; overflow-wrap: anywhere; font: 0.72rem ui-monospace, Consolas, monospace; color: #8b8b9b; }
 .mb-toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 100001; max-width: min(560px, calc(100vw - 2rem)); padding: 0.75rem 1.1rem; background: #18181b; color: #f4f4f5; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4); font-size: 0.92rem; transform: translate(-50%, 1rem); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .mb-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
