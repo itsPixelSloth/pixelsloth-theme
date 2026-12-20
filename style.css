@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.7
+Version: 1.19.8
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3996,3 +3996,13 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 .mb-cmdel svg { width: 13px; height: 13px; }
 .mb-cmtile:hover .mb-cmdel, .mb-cmdel:focus-visible { opacity: 1; }
 .mb-cmdel:hover { background: var(--mb-acc); color: #fff; }
+
+/* Menu builder 1.19.8: real pictures for HeadDatabase heads */
+.mb-hdbbox { margin: -0.2rem 0 0.75rem; padding: 0.7rem 0.8rem; background: var(--mb-bg); border: 1px dashed var(--mb-line2); border-radius: 12px; }
+.mb-hdbbox .mb-label { margin-top: 0; }
+.mb-hdbbox .mb-hint2 a { color: var(--mb-acc); }
+.mb-hdbbox .mb-row { flex-wrap: nowrap; }
+.mb-hdbbox .mb-f { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; }
+.mb-hdbbox.is-set { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; border-style: solid; font-size: 0.86rem; color: var(--mb-muted); }
+.mb-hdbbox.is-set span { display: flex; align-items: center; gap: 0.4rem; }
+.mb-hdbbox.is-set svg { width: 16px; height: 16px; color: var(--mb-good); flex: none; }

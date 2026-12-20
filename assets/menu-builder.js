@@ -405,7 +405,20 @@
 		if (m.toUpperCase() === 'PLAYER_HEAD') { return 'MHF_Steve'; }
 		return null;
 	}
+	/* HeadDatabase pictures (1.19.8): hdb-<id> has no public picture source, so the user pastes the head's value once.
+	   Stored as { id: skin texture hash } in this browser and shared by every menu; the .yml keeps hdb-<id>. */
+	var HDBPIC = LS.get(KEY + '_hdb', {});
+	function hdbNum(mat) { var m = String(mat || '').match(/^hdb-(\d+)$/i); return m ? m[1] : null; }
+	function parseHeadInput(v) {
+		v = String(v || '').trim().replace(/^basehead-/i, '');
+		var m = v.match(/textures\.minecraft\.net\/texture\/([0-9a-f]+)/i);
+		if (m) { return m[1].toLowerCase(); }
+		if (/^[0-9a-f]{40,}$/i.test(v)) { return v.toLowerCase(); }
+		return v ? headId('basehead-' + v) : null;
+	}
 	function icon(mat, glow) {
+		var hn = hdbNum(mat);
+		if (hn && HDBPIC[hn]) { return headHTML(HDBPIC[hn], glow); }
 		var hd = headId(mat);
 		if (hd) { return headHTML(hd, glow); }
 		var u = tex(mat), g = glow ? ' mb-glow' : '';
@@ -1052,6 +1065,14 @@
 		head += '<div class="mb-card"><span class="mb-cardic">' + itemIcon(it, glowing(it)) + '</span><div class="mb-cardt"><b>' + esc((modelOf(o) && modelOf(o).name) || matLabel(mat)) + '</b><span>' + esc(mat) + (o.item_model ? ' · ' + esc(o.item_model) : o.model_data != null && o.model_data !== '' ? ' · model ' + esc(o.model_data) : '') + (it.s.length > 1 ? ' · in ' + it.s.length + ' slots' : '') + '</span></div>' +
 			'<button type="button" class="mb-btn" data-act="pick">' + I.swap + 'Change</button><button type="button" class="mb-ib mb-ib-dng" data-act="delItem" title="Remove this item" aria-label="Remove this item">' + I.trash + '</button></div>';
 		if (it.noSlot) { head += help('This item had no slot in the file, so it was put in slot 0.'); }
+		var hn = hdbNum(mat);
+		if (hn) {
+			head += HDBPIC[hn] ?
+				'<div class="mb-hdbbox is-set"><span>' + I.check + 'Showing the real head for <b>hdb-' + esc(hn) + '</b> in every menu.</span><button type="button" class="mb-btn mb-ghost" data-act="hdbDel">Remove</button></div>' :
+				'<div class="mb-hdbbox"><label class="mb-label" for="mb-hdb">Show the real head in the preview</label>' +
+				'<p class="mb-hint2">HeadDatabase heads have no public picture. Open head <b>' + esc(hn) + '</b> on <a href="https://minecraft-heads.com/custom-heads" target="_blank" rel="noopener">minecraft-heads.com</a>, copy its <b>Value</b> code and paste it here. <b>Your file keeps hdb-' + esc(hn) + '.</b></p>' +
+				'<div class="mb-row"><input class="mb-f" id="mb-hdb" data-hdbin placeholder="Paste the Value code (eyJ0ZXh0dXJlcy…)" spellcheck="false" autocomplete="off"><button type="button" class="mb-btn mb-pri" data-act="hdbSave">Show it</button></div></div>';
+		}
 
 		var text = fld('i', ['display_name'], 'fmt', 'Name', { id: 'mb-i-name', pv: 'mb-pv-name', ph: '&6My item', help: 'Use a <b>single space</b> for no name, e.g. on glass fillers.' }) +
 			fld('i', ['lore'], 'fmtlines', 'Description (lore), one line per line', { id: 'mb-i-lore', pv: 'mb-pv-lore', ph: '&7First line\n&7Second line' }) +
@@ -1421,6 +1442,7 @@
 		setP(pr.r, pr.p, arr);
 	}
 
+	insp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.hasAttribute('data-hdbin')) { e.preventDefault(); var hb = insp.querySelector('[data-act="hdbSave"]'); if (hb) { hb.click(); } } });
 	insp.addEventListener('input', function (e) {
 		var el = e.target;
 		if (el.hasAttribute('data-notes')) { state.notes = el.value; renderYaml(); queueCp(); return; }
@@ -1555,6 +1577,16 @@
 			if (gb) { gb.focus({ preventScroll: true }); }
 			return;
 		}
+		if (a === 'hdbSave') {
+			var hin = insp.querySelector('[data-hdbin]'), hash = parseHeadInput(hin && hin.value), num = hdbNum(curItem().o.material);
+			if (!hash) { toast('That does not look like a head Value code. Copy the long code under “Value” on the head\'s page.'); if (hin) { hin.focus(); } return; }
+			HDBPIC[num] = hash;
+			LS.set(KEY + '_hdb', HDBPIC);
+			renderAll();
+			toast('Every slot using hdb-' + num + ' now shows this head.');
+			return;
+		}
+		if (a === 'hdbDel') { delete HDBPIC[hdbNum(curItem().o.material)]; LS.set(KEY + '_hdb', HDBPIC); renderAll(); return; }
 		if (a === 'mpngDel') { var mm = modelOf(curItem().o); if (mm) { mm.png = ''; saveModels(); renderAll(); } return; }
 		if (a === 'notesSum') {
 			var sum = rewardSummary();
