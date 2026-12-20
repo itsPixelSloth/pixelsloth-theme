@@ -96,7 +96,7 @@
 	var MATS = BASEMATS.slice();
 	var SET_BLOCK = toSet(BLOCKS.concat(COLOURED.filter(function (m) { return /_(WOOL|CONCRETE|TERRACOTTA|STAINED_GLASS|SHULKER_BOX|CARPET|BED)$/.test(m); })));
 	var SET_FOOD = toSet(FOOD), SET_GEAR = toSet(GEAR), SET_HEADS = toSet(HEADS), HEADS_SET = HEADS.slice();
-	var CATS = [['all', 'All'], ['recent', 'Recent'], ['glass', 'Glass'], ['blocks', 'Blocks'], ['items', 'Items'], ['gear', 'Tools & armor'], ['food', 'Food'], ['heads', 'Heads (HeadDB)'], ['special', 'Heads & plugins']];
+	var CATS = [['all', 'All'], ['recent', 'Recent'], ['glass', 'Glass'], ['blocks', 'Blocks'], ['items', 'Items'], ['gear', 'Tools & armor'], ['food', 'Food'], ['heads', 'Heads (HeadDB)'], ['models', 'Custom model items'], ['special', 'Heads & plugins']];
 	function catOf(m) {
 		if (/GLASS/.test(m)) { return 'glass'; }
 		if (SET_HEADS[m] || /_(HEAD|SKULL)$/.test(m)) { return 'heads'; }
@@ -307,6 +307,23 @@
 	var KEY = 'ps_menu_builder';
 	var S = Object.assign({ theme: 'dark', fmt: 'legacy', nums: true, keepPack: true, yaml: true, tips: true }, LS.get(KEY + '_settings', {}));
 	var recent = LS.get(KEY + '_recent', ['GRAY_STAINED_GLASS_PANE', 'BARRIER', 'ARROW', 'PLAYER_HEAD']);
+	/* Custom model items (1.19.7): saved in this browser and shared by every menu.
+	   Each is { id, name, mat, md (model_data), im (item_model), png (preview picture, optional) }. */
+	var MODELS = LS.get(KEY + '_models', []);
+	function saveModels() { LS.set(KEY + '_models', MODELS); }
+	function modelKey(mat, md, im) {
+		im = String(im == null ? '' : im).trim();
+		if (im) { return 'im:' + im.toLowerCase(); }
+		md = String(md == null ? '' : md).trim();
+		return md !== '' ? 'md:' + String(mat || '').toUpperCase() + ':' + md : '';
+	}
+	function modelOf(o) {
+		var k = modelKey(o.material, o.model_data, o.item_model);
+		return k ? MODELS.filter(function (x) { return modelKey(x.mat, x.md, x.im) === k; })[0] || null : null;
+	}
+	function pngIcon(png, glow) { return '<span class="mb-ic mb-cmd' + (glow ? ' mb-glow' : '') + '" style="background-image:url(\'' + png + '\')"></span>'; }
+	// The icon for a placed item: its custom model picture when one is saved, otherwise its material.
+	function itemIcon(it, glow) { var m = modelOf(it.o); return m && m.png ? pngIcon(m.png, glow) : icon(it.o.material, glow); }
 	var docs = [], cur = 0, state = null, sel = null, selKey = null, panel = 'menu', clip = null, qt = null, ctab = 'click', rtab = 'click';
 	// Sidebar (1.19.3): a list of sections; clicking one shows just that section. null = the list.
 	var page = { menu: null, slot: null };
@@ -794,7 +811,7 @@
 		$('[data-chest]').style.setProperty('--cols', d.cols);
 		for (var n = 0; n < d.count; n++) {
 			var l = itemsAt(n), it = l[0], amt = it ? +it.o.amount || 1 : 1;
-			html += '<button type="button" class="mb-slot' + (sel === n ? ' is-on' : '') + '" data-n="' + n + '" draggable="' + (!!it) + '" aria-label="Slot ' + n + (it ? ', ' + esc(matLabel(it.o.material)) : ', empty') + '">' + (it ? icon(it.o.material, glowing(it)) : '') + (amt > 1 ? '<i class="mb-amt">' + amt + '</i>' : '') + (l.length > 1 ? '<i class="mb-layers" title="' + l.length + ' items share this slot">' + l.length + '</i>' : '') + (S.nums ? '<em>' + n + '</em>' : '') + '</button>';
+			html += '<button type="button" class="mb-slot' + (sel === n ? ' is-on' : '') + '" data-n="' + n + '" draggable="' + (!!it) + '" aria-label="Slot ' + n + (it ? ', ' + esc(matLabel(it.o.material)) : ', empty') + '">' + (it ? itemIcon(it, glowing(it)) : '') + (amt > 1 ? '<i class="mb-amt">' + amt + '</i>' : '') + (l.length > 1 ? '<i class="mb-layers" title="' + l.length + ' items share this slot">' + l.length + '</i>' : '') + (S.nums ? '<em>' + n + '</em>' : '') + '</button>';
 		}
 		grid.innerHTML = html;
 		$('[data-ctitle]').innerHTML = titleHTML(state.o.menu_title);
@@ -1026,13 +1043,13 @@
 		var head = '', layersPage = '';
 		if (layers.length > 1) {
 			head += '<div class="mb-layersbar"><span class="mb-label">' + I.layers + ' ' + layers.length + ' items share slot ' + sel + '</span><div class="mb-layerlist">' + layers.map(function (l, i) {
-				return '<button type="button" class="mb-layer' + (l === it ? ' is-on' : '') + '" data-act="layer" data-key="' + esc(l.key) + '"><span class="mb-ti">' + icon(l.o.material, glowing(l)) + '</span><span><b>' + (i === 0 ? 'Shown first' : 'Then') + '</b><small>' + esc(l.key) + (l.o.priority != null && l.o.priority !== '' ? ' · priority ' + esc(l.o.priority) : '') + '</small></span></button>';
+				return '<button type="button" class="mb-layer' + (l === it ? ' is-on' : '') + '" data-act="layer" data-key="' + esc(l.key) + '"><span class="mb-ti">' + itemIcon(l, glowing(l)) + '</span><span><b>' + (i === 0 ? 'Shown first' : 'Then') + '</b><small>' + esc(l.key) + (l.o.priority != null && l.o.priority !== '' ? ' · priority ' + esc(l.o.priority) : '') + '</small></span></button>';
 			}).join('') + '</div>';
 			// On a section page the versions bar stays, without the help line, so you can switch versions in place.
 			layersPage = head + '</div>';
 			head += help('Players see the <b>first item whose “Who sees it” checks pass</b>. <b>Lower priority numbers come first.</b>') + '</div>';
 		}
-		head += '<div class="mb-card"><span class="mb-cardic">' + icon(mat, glowing(it)) + '</span><div class="mb-cardt"><b>' + esc(matLabel(mat)) + '</b><span>' + esc(mat) + (it.s.length > 1 ? ' · in ' + it.s.length + ' slots' : '') + '</span></div>' +
+		head += '<div class="mb-card"><span class="mb-cardic">' + itemIcon(it, glowing(it)) + '</span><div class="mb-cardt"><b>' + esc((modelOf(o) && modelOf(o).name) || matLabel(mat)) + '</b><span>' + esc(mat) + (o.item_model ? ' · ' + esc(o.item_model) : o.model_data != null && o.model_data !== '' ? ' · model ' + esc(o.model_data) : '') + (it.s.length > 1 ? ' · in ' + it.s.length + ' slots' : '') + '</span></div>' +
 			'<button type="button" class="mb-btn" data-act="pick">' + I.swap + 'Change</button><button type="button" class="mb-ib mb-ib-dng" data-act="delItem" title="Remove this item" aria-label="Remove this item">' + I.trash + '</button></div>';
 		if (it.noSlot) { head += help('This item had no slot in the file, so it was put in slot 0.'); }
 
@@ -1072,6 +1089,7 @@
 			fld('i', ['model_data_component', 'floats'], 'lines', 'Numbers, one per line', {}) +
 			fld('i', ['model_data_component', 'flags'], 'lines', 'Flags (true or false), one per line', {}) +
 			fld('i', ['model_data_component', 'colors'], 'lines', 'Colours as R, G, B, one per line', {}) +
+			modelPicForm(it) +
 			fld('i', ['tooltip_style'], 'text', 'Tooltip style', { ph: 'minecraft:custom_tooltip', help: 'A custom tooltip background from a resource pack. <b>1.21.2 and newer.</b>' });
 
 		var place = '<label class="mb-label" for="mb-i-slots">Slots</label><input class="mb-f" id="mb-i-slots" data-islots data-change value="' + esc(slotText(it.s)) + '">' + help('Show this same item in more slots, e.g. <code>0-8, 18, 26</code>.') +
@@ -1102,6 +1120,20 @@
 			acc('i-place', 'Position and id', 'Slot' + (it.s.length > 1 ? 's ' : ' ') + esc(clip2(slotText(it.s), 18)) + (o.update ? ' · updates' : ''), place, 0, 'sPlace', it.s.length > 1 || !!o.update),
 			acc('i-adv', 'Advanced and old options', 'NBT, old hide options', nbt, 0, 'gear', false));
 		return sections('slot', head, list, '', layersPage);
+	}
+	function modelPicForm(it) {
+		var o = it.o, k = modelKey(o.material, o.model_data, o.item_model), m = modelOf(o);
+		if (!k) { return '<span class="mb-label">Preview picture</span>' + help('Set a <b>model data number</b> or an <b>item model</b> above, then you can add a 16 × 16 picture so the preview shows your custom item.'); }
+		return '<span class="mb-label">Preview picture</span><div class="mb-cmpng"><span class="mb-cmprev">' + itemIcon(it) + '</span><label class="mb-btn">' + I.up + (m && m.png ? 'Replace picture' : 'Add a 16 × 16 PNG') + '<input type="file" accept="image/png" data-mpng hidden></label>' +
+			(m && m.png ? '<button type="button" class="mb-btn mb-dng" data-act="mpngDel">Remove</button>' : '') + '</div>' +
+			help('Only for this preview. It is saved with your <b>custom model items</b>, so every slot using ' + esc(o.item_model ? o.item_model : o.material + ' with model data ' + o.model_data) + ' shows it.');
+	}
+	function saveModelPic(it, png) {
+		var o = it.o, m = modelOf(o);
+		if (!m) { m = { id: 'cm' + Date.now().toString(36), name: plain(o.display_name) || it.key, mat: String(o.material || 'PAPER').toUpperCase(), md: o.item_model ? '' : String(o.model_data), im: o.item_model ? String(o.item_model) : '' }; MODELS.unshift(m); }
+		m.png = png;
+		saveModels();
+		renderAll();
 	}
 	function flagBoxes(o) {
 		var cur0 = lines(o.item_flags).map(function (x) { return x.toUpperCase(); });
@@ -1171,10 +1203,46 @@
 		out += '<p class="mb-empty mb-credit">Head pictures by <a href="https://mc-heads.net" target="_blank" rel="noopener">MCHeads</a>. Heads from <a href="https://headdb.org" target="_blank" rel="noopener">HeadDB</a>. For HeadDatabase plugin ids, use “Heads &amp; plugins”.</p>';
 		$('[data-pgrid]').innerHTML = out;
 	}
+	var cmPng = '';
+	function renderModels() {
+		var q = $('[data-pq]').value.trim().toLowerCase();
+		var l = MODELS.filter(function (x) { return !q || (x.name + ' ' + x.mat + ' ' + x.md + ' ' + x.im).toLowerCase().indexOf(q) >= 0; });
+		$('[data-pgrid]').innerHTML = '<div class="mb-cmform">' +
+			'<span class="mb-label">Add a custom model item</span>' +
+			'<p class="mb-hint2">Saved in this browser and <b>shared by all your menus</b>, so you only add each item once.</p>' +
+			'<div class="mb-cmgrid">' +
+				'<div><label class="mb-label" for="mb-cm-name">Name (only for you)</label><input class="mb-f" id="mb-cm-name" data-cm="name" placeholder="e.g. Shop coin"></div>' +
+				'<div><label class="mb-label" for="mb-cm-mat">Base item</label><input class="mb-f" id="mb-cm-mat" data-cm="mat" value="PAPER" spellcheck="false"></div>' +
+				'<div><label class="mb-label" for="mb-cm-md">Model data number</label><input class="mb-f" id="mb-cm-md" data-cm="md" inputmode="numeric" placeholder="e.g. 1001"></div>' +
+				'<div><label class="mb-label" for="mb-cm-im">or item model (1.21.2+)</label><input class="mb-f" id="mb-cm-im" data-cm="im" placeholder="e.g. pack:coin" spellcheck="false"></div>' +
+			'</div>' +
+			'<div class="mb-cmpng"><span class="mb-cmprev" data-cmprev>' + (cmPng ? pngIcon(cmPng) : icon('PAPER')) + '</span><label class="mb-btn">' + I.up + 'Preview picture (16 × 16 PNG)<input type="file" accept="image/png" data-cmfile hidden></label><span class="mb-hint2">Optional. Without one, the base item shows.</span></div>' +
+			'<button type="button" class="mb-btn mb-pri" data-cmadd>' + I.plus + 'Save and place it</button>' +
+		'</div>' +
+		(l.length ? '<span class="mb-label mb-plabel">Your custom model items</span>' + l.map(function (x) {
+			return '<div class="mb-cmtile"><button type="button" class="mb-tile mb-cmpick" data-cmpick="' + esc(x.id) + '" title="' + esc(x.mat + (x.im ? ' · ' + x.im : ' · model data ' + x.md)) + '"><span class="mb-ti">' + (x.png ? pngIcon(x.png) : icon(x.mat)) + '</span><span class="mb-tl">' + esc(x.name || x.im || x.md) + '</span><small>' + esc(x.im || 'data ' + x.md) + '</small></button><button type="button" class="mb-cmdel" data-cmdel="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name || 'item') + '">' + I.x + '</button></div>';
+		}).join('') : (MODELS.length ? '<p class="mb-empty">No saved items match “' + esc(q) + '”.</p>' : ''));
+	}
+	function readPng(file, done) {
+		var fr = new FileReader();
+		fr.onload = function () {
+			var img = new Image();
+			img.onload = function () { if (img.width > 64 || img.height > 64) { toast('That picture is ' + img.width + ' × ' + img.height + '. Use a small one, ideally 16 × 16.'); return; } done(fr.result, img.width === 16 && img.height === 16); };
+			img.onerror = function () { toast('That file is not a picture this browser can open.'); };
+			img.src = fr.result;
+		};
+		fr.readAsDataURL(file);
+	}
+	function placeModel(x) {
+		var extra = { model_data: x.im ? undefined : +x.md, item_model: x.im || undefined };
+		picker.close();
+		if (pickMode === 'layer') { addLayer(x.mat, extra); } else { setMaterial(sel, x.mat, extra); }
+	}
 	function renderPicker() {
 		var q = $('[data-pq]').value.trim().toUpperCase().replace(/\s+/g, '_');
 		$('[data-pcats]').innerHTML = CATS.map(function (c) { return '<button type="button" data-pcat="' + c[0] + '" class="' + (pcat === c[0] ? 'is-on' : '') + '">' + c[1] + '</button>'; }).join('');
 		if (pcat === 'heads') { renderHeads(); return; }
+		if (pcat === 'models') { renderModels(); return; }
 		if (pcat === 'special') {
 			$('[data-pgrid]').innerHTML = '<div class="mb-special">' + SPECIAL.map(function (x, i) {
 				return '<div class="mb-spec"><label class="mb-label" for="mb-sp-' + i + '">' + x[1] + '</label><div class="mb-row"><span class="mb-pre">' + x[0] + '</span><input class="mb-f" id="mb-sp-' + i + '" data-specin="' + i + '" placeholder="' + esc(x[2]) + '"' + (x[3] ? ' value="' + esc(x[3].slice(x[0].length)) + '"' : '') + '><button type="button" class="mb-btn" data-specgo="' + i + '">Use</button></div></div>';
@@ -1196,6 +1264,35 @@
 		setMaterial(sel, m);
 	}
 	$('[data-pq]').addEventListener('input', function () { if (pcat === 'special') { pcat = 'all'; } renderPicker(); });
+	$('[data-pgrid]').addEventListener('change', function (e) {
+		if (!e.target.hasAttribute('data-cmfile')) { return; }
+		var f = e.target.files[0];
+		e.target.value = '';
+		if (f) { readPng(f, function (url, exact) { cmPng = url; var pv = $('[data-cmprev]'); if (pv) { pv.innerHTML = pngIcon(url); } if (!exact) { toast('Added. It will be scaled to fit; 16 × 16 looks sharpest.'); } }); }
+	});
+	$('[data-pgrid]').addEventListener('click', function (e) {
+		var del = e.target.closest('[data-cmdel]');
+		if (del) {
+			var id = del.getAttribute('data-cmdel'), x = MODELS.filter(function (m) { return m.id === id; })[0];
+			confirmBox('Delete “' + (x && (x.name || x.im || x.md)) + '”?', 'It is removed from your saved items. Menus that already use it keep their model data.', function () { MODELS = MODELS.filter(function (m) { return m.id !== id; }); saveModels(); renderPicker(); renderAll(); });
+			return;
+		}
+		var pk = e.target.closest('[data-cmpick]');
+		if (pk) { var px = MODELS.filter(function (m) { return m.id === pk.getAttribute('data-cmpick'); })[0]; if (px) { placeModel(px); } return; }
+		if (!e.target.closest('[data-cmadd]')) { return; }
+		var v = function (k) { return ($('[data-cm="' + k + '"]').value || '').trim(); };
+		var mat = (v('mat') || 'PAPER').toUpperCase().replace(/\s+/g, '_'), md = v('md'), im = v('im');
+		if (md && !/^\d+$/.test(md)) { toast('The model data number must be a whole number.'); $('[data-cm="md"]').focus(); return; }
+		if (!md && !im) { toast('Type a model data number or an item model.'); $('[data-cm="md"]').focus(); return; }
+		var k = modelKey(mat, md, im), old = MODELS.filter(function (m) { return modelKey(m.mat, m.md, m.im) === k; })[0];
+		var x = old || { id: 'cm' + Date.now().toString(36) };
+		x.name = v('name') || x.name || ''; x.mat = mat; x.md = im ? '' : md; x.im = im; if (cmPng) { x.png = cmPng; } else if (!old) { x.png = ''; }
+		if (!old) { MODELS.unshift(x); }
+		saveModels();
+		cmPng = '';
+		placeModel(x);
+		toast(old ? 'Updated your saved item and placed it.' : 'Saved to your custom model items and placed it.');
+	});
 	$('[data-pgrid]').addEventListener('click', function (e) {
 		var c = e.target.closest('[data-hcat]');
 		if (c) { hcat = c.getAttribute('data-hcat'); renderPicker(); return; }
@@ -1231,7 +1328,8 @@
 	   Edits
 	   ===================================================================== */
 	function keyFor(m) { return String(m).toLowerCase().replace(/^([a-z]+)-.*/, '$1').replace(/[^a-z0-9_]/g, '_'); }
-	function setMaterial(n, m) {
+	function applyExtra(o, extra) { if (extra) { Object.keys(extra).forEach(function (k) { if (extra[k] === undefined) { delete o[k]; } else { o[k] = extra[k]; } }); } }
+	function setMaterial(n, m, extra) {
 		var it = curItem();
 		if (it && it.s.length > 1 && it.o.material !== m) {
 			var c = clone(it);
@@ -1239,12 +1337,15 @@
 			c.s = [n];
 			c.key = uniqueKey(keyFor(m));
 			c.o.material = m;
+			applyExtra(c.o, extra);
 			state.items.push(c);
 			selKey = c.key;
 		} else if (it) {
 			it.o.material = m;
+			applyExtra(it.o, extra);
 		} else {
 			var ni = mk(uniqueKey(keyFor(m)), m, n);
+			applyExtra(ni.o, extra);
 			state.items.push(ni);
 			selKey = ni.key;
 		}
@@ -1254,10 +1355,11 @@
 		checkpoint();
 		renderAll();
 	}
-	function addLayer(m) {
+	function addLayer(m, extra) {
 		var l = itemsAt(sel), maxP = 0;
 		l.forEach(function (x, i) { if (x.o.priority == null || x.o.priority === '') { x.o.priority = i; } maxP = Math.max(maxP, +x.o.priority); });
 		var ni = mk(uniqueKey(keyFor(m)), m, sel, { priority: maxP + 1 });
+		applyExtra(ni.o, extra);
 		state.items.push(ni);
 		selKey = ni.key;
 		addRecent(m);
@@ -1358,6 +1460,7 @@
 	function afterSoft() { renderGrid(); renderYaml(); queueCp(); }
 	insp.addEventListener('change', function (e) {
 		var el = e.target, it = curItem();
+		if (el.hasAttribute('data-mpng')) { var mf = el.files[0], mit = curItem(); el.value = ''; if (mf && mit) { readPng(mf, function (url) { saveModelPic(mit, url); toast('Picture added. Every slot using this model shows it.'); }); } return; }
 		if (el.hasAttribute('data-guifile')) { var gf = el.files[0]; el.value = ''; if (gf) { readGui(gf); } return; }
 		if (el.hasAttribute('data-gui')) { state.ui = Object.assign({}, state.ui || {}); state.ui[el.getAttribute('data-gui')] = el.checked; checkpoint(); renderGrid(); return; }
 		if (el.hasAttribute('data-guinum')) { renderInsp(); return; }
@@ -1452,6 +1555,7 @@
 			if (gb) { gb.focus({ preventScroll: true }); }
 			return;
 		}
+		if (a === 'mpngDel') { var mm = modelOf(curItem().o); if (mm) { mm.png = ''; saveModels(); renderAll(); } return; }
 		if (a === 'notesSum') {
 			var sum = rewardSummary();
 			if (!sum) { toast('No items run commands when clicked, so there is nothing to list yet.'); return; }
