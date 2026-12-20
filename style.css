@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.6
+Version: 1.19.7
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3976,3 +3976,23 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 /* 1.19.6: notes at the top of the file */
 .mb-yc { color: var(--mb-faint); font-style: italic; }
 .ps-mb textarea.mb-notes { min-height: 11rem; font: 0.8rem/1.5 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; }
+
+/* Menu builder 1.19.7: custom model items */
+.ps-mb .mb-cmd { background-size: contain; background-repeat: no-repeat; background-position: center; image-rendering: pixelated; }
+.mb-cmform { grid-column: 1 / -1; display: grid; gap: 0.5rem; padding: 0.9rem; background: var(--mb-bg); border: 1px solid var(--mb-line); border-radius: 12px; }
+.mb-cmform > .mb-label { margin: 0; font-size: 0.95rem; color: var(--mb-text); }
+.mb-cmform .mb-hint2 { margin: 0; }
+.mb-cmgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.5rem 0.75rem; }
+.mb-cmgrid .mb-label { margin-top: 0; }
+.mb-cmpng { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.2rem 0; }
+.mb-cmpng .mb-hint2 { margin: 0; }
+.mb-cmprev { display: grid; place-items: center; width: 48px; height: 48px; background: #8b8b8b; border-radius: 4px; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff; }
+.mb-cmprev .mb-ic { width: 32px; height: 32px; }
+.mb-cmform .mb-pri { justify-self: start; }
+.mb-cmtile { position: relative; display: grid; }
+.mb-cmtile .mb-tile { width: 100%; }
+.mb-cmtile small { display: block; overflow: hidden; font-size: 0.7rem; color: var(--mb-faint); white-space: nowrap; text-overflow: ellipsis; }
+.mb-cmdel { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; background: var(--mb-raise); border: 0; border-radius: 6px; color: var(--mb-muted); cursor: pointer; opacity: 0; }
+.mb-cmdel svg { width: 13px; height: 13px; }
+.mb-cmtile:hover .mb-cmdel, .mb-cmdel:focus-visible { opacity: 1; }
+.mb-cmdel:hover { background: var(--mb-acc); color: #fff; }
