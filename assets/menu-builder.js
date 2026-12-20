@@ -300,6 +300,7 @@
 	   Textures
 	   ===================================================================== */
 	var TEX = new Map(), packInfo = null, packIcon = null, packFile = null, loading = '';
+	var SITE_PACK = root.getAttribute('data-pack') || '', SITE_PACK_NAME = root.getAttribute('data-pack-name') || 'Site textures';
 	function matName(mat) {
 		var m = String(mat || '').toLowerCase();
 		if (/^(basehead|head|hdb|texture)-/.test(m)) { return 'player_head'; }
@@ -569,7 +570,7 @@
 			'<button type="button" class="mb-btn mb-pri" data-cmd="export" title="Download the .yml file (Ctrl S)">' + I.dl + '<span>Export .yml</span></button>' +
 		'</div>' +
 		'<div class="mb-body">' +
-			'<section class="mb-canvas" aria-label="Menu preview">' +
+			'<div class="mb-main"><section class="mb-canvas" aria-label="Menu preview">' +
 				'<div class="mb-steps" data-steps><span><b>1</b>Click a slot</span><span><b>2</b>Choose an item</span><span><b>3</b>Name it and say what clicking does</span><span><b>4</b>Export the .yml</span><button type="button" class="mb-ib" data-cmd="hidetips" aria-label="Hide these steps">' + I.x + '</button></div>' +
 				'<div class="mb-stage"><div class="mb-chest" data-chest><div class="mb-ctitle" data-ctitle></div><div class="mb-grid" data-grid role="grid" aria-label="Menu slots"></div></div></div>' +
 				'<div class="mb-quick">' +
@@ -578,10 +579,9 @@
 					'<button type="button" class="mb-pill" data-cmd="nums" data-numsbtn># Slot numbers</button>' +
 				'</div>' +
 				'<p class="mb-status" data-status></p>' +
-				'<p class="mb-hint">Double-click a slot to choose its item. Drag items to move them, hold Alt to copy, right-click to empty a slot.</p>' +
-				'<div class="mb-yaml" data-yamlbox><div class="mb-yhead"><b data-yname></b><button type="button" class="mb-btn" data-cmd="copy">' + I.copy + 'Copy</button><button type="button" class="mb-btn" data-cmd="export">' + I.dl + 'Download</button></div><pre data-yaml></pre>' +
-				'<div class="mb-yfoot"><b>Putting it on your server</b><ol><li>Put the file in <code>plugins/DeluxeMenus/gui_menus/</code></li><li>In DeluxeMenus\' <code>config.yml</code>, under <code>gui_menus:</code>, add <code data-cfg></code></li><li>Run <code>/dm reload</code>. A new registered command needs a server restart.</li></ol></div></div>' +
-			'</section>' +
+				'<p class="mb-hint">Double-click a slot to choose its item. Drag items to move them, hold Alt to copy, right-click to empty a slot.</p></section>' +
+				'<section class="mb-yaml" data-yamlbox aria-label="The .yml file"><div class="mb-yhead"><b data-yname></b><button type="button" class="mb-btn" data-cmd="copy">' + I.copy + 'Copy</button><button type="button" class="mb-btn" data-cmd="export">' + I.dl + 'Download</button></div><pre data-yaml></pre>' +
+				'<div class="mb-yfoot"><b>Putting it on your server</b><ol><li>Put the file in <code>plugins/DeluxeMenus/gui_menus/</code></li><li>In DeluxeMenus\' <code>config.yml</code>, under <code>gui_menus:</code>, add <code data-cfg></code></li><li>Run <code>/dm reload</code>. A new registered command needs a <b>server restart</b>.</li></ol></div></section></div>' +
 			'<aside class="mb-side" aria-label="Settings for the menu and the selected slot">' +
 				'<div class="mb-tabs" role="tablist"><button type="button" role="tab" data-panel="menu">Menu settings</button><button type="button" role="tab" data-panel="slot" data-slottab>Slot</button></div>' +
 				'<div class="mb-insp" data-insp></div>' +
@@ -599,19 +599,19 @@
 				'<span class="mb-label">Colour buttons insert</span><div class="mb-seg" data-seg="fmt"><button type="button" data-v="legacy">&amp;a codes (works everywhere)</button><button type="button" data-v="mini">MiniMessage &lt;green&gt;</button></div>' +
 				'<p class="mb-hint2">The preview understands both.</p>' +
 				'<span class="mb-label">Item textures</span>' +
-				'<p class="mb-hint2">Load a resource pack .zip and items show their real look. For the normal Minecraft look, pick your Minecraft .jar from <code>.minecraft/versions/&lt;version&gt;/</code>. The file stays on your computer and is never uploaded.</p>' +
+				'<p class="mb-hint2">' + (SITE_PACK ? 'This site already shows items with its own textures. You can load your <b>own resource pack</b> instead. ' : '') + 'Load a resource pack .zip and items show their real look. For the normal Minecraft look, pick your <b>Minecraft .jar</b> from <code>.minecraft/versions/&lt;version&gt;/</code>. <b>The file stays on your computer and is never uploaded.</b></p>' +
 				'<div data-packbox></div>' +
 				'<div class="mb-row"><label class="mb-btn mb-pri">' + I.up + 'Choose pack…<input type="file" data-packfile accept=".zip,.jar" hidden></label><button type="button" class="mb-btn mb-dng" data-packclear>Remove pack</button></div>' +
 				'<label class="mb-chk"><input type="checkbox" data-keeppack> Remember the pack in this browser</label>' +
 				'<span class="mb-label">Editor</span>' +
 				'<label class="mb-chk"><input type="checkbox" data-setnums> Show slot numbers</label>' +
 				'<label class="mb-chk"><input type="checkbox" data-settips> Show the 4 steps above the chest</label>' +
-				'<p class="mb-hint2">Your menus are saved in this browser only. Export them to share with your team or put them on a server.</p>' +
+				'<p class="mb-hint2"><b>Your menus are saved in this browser only.</b> Export them to share with your team or put them on a server.</p>' +
 			'</div>' +
 		'</dialog>' +
 		'<dialog class="mb-dialog" data-txt aria-label="Paste YAML">' +
 			'<div class="mb-dh"><h2>Paste YAML</h2><button type="button" class="mb-ib" data-close aria-label="Close">' + I.x + '</button></div>' +
-			'<div class="mb-db"><p class="mb-hint2">Paste the contents of a DeluxeMenus menu file. It opens as a new menu, and nothing you already have is changed.</p><label class="mb-label" for="mb-txtname">Menu name</label><input class="mb-f" id="mb-txtname" data-txtname value="menu"><textarea class="mb-f mb-code" data-txta spellcheck="false" aria-label="YAML"></textarea><div class="mb-row"><button type="button" class="mb-btn mb-pri" data-txtgo>Open as a new menu</button></div></div>' +
+			'<div class="mb-db"><p class="mb-hint2">Paste the contents of a DeluxeMenus menu file. It opens as a <b>new menu</b>, and nothing you already have is changed.</p><label class="mb-label" for="mb-txtname">Menu name</label><input class="mb-f" id="mb-txtname" data-txtname value="menu"><textarea class="mb-f mb-code" data-txta spellcheck="false" aria-label="YAML"></textarea><div class="mb-row"><button type="button" class="mb-btn mb-pri" data-txtgo>Open as a new menu</button></div></div>' +
 		'</dialog>' +
 		'<dialog class="mb-dialog mb-small" data-ask aria-label="Confirm">' +
 			'<div class="mb-dh"><h2 data-askh></h2></div><div class="mb-db"><p data-askp></p><div class="mb-row"><button type="button" class="mb-btn mb-dng" data-askyes>Delete</button><button type="button" class="mb-btn" data-close>Cancel</button></div></div>' +
@@ -719,7 +719,7 @@
 				(inputs ? '<div class="mb-parts">' + inputs + '</div>' : '') +
 				'<div class="mb-timing"><label>Wait <input class="mb-f mb-n" data-part="delay" value="' + esc(x.delay) + '" placeholder="0" inputmode="numeric" aria-label="Wait this many ticks first"> ticks first</label><label>Chance <input class="mb-f mb-n" data-part="chance" value="' + esc(x.chance) + '" placeholder="100" inputmode="decimal" aria-label="Chance in percent"> %</label></div></div>';
 		}).join('');
-		return '<div class="mb-acts"' + a + '>' + (rows || '<p class="mb-empty">' + (empty || 'Nothing happens yet.') + '</p>') + '<button type="button" class="mb-add" data-act="addAct">' + I.plus + (addLabel || 'Add an action') + '</button>' + (arr.length ? '<p class="mb-hint2">Actions run from top to bottom. 20 ticks = 1 second.</p>' : '') + '</div>';
+		return '<div class="mb-acts"' + a + '>' + (rows || '<p class="mb-empty">' + (empty || 'Nothing happens yet.') + '</p>') + '<button type="button" class="mb-add" data-act="addAct">' + I.plus + (addLabel || 'Add an action') + '</button>' + (arr.length ? '<p class="mb-hint2">Actions run from <b>top to bottom</b>. <b>20 ticks = 1 second.</b></p>' : '') + '</div>';
 	}
 
 	/* A requirement block at a path: { requirements: {...}, deny_commands, success_commands, minimum_requirements, stop_at_success } */
@@ -739,7 +739,7 @@
 			}).join('');
 			return '<div class="mb-req"><div class="mb-reqh"><span class="mb-num">' + (i + 1) + '</span><select class="mb-f" data-reqtype' + attrP(r, p) + ' aria-label="Type of check">' + REQ_ORDER.map(function (k) { return '<option value="' + esc(k) + '"' + (k === base ? ' selected' : '') + '>' + esc(REQS[k][0]) + '</option>'; }).join('') + (def ? '' : '<option selected value="' + esc(base) + '">' + esc(base) + '</option>') + '</select><button type="button" class="mb-x mb-x-dng" data-act="delReq"' + attrP(r, p) + ' aria-label="Remove this check">' + I.trash + '</button></div>' +
 				body +
-				(!def || def[1] ? '<label class="mb-chk"><input type="checkbox" data-reqnot' + attrP(r, p) + (not ? ' checked' : '') + '><span>Reverse it<small>Passes when this is NOT true, e.g. the player does not have the permission.</small></span></label>' : '') +
+				(!def || def[1] ? '<label class="mb-chk"><input type="checkbox" data-reqnot' + attrP(r, p) + (not ? ' checked' : '') + '><span>Reverse it<small>Passes when this is <b>NOT</b> true, e.g. the player does not have the permission.</small></span></label>' : '') +
 				(useMin ? fld(r, p.concat(['optional']), 'bool', 'Optional', { help: 'Counts toward “at least this many” instead of being required.' }) : '') +
 				'<details class="mb-mini"><summary>Messages for this check</summary>' + '<span class="mb-label">If it passes</span>' + actList(r, p.concat(['success_commands']), 'Nothing extra happens.') + '<span class="mb-label">If it fails</span>' + actList(r, p.concat(['deny_commands']), 'Nothing extra happens.') + '</details></div>';
 		}).join('');
@@ -749,7 +749,7 @@
 				'<span class="mb-label">If the player passes</span>' + actList(r, path.concat(['success_commands']), 'Nothing extra happens.', 'Add what happens');
 		}
 		if (names.length > 1) {
-			out += '<details class="mb-mini"><summary>Only need some of the checks?</summary>' + fld(r, path.concat(['minimum_requirements']), 'num', 'At least this many “optional” checks must pass', { min: 0, ph: 'empty = all must pass', help: 'Turn on “Optional” on the checks that count toward this number.' }) + fld(r, path.concat(['stop_at_success']), 'bool', 'Stop checking once enough have passed') + '</details>';
+			out += '<details class="mb-mini"><summary>Only need some of the checks?</summary>' + fld(r, path.concat(['minimum_requirements']), 'num', 'At least this many “optional” checks must pass', { min: 0, ph: 'empty = all must pass', help: 'Turn on <b>“Optional”</b> on the checks that count toward this number.' }) + fld(r, path.concat(['stop_at_success']), 'bool', 'Stop checking once enough have passed') + '</details>';
 		}
 		return out + '</div>';
 	}
@@ -769,21 +769,21 @@
 			fld('m', ['menu_title'], 'fmt', 'Title at the top of the menu', { id: 'mb-m-title', pv: 'mb-pv-title' }) + '<div class="mb-pv mb-pv-title" id="mb-pv-title">' + fmt(o.menu_title, '#404040') + '</div>' +
 			'<label class="mb-label" for="mb-m-type">Menu type</label><select class="mb-f" id="mb-m-type" data-mtype>' + INV.map(function (x) { return '<option value="' + x[0] + '"' + (t === x[0] ? ' selected' : '') + '>' + x[1] + (x[2] ? ' · ' + x[2] + ' slots' : '') + '</option>'; }).join('') + '</select>' +
 			(state.unknownType ? help('The file used “' + esc(state.unknownType) + '”, which the editor does not know, so it shows a chest.') : '') +
-			(t === 'CHEST' ? '<label class="mb-label" for="mb-m-rows">Size</label><select class="mb-f" id="mb-m-rows" data-mrows>' + [1, 2, 3, 4, 5, 6].map(function (r) { return '<option value="' + r + '"' + (dims().count === r * 9 ? ' selected' : '') + '>' + r + ' row' + (r > 1 ? 's' : '') + ' (' + r * 9 + ' slots)</option>'; }).join('') + '</select>' : help('Only chests can change size.'));
-		var opening = '<label class="mb-label" for="mb-m-cmds">Commands that open it</label><input class="mb-f" id="mb-m-cmds" data-mcmds value="' + esc(cmds) + '" placeholder="e.g. menu, servermenu">' + help('Type them without the /. Separate several with commas. Leave empty if only other menus open this one.') +
-			fld('m', ['register_command'], 'bool', 'Make it a real command', { help: 'Shows it in tab-complete and stops other plugins taking it over. Needs a server restart.' });
+			(t === 'CHEST' ? '<label class="mb-label" for="mb-m-rows">Size</label><select class="mb-f" id="mb-m-rows" data-mrows>' + [1, 2, 3, 4, 5, 6].map(function (r) { return '<option value="' + r + '"' + (dims().count === r * 9 ? ' selected' : '') + '>' + r + ' row' + (r > 1 ? 's' : '') + ' (' + r * 9 + ' slots)</option>'; }).join('') + '</select>' : help('Only <b>chests</b> can change size.'));
+		var opening = '<label class="mb-label" for="mb-m-cmds">Commands that open it</label><input class="mb-f" id="mb-m-cmds" data-mcmds value="' + esc(cmds) + '" placeholder="e.g. menu, servermenu">' + help('Type them <b>without the /</b>. Separate several with <b>commas</b>. Leave empty if only other menus open this one.') +
+			fld('m', ['register_command'], 'bool', 'Make it a real command', { help: 'Shows it in tab-complete and stops other plugins taking it over. <b>Needs a server restart.</b>' });
 		var al = argList();
-		var args = help('Arguments let players type extra words after the command, like <code>/profile Steve</code>. Use them in the menu as <code>{name}</code>. The last one takes all remaining words.') +
+		var args = help('Arguments let players type extra words after the command, like <code>/profile Steve</code>. Use them in the menu as <code>{name}</code>. <b>The last one takes all remaining words.</b>') +
 			(al.length ? al.map(function (x, i) { return '<div class="mb-argrow"><span class="mb-num">' + (i + 1) + '</span><input class="mb-f" data-argname="' + i + '" value="' + esc(x.name) + '" placeholder="name" aria-label="Argument name"><code>{' + esc(x.name) + '}</code><button type="button" class="mb-x mb-x-dng" data-act="delArg" data-i="' + i + '" aria-label="Remove argument">' + I.trash + '</button></div>' +
 				'<details class="mb-mini"' + (x.req ? ' open' : '') + '><summary>Check what they type for {' + esc(x.name) + '}</summary>' + reqBlock('m', ['args', x.name], { intro: 'For example, make sure it is a real player name.', noLists: false }) + '</details>'; }).join('') : '<p class="mb-empty">No arguments.</p>') +
 			'<button type="button" class="mb-add" data-act="addArg">' + I.plus + 'Add an argument</button>' +
 			(al.length ? fld('m', ['args_usage_message'], 'fmt', 'Message when arguments are missing', { ph: '&cUsage: /profile <player>' }) + (o.register_command ? '' : help('Arguments work best with “Make it a real command” turned on.')) : '');
-		var who = reqBlock('m', ['open_requirement'], { intro: 'Only players who pass these checks can open the menu. Players with <code>deluxemenus.openrequirement.bypass.' + esc(state.id) + '</code> skip them.', empty: 'No checks. Anyone can open it.' });
+		var who = reqBlock('m', ['open_requirement'], { intro: '<b>Only players who pass these checks can open the menu.</b> Players with <code>deluxemenus.openrequirement.bypass.' + esc(state.id) + '</code> skip them.', empty: 'No checks. Anyone can open it.' });
 		var events = '<span class="mb-label">When the menu opens</span>' + actList('m', ['open_commands'], 'Nothing happens.') +
-			'<span class="mb-label">When the menu closes</span>' + actList('m', ['close_commands'], 'Nothing happens.') + help('Close actions only run when the menu is closed by a “Close the menu” action, not when the player presses Esc.');
-		var live = fld('m', ['update_interval'], 'num', 'Refresh every (seconds)', { min: 1, ph: 'off', help: 'Items with “Keep it updated” turned on refresh their name and lore this often, so placeholders like balance stay current.' });
+			'<span class="mb-label">When the menu closes</span>' + actList('m', ['close_commands'], 'Nothing happens.') + help('Close actions only run when the menu is closed by a <b>“Close the menu”</b> action, <b>not when the player presses Esc</b>.');
+		var live = fld('m', ['update_interval'], 'num', 'Refresh every (seconds)', { min: 1, ph: 'off', help: 'Items with <b>“Keep it updated”</b> turned on refresh their name and lore this often, so placeholders like balance stay current.' });
 		var adv = fld('m', ['parse_placeholders_after_arguments'], 'bool', 'Read placeholders after arguments (old behaviour)', { help: 'Only for old menus that need it. Players could type placeholders into arguments.' }) +
-			fld('m', ['arguments_support_placeholders'], 'bool', 'Let arguments contain placeholders', { help: 'Careful: players could read other placeholders this way.' }) + otherKeys(o, MENU_ORDER);
+			fld('m', ['arguments_support_placeholders'], 'bool', 'Let arguments contain placeholders', { help: '<b>Careful:</b> players could read other placeholders this way.' }) + otherKeys(o, MENU_ORDER);
 		return acc('m-basics', 'Basics', 'Name, title and size', basics) +
 			acc('m-open', 'How players open it', 'Commands', opening) +
 			acc('m-args', 'Extra words after the command', 'Arguments', args, al.length) +
@@ -808,13 +808,13 @@
 		if (layers.length > 1) {
 			head += '<div class="mb-layersbar"><span class="mb-label">' + I.layers + ' ' + layers.length + ' items share slot ' + sel + '</span><div class="mb-layerlist">' + layers.map(function (l, i) {
 				return '<button type="button" class="mb-layer' + (l === it ? ' is-on' : '') + '" data-act="layer" data-key="' + esc(l.key) + '"><span class="mb-ti">' + icon(l.o.material, glowing(l)) + '</span><span><b>' + (i === 0 ? 'Shown first' : 'Then') + '</b><small>' + esc(l.key) + (l.o.priority != null && l.o.priority !== '' ? ' · priority ' + esc(l.o.priority) : '') + '</small></span></button>';
-			}).join('') + '</div>' + help('Players see the first item whose “Who sees it” checks pass. Lower priority numbers come first.') + '</div>';
+			}).join('') + '</div>' + help('Players see the <b>first item whose “Who sees it” checks pass</b>. <b>Lower priority numbers come first.</b>') + '</div>';
 		}
 		head += '<div class="mb-card"><span class="mb-cardic">' + icon(mat, glowing(it)) + '</span><div class="mb-cardt"><b>' + esc(matLabel(mat)) + '</b><span>' + esc(mat) + (it.s.length > 1 ? ' · in ' + it.s.length + ' slots' : '') + '</span></div>' +
 			'<button type="button" class="mb-btn" data-act="pick">' + I.swap + 'Change</button><button type="button" class="mb-ib mb-ib-dng" data-act="delItem" title="Remove this item" aria-label="Remove this item">' + I.trash + '</button></div>';
 		if (it.noSlot) { head += help('This item had no slot in the file, so it was put in slot 0.'); }
 
-		var text = fld('i', ['display_name'], 'fmt', 'Name', { id: 'mb-i-name', pv: 'mb-pv-name', ph: '&6My item', help: 'Use a single space for no name, e.g. on glass fillers.' }) +
+		var text = fld('i', ['display_name'], 'fmt', 'Name', { id: 'mb-i-name', pv: 'mb-pv-name', ph: '&6My item', help: 'Use a <b>single space</b> for no name, e.g. on glass fillers.' }) +
 			fld('i', ['lore'], 'fmtlines', 'Description (lore), one line per line', { id: 'mb-i-lore', pv: 'mb-pv-lore', ph: '&7First line\n&7Second line' }) +
 			'<div class="mb-pv" aria-label="What players see"><div id="mb-pv-name">' + fmt(o.display_name || matLabel(mat), '#ffffff') + '</div><div id="mb-pv-lore">' + loreHTML(o.lore) + '</div></div>' +
 			fld('i', ['lore_append_mode'], 'select', 'If the item already has a description', { list: [['OVERRIDE', 'Replace it (default)'], ['TOP', 'Put mine above it'], ['BOTTOM', 'Put mine below it'], ['IGNORE', 'Keep the original, ignore mine']], none: 'Replace it (default)', help: 'Matters for items copied from the player, like main_hand.' });
@@ -822,42 +822,42 @@
 		var clickCount = CLICK_KEYS.reduce(function (a, k) { return a + lines(o[k + '_commands']).length; }, 0);
 		var cnames = { click: 'Any click', left_click: 'Left click', right_click: 'Right click', shift_left_click: 'Shift + left', shift_right_click: 'Shift + right', middle_click: 'Middle click' };
 		var clicks = '<div class="mb-chips">' + CLICK_KEYS.map(function (k) { var n = lines(o[k + '_commands']).length; return '<button type="button" data-act="ctab" data-c="' + k + '" class="' + (ctab === k ? 'is-on' : '') + '">' + cnames[k] + (n ? ' · ' + n : '') + '</button>'; }).join('') + '</div>' +
-			help(ctab === 'click' ? 'Runs on every kind of click.' : ctab === 'middle_click' ? 'Middle click was removed in Minecraft 1.18 and newer.' : 'Runs only on ' + cnames[ctab].toLowerCase() + '.') +
+			help(ctab === 'click' ? 'Runs on every kind of click.' : ctab === 'middle_click' ? 'Middle click was <b>removed in Minecraft 1.18 and newer</b>.' : 'Runs only on ' + cnames[ctab].toLowerCase() + '.') +
 			actList('i', [ctab + '_commands'], 'Clicking does nothing yet.') +
-			'<details class="mb-mini"' + (countReqs(o[ctab + '_requirement']) ? ' open' : '') + '><summary>Only let some players do this (' + cnames[ctab].toLowerCase() + ')</summary>' + reqBlock('i', [ctab + '_requirement'], { intro: 'The actions above only run if the player passes these checks.', empty: 'No checks. Everyone can click.' }) + '</details>';
+			'<details class="mb-mini"' + (countReqs(o[ctab + '_requirement']) ? ' open' : '') + '><summary>Only let some players do this (' + cnames[ctab].toLowerCase() + ')</summary>' + reqBlock('i', [ctab + '_requirement'], { intro: 'The actions above <b>only run if the player passes these checks</b>.', empty: 'No checks. Everyone can click.' }) + '</details>';
 
 		var viewCount = countReqs(o.view_requirement);
-		var view = reqBlock('i', ['view_requirement'], { intro: 'The item is only shown to players who pass these checks. To show something else to everyone else, add another item to this slot below.', empty: 'No checks. Everyone sees it.', noLists: true }) +
+		var view = reqBlock('i', ['view_requirement'], { intro: 'The item is <b>only shown to players who pass these checks</b>. To show something else to everyone else, <b>add another item to this slot</b> below.', empty: 'No checks. Everyone sees it.', noLists: true }) +
 			'<button type="button" class="mb-btn mb-wide" data-act="addLayer">' + I.layers + 'Add another item to this slot</button>' +
-			fld('i', ['priority'], 'num', 'Priority', { min: 0, ph: 'none', help: 'When several items share a slot, lower numbers are checked first (0 is first).' });
+			fld('i', ['priority'], 'num', 'Priority', { min: 0, ph: 'none', help: 'When several items share a slot, <b>lower numbers are checked first</b> (0 is first).' });
 
 		var look = fld('i', ['amount'], 'num', 'Stack size', { min: 1, max: 99, ph: '1' }) +
 			fld('i', ['dynamic_amount'], 'text', 'Stack size from a placeholder', { ph: '%player_level%', help: 'Overrides the stack size with a number from a placeholder.' }) +
-			fld('i', ['enchantment_glint_override'], 'bool', 'Shimmer (enchanted glow)', { help: 'Minecraft 1.20.5 and newer. On older servers, add an enchantment below and hide it.' }) +
-			fld('i', ['enchantments'], 'lines', 'Enchantments, one per line', { ph: 'unbreaking;1\nsharpness;5', help: 'Write them as name;level. Common names: ' + ENCHANTS.slice(0, 8).join(', ').toLowerCase() + '.' }) +
+			fld('i', ['enchantment_glint_override'], 'bool', 'Shimmer (enchanted glow)', { help: '<b>Minecraft 1.20.5 and newer.</b> On older servers, add an enchantment below and hide it.' }) +
+			fld('i', ['enchantments'], 'lines', 'Enchantments, one per line', { ph: 'unbreaking;1\nsharpness;5', help: 'Write them as <b>name;level</b>. Common names: ' + ENCHANTS.slice(0, 8).join(', ').toLowerCase() + '.' }) +
 			'<span class="mb-label">Hide these lines from the tooltip</span>' + flagBoxes(o) +
-			fld('i', ['hide_tooltip'], 'bool', 'Hide the whole tooltip', { help: 'Minecraft 1.20.5 and newer.' }) +
+			fld('i', ['hide_tooltip'], 'bool', 'Hide the whole tooltip', { help: '<b>Minecraft 1.20.5 and newer.</b>' }) +
 			fld('i', ['rarity'], 'select', 'Rarity (default name colour)', { list: RARITY, none: 'Normal' }) +
 			fld('i', ['unbreakable'], 'bool', 'Unbreakable') +
 			fld('i', ['damage'], 'text', 'Damage (durability used)', { ph: 'e.g. 10 or a placeholder' });
 
 		var special = specialFields(it, M);
 
-		var models = fld('i', ['item_model'], 'text', 'Item model', { ph: 'minecraft:diamond or pack:my_model', help: 'Uses another model from a resource pack. Minecraft 1.21.2 and newer.' }) +
-			fld('i', ['model_data'], 'num', 'Custom model data number', { min: 0, ph: 'e.g. 1001', help: 'For older resource packs. Replaced by the options below on 1.21.4 and newer.' }) +
+		var models = fld('i', ['item_model'], 'text', 'Item model', { ph: 'minecraft:diamond or pack:my_model', help: 'Uses another model from a resource pack. <b>Minecraft 1.21.2 and newer.</b>' }) +
+			fld('i', ['model_data'], 'num', 'Custom model data number', { min: 0, ph: 'e.g. 1001', help: 'For older resource packs. Replaced by the options below on <b>1.21.4 and newer</b>.' }) +
 			'<span class="mb-label">Model data (1.21.4 and newer)</span>' +
 			fld('i', ['model_data_component', 'strings'], 'lines', 'Strings, one per line', {}) +
 			fld('i', ['model_data_component', 'floats'], 'lines', 'Numbers, one per line', {}) +
 			fld('i', ['model_data_component', 'flags'], 'lines', 'Flags (true or false), one per line', {}) +
 			fld('i', ['model_data_component', 'colors'], 'lines', 'Colours as R, G, B, one per line', {}) +
-			fld('i', ['tooltip_style'], 'text', 'Tooltip style', { ph: 'minecraft:custom_tooltip', help: 'A custom tooltip background from a resource pack. 1.21.2 and newer.' });
+			fld('i', ['tooltip_style'], 'text', 'Tooltip style', { ph: 'minecraft:custom_tooltip', help: 'A custom tooltip background from a resource pack. <b>1.21.2 and newer.</b>' });
 
 		var place = '<label class="mb-label" for="mb-i-slots">Slots</label><input class="mb-f" id="mb-i-slots" data-islots data-change value="' + esc(slotText(it.s)) + '">' + help('Show this same item in more slots, e.g. <code>0-8, 18, 26</code>.') +
 			fld('i', ['update'], 'bool', 'Keep it updated', { help: 'Refreshes the name and lore using the menu\'s “Refresh every” setting.' }) +
-			'<label class="mb-label" for="mb-i-key">Item id in the file</label><input class="mb-f" id="mb-i-key" data-ikey data-change value="' + esc(it.key) + '">' + help('Only used inside the file. Must be unique.') +
+			'<label class="mb-label" for="mb-i-key">Item id in the file</label><input class="mb-f" id="mb-i-key" data-ikey data-change value="' + esc(it.key) + '">' + help('Only used inside the file. <b>Must be unique.</b>') +
 			'<label class="mb-label" for="mb-i-mat">Material code</label><input class="mb-f" id="mb-i-mat" data-imat data-change value="' + esc(mat) + '">';
 
-		var nbt = help('Old way to add hidden data. Does not work on 1.21.4 and newer. Write each as <code>key:value</code>.') +
+		var nbt = help('Old way to add hidden data. <b>Does not work on 1.21.4 and newer.</b> Write each as <code>key:value</code>.') +
 			[['nbt_strings', 'Text values'], ['nbt_ints', 'Whole numbers'], ['nbt_shorts', 'Short numbers'], ['nbt_bytes', 'Byte values']].map(function (x) { return fld('i', [x[0]], 'lines', x[1] + ', one per line', { ph: 'key:value' }); }).join('') +
 			[['nbt_string', 'Single text value'], ['nbt_int', 'Single whole number']].map(function (x) { return fld('i', [x[0]], 'text', x[1], { ph: 'key:value' }); }).join('') +
 			'<span class="mb-label">Old hide options</span>' + help('Replaced by the tooltip checkboxes above. Shown so old files keep working.') +
@@ -883,11 +883,11 @@
 	function specialFields(it, M) {
 		var o = it.o, out = '';
 		var isLeather = /^LEATHER_/.test(M), isPotion = /POTION$|^TIPPED_ARROW$/.test(M), isStar = M === 'FIREWORK_STAR', isBanner = /_BANNER$/.test(M), isShield = M === 'SHIELD', isArmor = /_(HELMET|CHESTPLATE|LEGGINGS|BOOTS)$/.test(M), isLight = M === 'LIGHT';
-		if (isLeather || isPotion || isStar || o.rgb) { out += fld('i', ['rgb'], 'color', isLeather ? 'Leather colour' : isPotion ? 'Potion colour' : 'Colour', { help: isPotion ? 'Potions and tipped arrows also need an effect below for the colour to show.' : '' }); }
-		if (isPotion || o.potion_effects) { out += fld('i', ['potion_effects'], 'lines', 'Potion effects, one per line', { ph: 'SPEED;600;1', help: 'Write as EFFECT;duration in ticks;level from 0. Effects: ' + POTIONS.slice(0, 10).join(', ') + '…' }); }
-		if (isBanner || o.banner_meta) { out += fld('i', ['banner_meta'], 'lines', 'Banner patterns, one per line', { ph: 'RED;BASE\nWHITE;CREEPER', help: 'Write as COLOUR;PATTERN, bottom layer first. Patterns include ' + PATTERNS.slice(0, 8).join(', ') + '…' }); }
+		if (isLeather || isPotion || isStar || o.rgb) { out += fld('i', ['rgb'], 'color', isLeather ? 'Leather colour' : isPotion ? 'Potion colour' : 'Colour', { help: isPotion ? 'Potions and tipped arrows also need an <b>effect below</b> for the colour to show.' : '' }); }
+		if (isPotion || o.potion_effects) { out += fld('i', ['potion_effects'], 'lines', 'Potion effects, one per line', { ph: 'SPEED;600;1', help: 'Write as <b>EFFECT;duration in ticks;level from 0</b>. Effects: ' + POTIONS.slice(0, 10).join(', ') + '…' }); }
+		if (isBanner || o.banner_meta) { out += fld('i', ['banner_meta'], 'lines', 'Banner patterns, one per line', { ph: 'RED;BASE\nWHITE;CREEPER', help: 'Write as <b>COLOUR;PATTERN</b>, bottom layer first. Patterns include ' + PATTERNS.slice(0, 8).join(', ') + '…' }); }
 		if (isShield || isBanner || o.base_color) { out += fld('i', ['base_color'], 'select', isShield ? 'Shield colour' : 'Base colour (1.12 and older banners)', { list: DYES, none: 'None' }); }
-		if (isArmor || o.trim_material || o.trim_pattern) { out += '<div class="mb-two">' + fld('i', ['trim_material'], 'select', 'Trim material', { list: TRIM_MATS, none: 'None' }) + fld('i', ['trim_pattern'], 'select', 'Trim pattern', { list: TRIM_PATS, none: 'None' }) + '</div>' + help('Set both for the trim to show.'); }
+		if (isArmor || o.trim_material || o.trim_pattern) { out += '<div class="mb-two">' + fld('i', ['trim_material'], 'select', 'Trim material', { list: TRIM_MATS, none: 'None' }) + fld('i', ['trim_pattern'], 'select', 'Trim pattern', { list: TRIM_PATS, none: 'None' }) + '</div>' + help('<b>Set both</b> for the trim to show.'); }
 		if (isLight || o.light_level) { out += fld('i', ['light_level'], 'num', 'Light level', { min: 1, max: 15, ph: '1-15' }); }
 		return out;
 	}
@@ -1396,7 +1396,7 @@
 		if (dd) { closeDd(); switchDoc(+dd.getAttribute('data-doc')); return; }
 		if (cmd) { closeDd(); if (run[cmd.getAttribute('data-cmd')]) { run[cmd.getAttribute('data-cmd')](); } }
 	});
-	$('.mb-canvas').addEventListener('click', function (e) { var cmd = e.target.closest('[data-cmd]'); if (cmd && run[cmd.getAttribute('data-cmd')]) { run[cmd.getAttribute('data-cmd')](); } });
+	$('.mb-main').addEventListener('click', function (e) { var cmd = e.target.closest('[data-cmd]'); if (cmd && run[cmd.getAttribute('data-cmd')]) { run[cmd.getAttribute('data-cmd')](); } });
 	document.addEventListener('click', function (e) { if (!e.target.closest('.mb-dd')) { closeDd(); } });
 	$$('.mb-dialog').forEach(function (d) { d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-close]')) { d.close(); } }); });
 
@@ -1451,9 +1451,10 @@
 		var b = $('[data-packbox]');
 		if (loading) { b.innerHTML = '<div class="mb-pack"><div><b>Loading…</b>' + esc(loading) + '</div></div>'; return; }
 		b.innerHTML = packInfo ? '<div class="mb-pack">' + (packIcon ? '<img src="' + packIcon + '" alt="">' : '') + '<div><b>' + esc(packInfo.name) + '</b>' + esc(packInfo.desc) + (packInfo.desc ? '<br>' : '') + packInfo.count + ' textures, ' + packInfo.items + ' extra items in the picker</div></div>' : '<div class="mb-pack"><div><b>No pack loaded</b>Items show as coloured tiles with their initials.</div></div>';
-		$('[data-packclear]').classList.toggle('is-hidden', !packInfo);
+		$('[data-packclear]').classList.toggle('is-hidden', !packInfo || packInfo.site);
+		$('[data-packclear]').textContent = SITE_PACK ? 'Use the site textures' : 'Remove pack';
 	}
-	function loadPack(file, save) {
+	function loadPack(file, save, site) {
 		if (!window.JSZip) { toast('The zip reader did not load. Check your connection and reload the page.'); return; }
 		loading = 'Opening ' + file.name;
 		renderPack();
@@ -1477,18 +1478,24 @@
 				if (r[1]) { packIcon = URL.createObjectURL(new Blob([r[1]], { type: 'image/png' })); }
 				var names = ents.filter(function (en) { return en[0].indexOf('item/') === 0; }).map(function (en) { return en[0].slice(5).toUpperCase(); }).filter(function (n) { return !/_\d\d$/.test(n); });
 				MATS = uniq(BASEMATS.concat(names));
-				packInfo = { name: file.name, desc: desc || (/\.jar$/i.test(file.name) ? 'Minecraft client textures' : ''), count: ents.length, items: MATS.length - BASEMATS.length };
+				packInfo = { name: site ? SITE_PACK_NAME : file.name, desc: site ? 'Built into this site' : desc || (/\.jar$/i.test(file.name) ? 'Minecraft client textures' : ''), count: ents.length, items: MATS.length - BASEMATS.length, site: !!site };
 				packFile = file;
 				if (save && S.keepPack) { idbPut('pack', file); }
 				loading = '';
 				renderPack();
 				renderAll();
-				toast('Loaded ' + ents.length + ' textures');
+				if (!site) { toast('Loaded ' + ents.length + ' textures'); }
 			});
 		}).catch(function (e) { loading = ''; renderPack(); toast('Could not load that pack: ' + (e.message || e)); });
 	}
 	$('[data-packfile]').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) { loadPack(f, true); } });
-	$('[data-packclear]').addEventListener('click', function () { clearTex(); packInfo = null; packFile = null; MATS = BASEMATS.slice(); idbDel('pack'); renderPack(); renderAll(); toast('Textures removed'); });
+	function loadSite() {
+		if (!SITE_PACK || !window.fetch) { return; }
+		loading = 'Downloading the site textures';
+		renderPack();
+		fetch(SITE_PACK).then(function (r) { if (!r.ok) { throw new Error('the site texture pack could not be downloaded.'); } return r.blob(); }).then(function (b) { loadPack(new File([b], 'site-pack.zip'), false, true); }).catch(function (e) { loading = ''; renderPack(); toast('Could not load the site textures: ' + (e.message || e)); });
+	}
+	$('[data-packclear]').addEventListener('click', function () { clearTex(); packInfo = null; packFile = null; MATS = BASEMATS.slice(); idbDel('pack'); renderPack(); renderAll(); if (SITE_PACK) { loadSite(); toast('Back to the site textures'); } else { toast('Textures removed'); } });
 
 	/* =====================================================================
 	   Start
@@ -1502,6 +1509,6 @@
 	state = docs[cur].s;
 	applyS();
 	renderAll();
-	if (S.keepPack) { idbGet('pack').then(function (f) { if (f) { loadPack(f, false); } }); }
+	(S.keepPack ? idbGet('pack') : Promise.resolve(null)).then(function (f) { if (f) { loadPack(f, false); } else { loadSite(); } });
 	window.psMenuBuilderTest = { toDoc: toDoc, fromDoc: fromDoc, dump: dump, get state() { return state; } };
 }());
