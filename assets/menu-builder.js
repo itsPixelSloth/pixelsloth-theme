@@ -305,7 +305,7 @@
 	   Settings, storage and state
 	   ===================================================================== */
 	var KEY = 'ps_menu_builder';
-	var S = Object.assign({ theme: 'dark', fmt: 'legacy', nums: true, keepPack: true, yaml: true, tips: true, heads3d: true }, LS.get(KEY + '_settings', {}));
+	var S = Object.assign({ fmt: 'legacy', nums: true, keepPack: true, yaml: true, tips: true, heads3d: true }, LS.get(KEY + '_settings', {}));
 	var recent = LS.get(KEY + '_recent', ['GRAY_STAINED_GLASS_PANE', 'BARRIER', 'ARROW', 'PLAYER_HEAD']);
 	/* Custom model items (1.19.7): saved in this browser and shared by every menu.
 	   Each is { id, name, mat, md (model_data), im (item_model), png (preview picture, optional) }. */
@@ -719,7 +719,6 @@
 		'<dialog class="mb-dialog" data-settings aria-label="Settings">' +
 			'<div class="mb-dh"><h2>Settings</h2><button type="button" class="mb-ib" data-close aria-label="Close">' + I.x + '</button></div>' +
 			'<div class="mb-db">' +
-				'<span class="mb-label">Appearance</span><div class="mb-seg" data-seg="theme"><button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button></div>' +
 				'<span class="mb-label">Colour buttons insert</span><div class="mb-seg" data-seg="fmt"><button type="button" data-v="legacy">&amp;a codes (works everywhere)</button><button type="button" data-v="mini">MiniMessage &lt;green&gt;</button></div>' +
 				'<p class="mb-hint2">The preview understands both.</p>' +
 				'<span class="mb-label">Item textures</span>' +
@@ -1944,7 +1943,9 @@
 	   Settings
 	   ===================================================================== */
 	function applyS() {
-		root.setAttribute('data-theme', S.theme === 'light' ? 'light' : 'dark');
+		// Light mode was removed in 1.19.13: the builder is always dark.
+		root.setAttribute('data-theme', 'dark');
+		delete S.theme;
 		$$('[data-seg] button').forEach(function (b) { b.classList.toggle('is-on', S[b.parentElement.getAttribute('data-seg')] === b.getAttribute('data-v')); });
 		$('[data-setnums]').checked = !!S.nums;
 		$('[data-keeppack]').checked = !!S.keepPack;

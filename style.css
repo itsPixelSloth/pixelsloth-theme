@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.12
+Version: 1.19.13
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3524,7 +3524,7 @@ html.ps-dragging, html.ps-dragging * { cursor: grabbing !important; }
 
 /* ==========================================================================
    DeluxeMenus builder page (1.19.0): [ps_menu_builder], assets/menu-builder.js
-   Everything is scoped to .ps-mb. The tool has its own dark and light look (data-theme).
+   Everything is scoped to .ps-mb. The tool always uses its own dark look.
    ========================================================================== */
 .ps-hero-icon-menus .ps-page-hero::after {
 	width: calc(14 * var(--ps-px));
@@ -3558,24 +3558,6 @@ html.ps-dragging, html.ps-dragging * { cursor: grabbing !important; }
 	font-size: 15px;
 	line-height: 1.45;
 	text-align: left;
-}
-.ps-mb[data-theme="light"] {
-	--mb-bg: #f6f6f8;
-	--mb-panel: #ffffff;
-	--mb-solid: #ffffff;
-	--mb-good: #15803d;
-	--mb-goodbg: rgba(21, 128, 61, 0.08);
-	--mb-raise: #f0f0f3;
-	--mb-field: #ffffff;
-	--mb-line: rgba(15, 15, 25, 0.09);
-	--mb-line2: rgba(15, 15, 25, 0.18);
-	--mb-text: #18181b;
-	--mb-muted: #52525b;
-	--mb-faint: #8a8a94;
-	--mb-acc: #d93644;
-	--mb-acc2: #b81f2d;
-	--mb-accbg: rgba(217, 54, 68, 0.1);
-	--mb-shadow: 0 20px 50px rgba(20, 20, 40, 0.12);
 }
 .ps-mb *, .ps-mb *::before, .ps-mb *::after { box-sizing: border-box; }
 .ps-mb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -3624,7 +3606,6 @@ html.ps-dragging, html.ps-dragging * { cursor: grabbing !important; }
 .mb-btn:active { transform: translateY(1px); }
 .mb-pri { background: var(--mb-acc); border-color: var(--mb-acc); color: #fff; box-shadow: 0 6px 18px rgba(239, 74, 86, 0.28); }
 .mb-pri:hover:not(:disabled) { background: var(--mb-acc2); border-color: var(--mb-acc2); color: #fff; }
-.ps-mb[data-theme="light"] .mb-pri:hover:not(:disabled) { color: #fff; }
 .mb-dng { color: var(--mb-acc); }
 .mb-dng:hover:not(:disabled) { background: var(--mb-acc); color: #fff; }
 .mb-ghost { background: none; border-color: transparent; color: var(--mb-muted); }
@@ -3687,7 +3668,6 @@ html.ps-dragging, html.ps-dragging * { cursor: grabbing !important; }
 .mb-yhead .mb-btn { min-height: 32px; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 .mb-yaml pre { margin: 0; padding: 0.9rem 1rem; max-height: 380px; overflow: auto; background: var(--mb-field); font: 0.84rem/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--mb-text); white-space: pre; tab-size: 2; }
 .mb-yk { color: var(--mb-acc2); }
-.ps-mb[data-theme="light"] .mb-yk { color: #b81f2d; }
 .mb-yfoot { padding: 0.75rem 1rem 0.85rem; font-size: 0.88rem; color: var(--mb-muted); border-top: 1px solid var(--mb-line); }
 .mb-yfoot b { color: var(--mb-text); }
 .mb-yfoot ol { margin: 0.35rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.25rem; }
