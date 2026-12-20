@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.3
+Version: 1.19.4
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -3962,3 +3962,13 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 	.mb-side { order: 2; }
 	.mb-yaml { order: 3; }
 }
+
+/* Menu builder 1.19.4: Nexo glyph titles for custom GUIs */
+.mb-nxhead { margin-top: 0.4rem; padding-top: 0.8rem; border-top: 1px solid var(--mb-line); color: var(--mb-text); font-size: 0.92rem; }
+.mb-page > .mb-nxhead:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.mb-nxrow { flex-wrap: nowrap; gap: 0.35rem; }
+.mb-nxrow .mb-f { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; }
+.mb-nxcode { display: grid; gap: 0.25rem; margin: 0.7rem 0 0.4rem; padding: 0.55rem 0.7rem; background: var(--mb-bg); border: 1px solid var(--mb-line); border-radius: 10px; font-size: 0.78rem; color: var(--mb-muted); }
+.mb-nxcode code { overflow-wrap: anywhere; font-size: 0.82rem; color: var(--mb-text); }
+.mb-glyph { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.35rem; padding: 0 0.4rem; background: rgba(0, 0, 0, 0.12); border-radius: 4px; font: 600 0.7em/1.6 system-ui, sans-serif; color: #404040; vertical-align: middle; }
+.mb-glyph svg { width: 1em; height: 1em; }

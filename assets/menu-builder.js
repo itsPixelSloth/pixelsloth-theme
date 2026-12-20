@@ -728,16 +728,51 @@
 		var v = S[k] || 0;
 		return '<div><label class="mb-label" for="mb-' + k + '">' + label + '</label><div class="mb-nudge"><button type="button" class="mb-x" data-act="gnudge" data-k="' + k + '" data-d="-1" aria-label="Less">' + I.minus + '</button><input class="mb-f mb-n" id="mb-' + k + '" data-guinum="' + k + '" value="' + esc(v) + '" inputmode="numeric"><button type="button" class="mb-x" data-act="gnudge" data-k="' + k + '" data-d="1" aria-label="More">' + I.plus + '</button></div></div>';
 	}
+	/* Nexo glyph titles (1.19.4): a custom GUI is shown in-game by putting glyph placeholders at the start of the title,
+	   e.g. '&f%nexo_crate_neg_shift%%nexo_advent26%'. The last placeholder is the picture; any before it are shifts. */
+	var NEXO_RE = /^((?:&#[0-9a-f]{6}|&[0-9a-fk-or])*)((?:%nexo_[^%\s]+%)+)/i;
+	function nexoParts(t) {
+		t = String(t == null ? '' : t);
+		var m = t.match(NEXO_RE);
+		if (!m) { return null; }
+		var ids = m[2].slice(1, -1).split('%%').map(function (x) { return x.replace(/^nexo_/i, ''); });
+		return { glyph: ids.pop(), shift: ids.join(' '), rest: t.slice(m[0].length) };
+	}
+	function nexoId(v) { return String(v || '').trim().replace(/^%|%$/g, '').replace(/^nexo_/i, '').replace(/[^A-Za-z0-9_\-:.]/g, ''); }
+	function nexoTitle(glyph, shift, rest) {
+		glyph = nexoId(glyph);
+		if (!glyph) { return rest; }
+		var sh = String(shift || '').split(/[\s,]+/).map(nexoId).filter(Boolean).map(function (x) { return '%nexo_' + x + '%'; }).join('');
+		return '&f' + sh + '%nexo_' + glyph + '%' + (rest || '');
+	}
+	function nexoForm() {
+		var np = nexoParts(state.o.menu_title), shift = np ? np.shift : (S.nexoShift || '');
+		var row = function (k, label, val, ph, pre, post) {
+			return '<label class="mb-label" for="mb-nx-' + k + '">' + label + '</label><div class="mb-row mb-nxrow">' + (pre ? '<span class="mb-pre">' + pre + '</span>' : '') + '<input class="mb-f" id="mb-nx-' + k + '" data-nexo="' + k + '" value="' + esc(val) + '" placeholder="' + ph + '" spellcheck="false" autocomplete="off">' + (post ? '<span class="mb-pre">' + post + '</span>' : '') + '</div>';
+		};
+		return '<span class="mb-label mb-nxhead">In-game: Nexo glyph</span>' +
+			help('DeluxeMenus shows a custom GUI through the <b>menu title</b>. Type your Nexo glyph id and it goes at the start of the title for you.') +
+			row('glyph', 'Glyph id', np ? np.glyph : '', 'e.g. advent26', '%nexo_', '%') +
+			row('shift', 'Shift glyph (optional)', shift, 'e.g. crate_neg_shift', '%nexo_', '%') +
+			help('A glyph that moves the picture left so it lines up with the menu edge. <b>Remembered for your next menus.</b>') +
+			row('rest', 'Text after the picture (optional)', np ? np.rest : '', 'Usually empty') +
+			'<div class="mb-nxcode"><span>Title in the file</span><code data-nxcode>' + esc(state.o.menu_title || '') + '</code></div>';
+	}
 	function guiForm() {
 		var u = state.ui || {}, g = GUIIMG[doc().id];
-		return help('Use your own menu picture, like the ones your resource pack shows with a font character. It only changes the preview here. <b>The .yml file is not affected.</b>') +
+		return nexoForm() + '<span class="mb-label mb-nxhead">Preview picture</span>' + help('Upload the same picture so this preview looks like the game. <b>The picture itself is not saved in the .yml file.</b>') +
 			(g ? '<div class="mb-guithumb"><img src="' + g.url + '" alt=""><div><b>' + esc(g.name) + '</b>' + g.w + ' × ' + g.h + ' px</div></div>' : '') +
 			'<div class="mb-row"><label class="mb-btn' + (g ? '' : ' mb-pri') + '">' + I.up + (g ? 'Replace picture' : 'Upload a PNG') + '<input type="file" accept="image/png,image/*" data-guifile hidden></label>' + (g ? '<button type="button" class="mb-btn mb-dng" data-act="guiDel">Remove</button>' : '') + '</div>' +
 			(g ? '<label class="mb-chk"><input type="checkbox" data-gui="gui"' + (u.gui ? ' checked' : '') + '><span>Show it in the preview</span></label>' +
 				'<label class="mb-chk"><input type="checkbox" data-gui="hide"' + (u.hide !== false ? ' checked' : '') + '><span>Hide the normal slot squares<small>Your picture draws its own slots.</small></span></label>' +
 				'<span class="mb-label">Line it up</span>' + help('Your picture is lined up from its <b>bottom-left corner</b>, so it stays in place whatever the menu size. Use the arrows to move it if the slots are off. <b>This setting is shared by all your menus</b>, so you only set it once.') +
-				'<div class="mb-two">' + nudge('gx', 'Move right') + nudge('gy', 'Move up') + '</div>' + ((+S.gx || +S.gy) ? '<button type="button" class="mb-btn mb-ghost" data-act="gReset">Back to the bottom-left corner</button>' : '') +
-				help('In-game the picture comes from your resource pack: put its <b>font character at the start of the menu title</b>, the way your pack plugin (ItemsAdder, Oraxen, Nexo…) describes.') : '');
+				'<div class="mb-two">' + nudge('gx', 'Move right') + nudge('gy', 'Move up') + '</div>' + ((+S.gx || +S.gy) ? '<button type="button" class="mb-btn mb-ghost" data-act="gReset">Back to the bottom-left corner</button>' : '') : '');
+	}
+	/* The chest title: glyph placeholders are the picture, so the preview shows only the text after them. */
+	function titleHTML(t) {
+		var np = nexoParts(t);
+		if (!np) { return fmt(t, '#404040'); }
+		return (guiOf() ? '' : '<span class="mb-glyph" title="Shown in-game as your Nexo picture">' + I.sGui + esc(np.glyph) + '</span>') + fmt(np.rest, '#404040');
 	}
 	function renderGrid() {
 		var d = dims(), html = '';
@@ -747,7 +782,7 @@
 			html += '<button type="button" class="mb-slot' + (sel === n ? ' is-on' : '') + '" data-n="' + n + '" draggable="' + (!!it) + '" aria-label="Slot ' + n + (it ? ', ' + esc(matLabel(it.o.material)) : ', empty') + '">' + (it ? icon(it.o.material, glowing(it)) : '') + (amt > 1 ? '<i class="mb-amt">' + amt + '</i>' : '') + (l.length > 1 ? '<i class="mb-layers" title="' + l.length + ' items share this slot">' + l.length + '</i>' : '') + (S.nums ? '<em>' + n + '</em>' : '') + '</button>';
 		}
 		grid.innerHTML = html;
-		$('[data-ctitle]').innerHTML = fmt(state.o.menu_title, '#404040');
+		$('[data-ctitle]').innerHTML = titleHTML(state.o.menu_title);
 		var used = {};
 		state.items.forEach(function (i) { i.s.forEach(function (n) { used[n] = 1; }); });
 		var filled = Object.keys(used).filter(function (n) { return n < d.count; }).length;
@@ -898,7 +933,7 @@
 	function menuForm() {
 		var o = state.o, t = invType(), cmds = Array.isArray(o.open_command) ? o.open_command.join(', ') : String(o.open_command == null ? '' : o.open_command);
 		var basics = '<label class="mb-label" for="mb-m-id">File name</label><input class="mb-f" id="mb-m-id" data-mid data-change value="' + esc(state.id) + '">' + help('Saved as <b>' + esc(fileName()) + '</b>. This is also the name other menus use to open this one.') +
-			fld('m', ['menu_title'], 'fmt', 'Title at the top of the menu', { id: 'mb-m-title', pv: 'mb-pv-title' }) + '<div class="mb-pv mb-pv-title" id="mb-pv-title">' + fmt(o.menu_title, '#404040') + '</div>' +
+			fld('m', ['menu_title'], 'fmt', 'Title at the top of the menu', { id: 'mb-m-title', pv: 'mb-pv-title' }) + (nexoParts(o.menu_title) ? help('Starts with your custom GUI glyph. <b>Change the glyph under “Custom GUI texture”.</b>') : '') + '<div class="mb-pv mb-pv-title" id="mb-pv-title">' + fmt(o.menu_title, '#404040') + '</div>' +
 			'<label class="mb-label" for="mb-m-type">Menu type</label><select class="mb-f" id="mb-m-type" data-mtype>' + INV.map(function (x) { return '<option value="' + x[0] + '"' + (t === x[0] ? ' selected' : '') + '>' + x[1] + (x[2] ? ' · ' + x[2] + ' slots' : '') + '</option>'; }).join('') + '</select>' +
 			(state.unknownType ? help('The file used “' + esc(state.unknownType) + '”, which the editor does not know, so it shows a chest.') : '') +
 			(t === 'CHEST' ? '<label class="mb-label" for="mb-m-rows">Size</label><select class="mb-f" id="mb-m-rows" data-mrows>' + [1, 2, 3, 4, 5, 6].map(function (r) { return '<option value="' + r + '"' + (dims().count === r * 9 ? ' selected' : '') + '>' + r + ' row' + (r > 1 ? 's' : '') + ' (' + r * 9 + ' slots)</option>'; }).join('') + '</select>' : help('Only <b>chests</b> can change size.'));
@@ -916,6 +951,7 @@
 		var live = fld('m', ['update_interval'], 'num', 'Refresh every (seconds)', { min: 1, ph: 'off', help: 'Items with <b>“Keep it updated”</b> turned on refresh their name and lore this often, so placeholders like balance stay current.' });
 		var adv = fld('m', ['parse_placeholders_after_arguments'], 'bool', 'Read placeholders after arguments (old behaviour)', { help: 'Only for old menus that need it. Players could type placeholders into arguments.' }) +
 			fld('m', ['arguments_support_placeholders'], 'bool', 'Let arguments contain placeholders', { help: '<b>Careful:</b> players could read other placeholders this way.' }) + otherKeys(o, MENU_ORDER);
+		var nxp = nexoParts(o.menu_title);
 		var cl = cmds.split(',').map(function (c) { return c.trim(); }).filter(Boolean), rq = countReqs(o.open_requirement), ev = lines(o.open_commands).length + lines(o.close_commands).length, gOn = !!(GUIIMG[doc().id] && (state.ui || {}).gui);
 		var ti = invType() === 'CHEST' ? dims().count / 9 + ' rows' : (INV.filter(function (x) { return x[0] === invType(); })[0] || [0, 'Chest'])[1];
 		return sections('menu', '', [
@@ -924,7 +960,7 @@
 			acc('m-args', 'Extra words after the command', al.length ? al.map(function (x) { return '{' + esc(x.name) + '}'; }).join(' ') : 'None', args, al.length, 'sArgs', al.length > 0),
 			acc('m-who', 'Who can open it', rq ? rq + ' check' + (rq > 1 ? 's' : '') : 'Everyone', who, rq, 'sWho', rq > 0),
 			acc('m-events', 'When it opens or closes', ev ? ev + ' action' + (ev > 1 ? 's' : '') : 'Nothing happens', events, ev, 'sEvents', ev > 0),
-			acc('m-gui', 'Custom GUI texture', gOn ? 'On · ' + esc(GUIIMG[doc().id].name) : 'Off', guiForm(), 0, 'sGui', gOn),
+			acc('m-gui', 'Custom GUI texture', nxp ? 'Glyph ' + esc(nxp.glyph) + (gOn ? ' · preview on' : '') : gOn ? 'Preview on · ' + esc(GUIIMG[doc().id].name) : 'Off', guiForm(), 0, 'sGui', gOn || !!nxp),
 			acc('m-live', 'Live updates', o.update_interval ? 'Every ' + esc(o.update_interval) + ' s' : 'Off', live, 0, 'sLive', !!o.update_interval),
 			acc('m-adv', 'Advanced', 'Rarely needed', adv, 0, 'gear', false)
 		], 'Click the chest on the left to edit a slot, or pick a setting below.');
@@ -1236,6 +1272,18 @@
 
 	insp.addEventListener('input', function (e) {
 		var el = e.target;
+		if (el.hasAttribute('data-nexo')) {
+			var nv = function (k) { var f = insp.querySelector('[data-nexo="' + k + '"]'); return f ? f.value : ''; };
+			var np0 = nexoParts(state.o.menu_title);
+			if (el.getAttribute('data-nexo') === 'shift') { S.nexoShift = nv('shift').trim(); saveS(); }
+			state.o.menu_title = nexoTitle(nv('glyph'), nv('shift'), np0 || nv('glyph') ? nv('rest') : (nv('rest') || state.o.menu_title));
+			var code = insp.querySelector('[data-nxcode]');
+			if (code) { code.textContent = state.o.menu_title || ''; }
+			renderGrid();
+			renderYaml();
+			queueCp();
+			return;
+		}
 		if (el.hasAttribute('data-guinum')) { S[el.getAttribute('data-guinum')] = parseInt(el.value, 10) || 0; saveS(); renderGrid(); return; }
 		var row = el.closest('.mb-act');
 		if (row && el.getAttribute('data-part') !== 't') { writeAct(row); afterSoft(el); return; }
