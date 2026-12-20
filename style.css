@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.19.8
+Version: 1.19.9
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -4006,3 +4006,25 @@ textarea.mb-f { min-height: 92px; resize: vertical; }
 .mb-hdbbox.is-set { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; border-style: solid; font-size: 0.86rem; color: var(--mb-muted); }
 .mb-hdbbox.is-set span { display: flex; align-items: center; gap: 0.4rem; }
 .mb-hdbbox.is-set svg { width: 16px; height: 16px; color: var(--mb-good); flex: none; }
+
+/* Menu builder 1.19.9: 3D heads (a CSS cube of the skin's front, top and side) */
+.ps-mb .mb-h3 { display: grid; place-items: center; width: 1.6em; height: 1.6em; font-size: calc(var(--mb-slot) * 0.44); }
+.ps-mb .mb-ti .mb-h3 { width: 1.6em; height: 1.6em; font-size: 25px; }
+.ps-mb .mb-cardic .mb-h3 { width: 1.6em; height: 1.6em; font-size: 24px; }
+.ps-mb .mb-tile-s .mb-h3 { width: 1.6em; height: 1.6em; font-size: 19px; }
+.ps-mb .mb-dic .mb-h3, .ps-mb .mb-layer .mb-h3 { width: 1.6em; height: 1.6em; font-size: 16px; }
+.mb-cube { position: relative; width: 1em; height: 1em; transform-style: preserve-3d; transform: rotateX(-30deg) rotateY(-45deg); }
+.mb-cube i { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 8em auto, 8em auto; image-rendering: pixelated; backface-visibility: hidden; }
+.mb-cf { background-position: -5em -1em, -1em -1em; transform: translateZ(0.5em); filter: brightness(0.82); }
+.mb-ct { background-position: -5em 0, -1em 0; transform: rotateX(90deg) translateZ(0.5em); }
+.mb-cs { background-position: -6em -1em, -2em -1em; transform: rotateY(90deg) translateZ(0.5em); filter: brightness(0.62); }
+.mb-glow.mb-h3 { filter: drop-shadow(0 0 3px rgba(190, 120, 255, 0.8)); }
+.mb-hpaste .mb-row { flex-wrap: nowrap; }
+.mb-hpaste .mb-f { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; }
+.mb-hpaste .mb-hint2 a { color: var(--mb-acc); }
+.mb-pill svg { width: 15px; height: 15px; }
+/* Base-layer-only position for old 64x32 skins (no hat layer) */
+.mb-cf { --mb-base: -1em -1em; }
+.mb-ct { --mb-base: -1em 0; }
+.mb-cs { --mb-base: -2em -1em; }
+.ps-mb .mb-skin { --mb-base: -1em -1em; }
