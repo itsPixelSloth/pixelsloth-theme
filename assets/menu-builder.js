@@ -745,17 +745,17 @@
 		var sh = String(shift || '').split(/[\s,]+/).map(nexoId).filter(Boolean).map(function (x) { return '%nexo_' + x + '%'; }).join('');
 		return '&f' + sh + '%nexo_' + glyph + '%' + (rest || '');
 	}
+	// Every PixelSloth GUI uses the same shift glyph and '&f' colour, so only the glyph id is asked for (1.19.5).
+	var NEXO_SHIFT = 'crate_neg_shift';
 	function nexoForm() {
-		var np = nexoParts(state.o.menu_title), shift = np ? np.shift : (S.nexoShift || '');
+		var np = nexoParts(state.o.menu_title);
 		var row = function (k, label, val, ph, pre, post) {
 			return '<label class="mb-label" for="mb-nx-' + k + '">' + label + '</label><div class="mb-row mb-nxrow">' + (pre ? '<span class="mb-pre">' + pre + '</span>' : '') + '<input class="mb-f" id="mb-nx-' + k + '" data-nexo="' + k + '" value="' + esc(val) + '" placeholder="' + ph + '" spellcheck="false" autocomplete="off">' + (post ? '<span class="mb-pre">' + post + '</span>' : '') + '</div>';
 		};
 		return '<span class="mb-label mb-nxhead">In-game: Nexo glyph</span>' +
 			help('DeluxeMenus shows a custom GUI through the <b>menu title</b>. Type your Nexo glyph id and it goes at the start of the title for you.') +
 			row('glyph', 'Glyph id', np ? np.glyph : '', 'e.g. advent26', '%nexo_', '%') +
-			row('shift', 'Shift glyph (optional)', shift, 'e.g. crate_neg_shift', '%nexo_', '%') +
-			help('A glyph that moves the picture left so it lines up with the menu edge. <b>Remembered for your next menus.</b>') +
-			row('rest', 'Text after the picture (optional)', np ? np.rest : '', 'Usually empty') +
+			help('Only the glyph id changes between menus. <b>The colour and shift glyph are filled in for you.</b>') +
 			'<div class="mb-nxcode"><span>Title in the file</span><code data-nxcode>' + esc(state.o.menu_title || '') + '</code></div>';
 	}
 	function guiForm() {
@@ -1273,10 +1273,9 @@
 	insp.addEventListener('input', function (e) {
 		var el = e.target;
 		if (el.hasAttribute('data-nexo')) {
-			var nv = function (k) { var f = insp.querySelector('[data-nexo="' + k + '"]'); return f ? f.value : ''; };
-			var np0 = nexoParts(state.o.menu_title);
-			if (el.getAttribute('data-nexo') === 'shift') { S.nexoShift = nv('shift').trim(); saveS(); }
-			state.o.menu_title = nexoTitle(nv('glyph'), nv('shift'), np0 || nv('glyph') ? nv('rest') : (nv('rest') || state.o.menu_title));
+			// Keep a file's own shift glyph and any text after the picture; otherwise use the standard shift.
+			var np0 = nexoParts(state.o.menu_title), gv = el.value;
+			state.o.menu_title = nexoId(gv) ? nexoTitle(gv, np0 && np0.shift ? np0.shift : NEXO_SHIFT, np0 ? np0.rest : '') : (np0 ? np0.rest : state.o.menu_title);
 			var code = insp.querySelector('[data-nxcode]');
 			if (code) { code.textContent = state.o.menu_title || ''; }
 			renderGrid();
