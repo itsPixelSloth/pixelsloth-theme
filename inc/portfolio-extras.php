@@ -235,3 +235,36 @@ add_shortcode(
 		return '<div class="ps-related"><span class="ps-eyebrow">Keep exploring</span><h2 class="ps-rel-h">More like this</h2><div class="ps-rel-grid">' . $cards . '</div></div>';
 	}
 );
+
+/* ---------- "Made with" in the Details box (1.19.16) ----------
+ * The template has "Blockbench" typed in. On portfolio items, show the item's own
+ * "Made with: ..." line from its text instead; renders without one say Blender.
+ * Done here so Site Editor copies of the template get it too. */
+function pixelsloth_made_with( $post_id ) {
+	$content = (string) get_post_field( 'post_content', $post_id );
+	if ( preg_match( '/<strong>\s*Made with:?\s*<\/strong>:?([^<]+)/i', $content, $m ) ) {
+		$tool = trim( html_entity_decode( $m[1], ENT_QUOTES, 'UTF-8' ) );
+		if ( '' !== $tool ) {
+			return $tool;
+		}
+	}
+	$tax = pixelsloth_portfolio_taxonomy();
+	if ( $tax && has_term( 'gfx-renders', $tax, $post_id ) ) {
+		return 'Blender';
+	}
+	return '';
+}
+
+add_filter(
+	'render_block_core/paragraph',
+	function ( $html, $block ) {
+		$cls = isset( $block['attrs']['className'] ) ? $block['attrs']['className'] : '';
+		if ( ! in_array( 'ps-detail-value', explode( ' ', $cls ), true ) || 'Blockbench' !== trim( wp_strip_all_tags( $html ) ) || ! is_singular( 'portfolio' ) ) {
+			return $html;
+		}
+		$tool = pixelsloth_made_with( get_queried_object_id() );
+		return '' === $tool ? $html : str_replace( 'Blockbench', esc_html( $tool ), $html );
+	},
+	10,
+	2
+);

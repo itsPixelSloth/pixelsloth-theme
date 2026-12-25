@@ -49,6 +49,14 @@ function pixelsloth_discord_public( $s ) {
 }
 
 /**
+ * WordPress hands back titles with some characters written as HTML codes (a dash becomes &#8211;).
+ * Browsers turn those back into characters but Discord shows them as they are, so undo it here (1.19.16).
+ */
+function pixelsloth_discord_text( $t ) {
+	return html_entity_decode( (string) $t, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+}
+
+/**
  * Posts one message (an "embed") to the channel. Returns true when it was handed to Discord.
  * Mentions are switched off so text from the board can never ping @everyone.
  */
@@ -68,13 +76,13 @@ function pixelsloth_discord_send( $event, $title, $desc = '', $fields = array(),
 		set_transient( $key, 1, 8 );
 	}
 	$embed = array(
-		'title'     => pixelsloth_mb_cut( $title, 250 ),
+		'title'     => pixelsloth_mb_cut( pixelsloth_discord_text( $title ), 250 ),
 		'color'     => $color,
 		'timestamp' => gmdate( 'c' ),
 		'footer'    => array( 'text' => 'PixelSloth staff' ),
 	);
 	if ( '' !== $desc ) {
-		$embed['description'] = pixelsloth_mb_cut( $desc, 1800 );
+		$embed['description'] = pixelsloth_mb_cut( pixelsloth_discord_text( $desc ), 1800 );
 	}
 	if ( $link ) {
 		$embed['url'] = $link;
@@ -84,7 +92,7 @@ function pixelsloth_discord_send( $event, $title, $desc = '', $fields = array(),
 		if ( '' === (string) $value ) {
 			continue;
 		}
-		$f[] = array( 'name' => pixelsloth_mb_cut( (string) $name, 250 ), 'value' => pixelsloth_mb_cut( (string) $value, 1000 ), 'inline' => true );
+		$f[] = array( 'name' => pixelsloth_mb_cut( pixelsloth_discord_text( $name ), 250 ), 'value' => pixelsloth_mb_cut( pixelsloth_discord_text( $value ), 1000 ), 'inline' => true );
 	}
 	if ( $f ) {
 		$embed['fields'] = $f;
@@ -377,7 +385,7 @@ function pixelsloth_discord_portfolio_send( $post, $wait = false, $intro = '🎨
 	$post  = get_post( $post );
 	$title = get_the_title( $post ) ? get_the_title( $post ) : 'New creation';
 	$embed = array(
-		'title'     => pixelsloth_mb_cut( $title, 250 ),
+		'title'     => pixelsloth_mb_cut( pixelsloth_discord_text( $title ), 250 ),
 		'url'       => get_permalink( $post ),
 		'color'     => 0xEF4A56,
 		'timestamp' => gmdate( 'c' ),
@@ -386,7 +394,7 @@ function pixelsloth_discord_portfolio_send( $post, $wait = false, $intro = '🎨
 	$txt = trim( wp_strip_all_tags( has_excerpt( $post ) ? get_the_excerpt( $post ) : strip_shortcodes( $post->post_content ) ) );
 	$txt = trim( preg_replace( '/\s+/', ' ', $txt ) );
 	if ( '' !== $txt ) {
-		$embed['description'] = pixelsloth_mb_cut( $txt, 300 );
+		$embed['description'] = pixelsloth_mb_cut( pixelsloth_discord_text( $txt ), 300 );
 	}
 	$img = get_the_post_thumbnail_url( $post, 'large' );
 	if ( $img ) {
@@ -394,7 +402,7 @@ function pixelsloth_discord_portfolio_send( $post, $wait = false, $intro = '🎨
 	}
 	$terms = get_the_terms( $post, pixelsloth_portfolio_taxonomy() );
 	if ( $terms && ! is_wp_error( $terms ) ) {
-		$embed['fields'] = array( array( 'name' => 'Category', 'value' => pixelsloth_mb_cut( implode( ', ', wp_list_pluck( $terms, 'name' ) ), 200 ), 'inline' => true ) );
+		$embed['fields'] = array( array( 'name' => 'Category', 'value' => pixelsloth_mb_cut( pixelsloth_discord_text( implode( ', ', wp_list_pluck( $terms, 'name' ) ) ), 200 ), 'inline' => true ) );
 	}
 	$res = wp_remote_post(
 		$s['purl'],
