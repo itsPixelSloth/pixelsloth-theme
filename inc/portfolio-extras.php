@@ -90,10 +90,11 @@ add_action(
 			}
 		}
 
-		if ( '' === $img ) {
-			$img = get_theme_file_uri( 'assets/share-default.jpg' );
-			$w   = 1200;
-			$h   = 630;
+		if ( '' === $img ) { // Pages without a picture of their own use the Home page's featured image.
+			$home = wp_get_attachment_image_src( (int) get_post_thumbnail_id( (int) get_option( 'page_on_front' ) ), 'full' );
+			$img  = $home ? $home[0] : get_theme_file_uri( 'assets/share-default.jpg' );
+			$w    = $home ? (int) $home[1] : 1200;
+			$h    = $home ? (int) $home[2] : 630;
 		}
 		if ( '' === trim( (string) $desc ) ) {
 			$desc = 'Custom Minecraft models, renders and asset packs.';
