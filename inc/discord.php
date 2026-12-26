@@ -14,6 +14,7 @@ function pixelsloth_discord_event_names() {
 		'due'        => 'Due-date reminders',
 		'posts'      => 'New published posts',
 		'activity'   => 'Logins and site edits',
+		'sales'      => 'Pack shop sales',
 	);
 }
 
@@ -23,12 +24,13 @@ function pixelsloth_discord_settings() {
 	$d = array(
 		'url'    => '',
 		'purl'   => '',
-		'events' => array( 'commission' => 1, 'due' => 1, 'posts' => 1, 'activity' => 1 ),
+		'events' => array( 'commission' => 1, 'due' => 1, 'posts' => 1, 'activity' => 1, 'sales' => 1 ),
 	);
 	$o = array_merge( $d, $o );
 	if ( ! is_array( $o['events'] ) ) {
-		$o['events'] = $d['events'];
+		$o['events'] = array();
 	}
+	$o['events'] += $d['events']; // Kinds added later start switched on.
 	return $o;
 }
 

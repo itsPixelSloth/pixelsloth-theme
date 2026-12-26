@@ -1305,7 +1305,7 @@
 		if (dc) {
 			var dstate = {};
 			try { dstate = JSON.parse(dc.getAttribute('data-ps-discord')) || {}; } catch (e) {}
-			var EVN = [['commission', 'Commission changes'], ['due', 'Due-date reminders (9am)'], ['posts', 'New published posts'], ['activity', 'Logins and site edits']];
+			var EVN = [['commission', 'Commission changes'], ['due', 'Due-date reminders (9am)'], ['posts', 'New published posts'], ['activity', 'Logins and site edits'], ['sales', 'Pack shop sales']];
 			var msg = el('div', 'ps-dc-msg');
 			var say = function (t, bad) { msg.textContent = t; msg.className = 'ps-dc-msg' + (bad ? ' is-bad' : ''); };
 			var drawDc = function () {

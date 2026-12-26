@@ -625,6 +625,8 @@ require_once get_theme_file_path( 'inc/site-alerts.php' );
 require_once get_theme_file_path( 'inc/commission-bot.php' );
 require_once get_theme_file_path( 'inc/bot-extras.php' );
 require_once get_theme_file_path( 'inc/rgb-tool.php' );
+require_once get_theme_file_path( 'inc/shop.php' );
+require_once get_theme_file_path( 'inc/shop-pay.php' );
 require_once get_theme_file_path( 'inc/menu-builder.php' );
 require_once get_theme_file_path( 'inc/calendar-feed.php' );
 require_once get_theme_file_path( 'inc/author-privacy.php' );
@@ -706,6 +708,8 @@ add_filter(
 				'page-staff-commissions' => 'board',
 				'page-rgb'               => 'rgb',
 				'rgb'                    => 'rgb',
+				'page-shop'              => 'shop',
+				'shop'                   => 'shop',
 				'page-menu-builder'      => 'menus',
 				'menu-builder'           => 'menus',
 				'contact'                => 'contact',
