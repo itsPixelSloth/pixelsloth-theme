@@ -3,7 +3,7 @@ Theme Name: Pixel Sloth
 Theme URI: https://pixelsloth.net
 Author: PixelSloth
 Description: A modern dark and red block theme for the PixelSloth Studio portfolio. Glowing buttons, hover effects, scroll animations, and everything editable in the Site Editor.
-Version: 1.22.1
+Version: 1.23.0
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
@@ -1573,6 +1573,7 @@ body[class*="ps-hero-icon-"] .ps-page-hero::after {
 	height: calc(11 * var(--ps-px));
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11' shape-rendering='crispEdges'%3E%3Cpath fill='%238f1623' d='M4 0h4v1h-4zM4 1h1v1h-1zM7 1h1v1h-1zM4 4h5v1h-5zM4 7h5v1h-5z'/%3E%3Cpath fill='%23b81f2d' d='M1 1h3v1h-3zM8 1h3v1h-3zM0 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h12v1h-12z'/%3E%3Cpath fill='%23ff8a93' d='M5 1h2v1h-2z'/%3E%3Cpath fill='%23ffd0d4' d='M1 2h10v1h-10zM1 3h1v1h-1zM3 3h8v1h-8zM2 4h2v1h-2zM9 4h2v1h-2zM1 5h10v1h-10zM1 6h1v1h-1zM3 6h8v1h-8zM2 7h2v1h-2zM9 7h2v1h-2zM1 8h10v1h-10zM1 9h10v1h-10z'/%3E%3Cpath fill='%23ef4a56' d='M2 3h1v1h-1zM1 4h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1z'/%3E%3C/svg%3E");
 }
+.ps-hero-icon-shop .ps-page-hero::after { width: calc(14 * var(--ps-px)); height: calc(13 * var(--ps-px)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 13' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff8a93' d='M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM3 2h1v1h-1zM10 2h1v1h-1z'/%3E%3Cpath fill='%23ff6b76' d='M1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM1 11h1v1h-1z'/%3E%3Cpath fill='%23ef4a56' d='M2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1z'/%3E%3Cpath fill='%23a81c2a' d='M12 4h1v1h-1zM12 5h1v1h-1zM12 6h1v1h-1zM12 7h1v1h-1zM12 8h1v1h-1zM12 9h1v1h-1zM12 10h1v1h-1zM12 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1z'/%3E%3Cpath fill='%23fff1f2' d='M4 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1z'/%3E%3C/svg%3E"); }
 .ps-hero-icon-archive .ps-page-hero::after {
 	width: calc(12 * var(--ps-px));
 	height: calc(9 * var(--ps-px));
@@ -4014,23 +4015,7 @@ body[class*="ps-hero-icon-"] .ps-main .ps-page-hero::after { display: block; rig
 }
 
 /* Staff Hub: pack shop box */
-.ps-shopbox { display: grid; gap: 1.4rem; padding: 1.5rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-surface); scroll-margin-top: 100px; }
-.ps-shopbox fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.ps-shopbox legend { margin-bottom: 0.6rem; padding: 0; font-weight: 700; font-size: 1.05rem; }
-.ps-shopbox-status { display: flex; flex-wrap: wrap; gap: 0.7rem; }
-.ps-shopbox-status label { flex: 1 1 150px; cursor: pointer; }
-.ps-shopbox-status input { position: absolute; opacity: 0; }
-.ps-shopbox-status span { display: block; padding: 0.75rem 1rem; border: 1px solid var(--ps-border); border-radius: 14px; }
-.ps-shopbox-status small { display: block; color: var(--ps-muted); font-size: 0.85rem; }
-.ps-shopbox-status input:checked + span { border-color: var(--ps-red); background: rgba(239, 74, 86, 0.16); }
-.ps-shopbox-status input:focus-visible + span { outline: 3px solid var(--ps-red-light); outline-offset: 2px; }
-.ps-shopbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.8rem; }
-.ps-shopbox-grid label > span { display: block; margin-bottom: 0.3rem; color: #d4d4d8; font-size: 0.9rem; }
-.ps-shopbox-grid input:not([type="checkbox"]), .ps-shopbox-grid select { box-sizing: border-box; width: 100%; height: 46px; padding: 0 0.8rem; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: var(--ps-bg); color: var(--ps-text); color-scheme: dark; font: inherit; }
-.ps-shopbox-grid :focus-visible { outline: 3px solid var(--ps-red-light); outline-offset: 2px; }
-.ps-shopbox-wide { grid-column: 1 / -1; }
-.ps-shopbox-note { margin: 0; padding: 0.7rem 1rem; border-radius: 12px; background: rgba(66, 190, 120, 0.16); }
-.ps-shopbox-note.is-error { background: rgba(239, 74, 86, 0.2); }
-.ps-shopbox-sold { margin: 0; color: #d4d4d8; }
-.ps-shopbox-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; }
-.ps-shopbox-go .wp-element-button { border: 0; cursor: pointer; }
+.ps-shopbox { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.4rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-surface); }
+.ps-shopbox p { margin: 0; }
+.ps-shopbox b { margin-right: 0.8rem; }
+.ps-shopbox span { color: #d4d4d8; }

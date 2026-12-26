@@ -3,14 +3,37 @@
  * Pack shop page (/shop/, templates/page-shop.html).
  *
  * [ps_shop] prints one card per pack, the how-to strip and the checkout window.
- * Payments, downloads and sales are in inc/shop-pay.php. Each pack's own page is in inc/shop-product.php. The pack list is below: name, price, text and what's in the zip.
+ * Payments, downloads and sales are in inc/shop-pay.php. Each pack's own page is in inc/shop-product.php.
+ * The packs that come with the theme are below. Packs can also be added and changed on /staff/shop/ (inc/shop-staff.php), and those changes win.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function pixelsloth_shop_packs() {
+/** Packs and changes saved on the staff shop page: packs (key => what's different) and order (list of keys). */
+function pixelsloth_shop_saved() {
+	$saved = get_option( 'pixelsloth_shop_packs', array() );
+	return array_merge( array( 'packs' => array(), 'order' => array() ), is_array( $saved ) ? $saved : array() );
+}
+
+/** The public shop page or a pack's page. The staff shop page also has "shop" as its address, so it's left out here. */
+function pixelsloth_is_shop_page() {
+	return is_page( 'shop' ) && ! pixelsloth_is_staff_page();
+}
+
+/** The packs people can see in the shop. */
+function pixelsloth_shop_listed() {
+	return array_filter(
+		pixelsloth_shop_packs(),
+		function ( $pack ) {
+			return empty( $pack['hidden'] );
+		}
+	);
+}
+
+/** Every pack, hidden ones too. $original leaves out the changes made on the staff shop page. */
+function pixelsloth_shop_packs( $original = false ) {
 	$packs = array(
 		'mini_me_plushies' => array(
 			'name'   => 'Mini Me Plushies',
@@ -51,13 +74,24 @@ function pixelsloth_shop_packs() {
 			'inside' => array( '13 rank tags', 'Set up for Nexo' ),
 		),
 	);
-	// Prices changed in the Staff Hub win over the ones above.
+	if ( $original ) {
+		return $packs;
+	}
+	$saved = pixelsloth_shop_saved();
+	foreach ( $saved['packs'] as $key => $mine ) {
+		if ( isset( $packs[ $key ] ) || ! empty( $mine['custom'] ) ) {
+			$packs[ $key ] = array_merge( $packs[ $key ] ?? array( 'price' => '0.00' ), $mine );
+		}
+	}
+	// Prices changed on the staff shop page win over the ones above.
 	foreach ( pixelsloth_shop_settings()['prices'] as $key => $price ) {
 		if ( isset( $packs[ $key ] ) ) {
 			$packs[ $key ]['price'] = $price;
 		}
 	}
-	return $packs;
+	// New packs from a theme update come first, then the order picked on the staff shop page.
+	$first = array_diff_key( $packs, array_flip( $saved['order'] ) );
+	return $saved['order'] ? $first + array_replace( array_intersect_key( array_flip( $saved['order'] ), $packs ), array_diff_key( $packs, $first ) ) : $packs;
 }
 
 /** Load the shop's styles and script. */
@@ -72,6 +106,25 @@ function pixelsloth_shop_img( $file, $class = '', $alt = '' ) {
 	return '<img class="' . esc_attr( $class ) . '" src="' . esc_url( get_theme_file_uri( 'assets/shop/' . $file ) ) . '" alt="' . esc_attr( $alt ) . '" draggable="false">';
 }
 
+/** A pack's picture for the checkout, share previews and Discord: array( address, width, height ). */
+function pixelsloth_shop_picture( $key ) {
+	$id = pixelsloth_shop_packs()[ $key ]['picture'] ?? 0;
+	if ( $id ) {
+		$img = wp_get_attachment_image_src( $id, 'image/gif' === get_post_mime_type( $id ) ? 'full' : 'large' );
+		if ( $img ) {
+			return array( $img[0], $img[1], $img[2] );
+		}
+	}
+	$file = is_file( get_theme_file_path( "assets/shop/$key.webp" ) ) ? "assets/shop/$key.webp" : 'assets/share-default.jpg';
+	$size = getimagesize( get_theme_file_path( $file ) );
+	return array( get_theme_file_uri( $file ), $size[0], $size[1] );
+}
+
+/** The style that gives an added pack its own color. */
+function pixelsloth_shop_glow( $pack ) {
+	return empty( $pack['color'] ) ? '' : ' style="--a: ' . esc_attr( $pack['color'] ) . '"';
+}
+
 /** A model that turns on its own and can be dragged round. 16 pictures side by side in one file. */
 function pixelsloth_shop_spin( $name, $class = '' ) {
 	$size = getimagesize( get_theme_file_path( 'assets/shop/spin-' . $name . '.webp' ) );
@@ -80,6 +133,14 @@ function pixelsloth_shop_spin( $name, $class = '' ) {
 
 /** The moving picture for a pack: the real items on a coloured frame. */
 function pixelsloth_shop_art( $key ) {
+	$pack = pixelsloth_shop_packs()[ $key ];
+	if ( ! empty( $pack['picture'] ) || ! empty( $pack['custom'] ) ) {
+		// An uploaded thumbnail. A square one is shown whole, with a blurred copy filling the sides.
+		$pic  = pixelsloth_shop_picture( $key );
+		$back = empty( $pack['picture'] ) ? '' : wp_get_attachment_image_url( $pack['picture'], 'medium' );
+		$wide = $pic[2] && $pic[1] / $pic[2] > 1.4 && $pic[1] / $pic[2] < 1.6;
+		return '<div class="ps-art ps-art--pic">' . ( $wide || ! $back ? '' : '<img class="ps-art-back" src="' . esc_url( $back ) . '" alt="" draggable="false">' ) . '<img src="' . esc_url( $pic[0] ) . '" alt="" draggable="false"' . ( $wide ? ' class="is-wide"' : '' ) . '></div>';
+	}
 	$rows = function ( $prefix, $count ) {
 		$out = '';
 		for ( $i = 0; $i < $count; $i++ ) {
@@ -118,7 +179,7 @@ function pixelsloth_shop_price_html( $key, $pack ) {
 
 /** The Buy now button. It opens the checkout window (assets/shop.js). */
 function pixelsloth_shop_button( $key, $pack ) {
-	return '<button type="button" class="wp-element-button ps-pack-btn" data-pack="' . esc_attr( $key ) . '" data-name="' . esc_attr( $pack['name'] ) . '" data-price="' . esc_attr( pixelsloth_shop_price( $key ) ) . '" data-img="' . esc_url( get_theme_file_uri( "assets/shop/$key.webp" ) ) . '"' . ( pixelsloth_shop_can_buy( $key ) ? '>Buy now' : ' disabled>Coming soon' ) . '</button>';
+	return '<button type="button" class="wp-element-button ps-pack-btn" data-pack="' . esc_attr( $key ) . '" data-name="' . esc_attr( $pack['name'] ) . '" data-price="' . esc_attr( pixelsloth_shop_price( $key ) ) . '" data-img="' . esc_url( pixelsloth_shop_picture( $key )[0] ) . '"' . ( pixelsloth_shop_can_buy( $key ) ? '>Buy now' : ' disabled>Coming soon' ) . '</button>';
 }
 
 /** One pack in the grid. The whole box links to the pack's page. */
@@ -127,7 +188,7 @@ function pixelsloth_shop_card( $key, $pack, $tag = 'h2' ) {
 	foreach ( $pack['inside'] as $line ) {
 		$list .= '<li>' . esc_html( $line ) . '</li>';
 	}
-	return '<article class="ps-pack ps-pack--' . esc_attr( $key ) . '" id="' . esc_attr( str_replace( '_', '-', $key ) ) . '">' . pixelsloth_shop_art( $key )
+	return '<article class="ps-pack ps-pack--' . esc_attr( $key ) . '" id="' . esc_attr( str_replace( '_', '-', $key ) ) . '"' . pixelsloth_shop_glow( $pack ) . '>' . pixelsloth_shop_art( $key )
 		. '<div class="ps-pack-body"><' . $tag . ' class="ps-pack-name"><a href="' . esc_url( pixelsloth_shop_url( $key ) ) . '">' . esc_html( $pack['name'] ) . '</a>' . ( empty( $pack['badge'] ) ? '' : ' <span class="ps-pack-badge">' . esc_html( $pack['badge'] ) . '</span>' ) . '</' . $tag . '>'
 		. '<p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p><ul class="ps-checks">' . $list . '</ul>'
 		. '<div class="ps-pack-buy">' . pixelsloth_shop_price_html( $key, $pack ) . '<span class="ps-pack-more" aria-hidden="true">More details</span>' . pixelsloth_shop_button( $key, $pack ) . '</div></div></article>';
@@ -146,9 +207,9 @@ add_shortcode(
 			return '<div class="ps-shop-soon"><span class="ps-sloth" data-mood="wave"></span><h2>The shop opens soon</h2><p>I\'m still stocking the shelves. Join my Discord to hear when it opens.</p><a class="wp-element-button" href="' . esc_url( pixelsloth_discord_invite() ) . '">Join the Discord</a></div>';
 		}
 		$status = pixelsloth_shop_settings()['status'];
-		$packs  = pixelsloth_shop_packs();
+		$packs  = pixelsloth_shop_listed();
 
-		$out = 'open' === $status ? '' : '<p class="ps-shop-note">' . ( 'test' === $status ? 'Test mode: only you can see this page, and PayPal uses play money.' : 'The shop is closed. Only you can see this page.' ) . ' <a href="' . esc_url( home_url( '/staff/#pack-shop' ) ) . '">Change it in your Staff Hub</a></p>';
+		$out = 'open' === $status ? '' : '<p class="ps-shop-note">' . ( 'test' === $status ? 'Test mode: only you can see this page, and PayPal uses play money.' : 'The shop is closed. Only you can see this page.' ) . ' <a href="' . esc_url( pixelsloth_shop_staff_url() ) . '">Change it on your staff shop page</a></p>';
 		if ( pixelsloth_shop_current() ) {
 			return $out . pixelsloth_shop_product( pixelsloth_shop_current() ) . pixelsloth_shop_window();
 		}

@@ -347,7 +347,7 @@ function pixelsloth_is_staff_page() {
 	if ( ! is_page() ) {
 		return false;
 	}
-	return in_array( get_page_template_slug( get_queried_object_id() ), array( 'page-staff', 'page-staff-commissions' ), true );
+	return in_array( get_page_template_slug( get_queried_object_id() ), array( 'page-staff', 'page-staff-commissions', 'page-staff-shop' ), true );
 }
 
 // Visitors go to the login page; logged-in users without staff rights go to the home page.
@@ -394,7 +394,7 @@ add_action(
 			array(
 				'post_type'      => 'page',
 				'meta_key'       => '_wp_page_template',
-				'meta_value'     => array( 'page-staff', 'page-staff-commissions' ),
+				'meta_value'     => array( 'page-staff', 'page-staff-commissions', 'page-staff-shop' ),
 				'meta_compare'   => 'IN',
 				'fields'         => 'ids',
 				'posts_per_page' => 5,
@@ -628,6 +628,7 @@ require_once get_theme_file_path( 'inc/rgb-tool.php' );
 require_once get_theme_file_path( 'inc/shop.php' );
 require_once get_theme_file_path( 'inc/shop-pay.php' );
 require_once get_theme_file_path( 'inc/shop-product.php' );
+require_once get_theme_file_path( 'inc/shop-staff.php' );
 require_once get_theme_file_path( 'inc/menu-builder.php' );
 require_once get_theme_file_path( 'inc/calendar-feed.php' );
 require_once get_theme_file_path( 'inc/author-privacy.php' );
@@ -707,6 +708,7 @@ add_filter(
 				'page-commission-info'   => 'commission',
 				'page-staff'             => 'staff',
 				'page-staff-commissions' => 'board',
+				'page-staff-shop'        => 'shop',
 				'page-rgb'               => 'rgb',
 				'rgb'                    => 'rgb',
 				'page-shop'              => 'shop',

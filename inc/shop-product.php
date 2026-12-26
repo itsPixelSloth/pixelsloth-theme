@@ -13,8 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * pictures: 'art' = the moving picture from the shop, 'spin:name' = a big model that turns, anything else = a file in assets/shop.
  * lists:    what's in the pack. use: how to use it. notes: good to know before buying.
+ * Changes from the staff shop page are added on top, unless $original is true.
  */
-function pixelsloth_shop_details( $key ) {
+function pixelsloth_shop_details( $key, $original = false ) {
 	$tags_use = function ( $glyph ) {
 		return array(
 			array( 'In chat', 'Type the tag\'s shortcut, such as <code>:OWNER:</code> or <code>:DIAMOND:</code>.' ),
@@ -115,7 +116,72 @@ function pixelsloth_shop_details( $key ) {
 			'notes'    => array( $tags_note ),
 		),
 	);
-	return $details[ $key ];
+	$pack = pixelsloth_shop_packs()[ $key ] ?? array();
+	$more = $details[ $key ] ?? array(
+		'about'    => array(),
+		'pictures' => array( array( 'art', $pack['name'] ?? '' ) ),
+		'lists'    => array(),
+		'use'      => array(),
+		'folders'  => array( 'items', 'pack' ),
+		'needs'    => 'Nexo plugin',
+		'notes'    => array(),
+	);
+	$folders         = array_map( function ( $folder ) {
+		return "<code>$folder</code>";
+	}, $more['folders'] );
+	$more['install'] = array( 'Download and unzip the pack.', 'Drag the ' . implode( ' and ', $folders ) . ' folders into your server\'s <code>plugins/Nexo</code> folder.', 'Restart your server.' );
+	if ( $original ) {
+		return $more;
+	}
+
+	foreach ( $pack['page'] ?? array() as $field => $text ) {
+		if ( in_array( $field, array( 'needs', 'version' ), true ) ) {
+			$more[ $field ] = $text;
+			continue;
+		}
+		$list = array_values( array_filter( array_map( 'trim', preg_split( 'about' === $field ? '/\n\s*\n/' : '/\n/', $text ) ) ) );
+		foreach ( in_array( $field, array( 'lists', 'use' ), true ) ? $list : array() as $i => $line ) { // "Title: text"
+			$list[ $i ] = array_pad( array_map( 'trim', explode( ': ', $line, 2 ) ), 2, '' );
+		}
+		if ( 'use' === $field ) {
+			foreach ( $list as $i => $line ) {
+				$list[ $i ][1] = pixelsloth_shop_code( $line[1] );
+			}
+		} elseif ( 'install' === $field ) {
+			$list = array_map( 'pixelsloth_shop_code', $list );
+		}
+		$more[ $field ] = $list;
+	}
+	foreach ( $pack['more'] ?? array() as $id ) {
+		$more['pictures'][] = array( "pic:$id", $pack['name'] );
+	}
+	return $more;
+}
+
+/** Turn `these marks` into code. The rest is made safe to show. */
+function pixelsloth_shop_code( $text ) {
+	return preg_replace( '/`([^`]+)`/', '<code>$1</code>', esc_html( $text ) );
+}
+
+/** The details of a pack the way they're typed in the edit window on the staff shop page. */
+function pixelsloth_shop_details_text( $more ) {
+	$plain = function ( $html ) {
+		return html_entity_decode( str_replace( array( '<code>', '</code>' ), '`', $html ), ENT_QUOTES );
+	};
+	$pairs = function ( $list ) use ( $plain ) {
+		return implode( "\n", array_map( function ( $line ) use ( $plain ) {
+			return $line[0] . ( '' === $line[1] ? '' : ': ' . $plain( $line[1] ) );
+		}, $list ) );
+	};
+	return array(
+		'about'   => implode( "\n\n", $more['about'] ),
+		'lists'   => $pairs( $more['lists'] ),
+		'install' => implode( "\n", array_map( $plain, $more['install'] ) ),
+		'use'     => $pairs( $more['use'] ),
+		'notes'   => implode( "\n", $more['notes'] ),
+		'needs'   => $more['needs'],
+		'version' => $more['version'] ?? '',
+	);
 }
 
 /** The address of a pack's page. */
@@ -126,7 +192,8 @@ function pixelsloth_shop_url( $key ) {
 /** The pack this page is about, or an empty string on the main shop page. */
 function pixelsloth_shop_current() {
 	$key = str_replace( '-', '_', (string) get_query_var( 'ps_pack' ) );
-	return isset( pixelsloth_shop_packs()[ $key ] ) ? $key : '';
+	$pack = pixelsloth_shop_packs()[ $key ] ?? null;
+	return $pack && ( empty( $pack['hidden'] ) || current_user_can( 'manage_options' ) ) ? $key : '';
 }
 
 /* ---------- Addresses ---------- */
@@ -198,15 +265,14 @@ add_filter(
 		if ( ! $key ) {
 			return $share;
 		}
-		$file = "assets/shop/$key.webp";
-		$size = getimagesize( get_theme_file_path( $file ) );
+		$pic = pixelsloth_shop_picture( $key );
 		return array(
 			'title' => pixelsloth_shop_packs()[ $key ]['name'] . ' | ' . get_bloginfo( 'name' ),
 			'desc'  => pixelsloth_shop_packs()[ $key ]['text'],
 			'url'   => pixelsloth_shop_url( $key ),
-			'img'   => get_theme_file_uri( $file ),
-			'w'     => $size[0],
-			'h'     => $size[1],
+			'img'   => $pic[0],
+			'w'     => $pic[1],
+			'h'     => $pic[2],
 		) + $share;
 	}
 );
@@ -216,7 +282,7 @@ add_filter(
 add_filter(
 	'render_block',
 	function ( $html, $block ) {
-		if ( 'core/heading' !== $block['blockName'] || 1 !== ( $block['attrs']['level'] ?? 2 ) || ! is_page( 'shop' ) || ! pixelsloth_shop_current() ) {
+		if ( 'core/heading' !== $block['blockName'] || 1 !== ( $block['attrs']['level'] ?? 2 ) || ! pixelsloth_is_shop_page() || ! pixelsloth_shop_current() ) {
 			return $html;
 		}
 		return preg_replace( '#>[^<]*</h1>#', '>' . esc_html( pixelsloth_shop_packs()[ pixelsloth_shop_current() ]['name'] ) . '</h1>', $html );
@@ -250,6 +316,13 @@ function pixelsloth_shop_product( $key ) {
 		} elseif ( 0 === strpos( $pic[0], 'spin:' ) ) {
 			$in    = '<div class="ps-art ps-art--' . esc_attr( $key ) . ' ps-art--one">' . pixelsloth_shop_spin( substr( $pic[0], 5 ) ) . '<small>Drag to turn</small></div>';
 			$small = '<span class="ps-art ps-art--' . esc_attr( $key ) . ' ps-art--one">' . str_replace( ' data-spin', '', pixelsloth_shop_spin( substr( $pic[0], 5 ) ) ) . '</span>';
+		} elseif ( 0 === strpos( $pic[0], 'pic:' ) ) {
+			$id    = (int) substr( $pic[0], 4 );
+			$in    = wp_get_attachment_image( $id, 'image/gif' === get_post_mime_type( $id ) ? 'full' : 'large', false, array( 'class' => 'ps-shot', 'alt' => $pic[1] ) );
+			$small = wp_get_attachment_image( $id, 'medium', false, array( 'alt' => '' ) );
+			if ( ! $in ) { // Deleted from the Media Library.
+				continue;
+			}
 		} else {
 			$in    = pixelsloth_shop_img( $pic[0], 'ps-shot', $pic[1] );
 			$small = pixelsloth_shop_img( $pic[0] );
@@ -285,21 +358,29 @@ function pixelsloth_shop_product( $key ) {
 		$notes .= '<li>' . esc_html( $line ) . '</li>';
 	}
 
+	$install = '';
+	foreach ( $more['install'] as $line ) {
+		$install .= '<li>' . wp_kses( $line, $code ) . '</li>';
+	}
+	$section = function ( $title, $in, $before = '', $after = '' ) {
+		return '' === $in ? '' : '<section><h2>' . $title . '</h2>' . $before . $in . $after . '</section>';
+	};
+
 	$others = '';
-	foreach ( array_slice( array_diff( array_keys( $packs ), array( $key ) ), 0, 3 ) as $other ) {
-		$others .= pixelsloth_shop_card( $other, $packs[ $other ], 'h3' );
+	foreach ( array_slice( array_diff_key( pixelsloth_shop_listed(), array( $key => 1 ) ), 0, 3 ) as $other => $its ) {
+		$others .= pixelsloth_shop_card( $other, $its, 'h3' );
 	}
 
 	return '<a class="ps-back" href="' . esc_url( home_url( '/shop/' ) ) . '"><span aria-hidden="true">&larr;</span> All packs</a>'
-		. '<div class="ps-packpage ps-pack--' . esc_attr( $key ) . '">'
+		. '<div class="ps-packpage ps-pack--' . esc_attr( $key ) . '" data-seen="' . esc_attr( $key ) . '" data-count="' . esc_url( rest_url( 'pixelsloth/v1/shop/seen' ) ) . '"' . pixelsloth_shop_glow( $pack ) . '>'
 		. '<div class="ps-gallery"><div class="ps-stage">' . $slides . '</div><div class="ps-thumbs">' . $thumbs . '</div></div>'
 		. '<aside class="ps-side"><p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p>' . pixelsloth_shop_price_html( $key, $pack ) . pixelsloth_shop_button( $key, $pack )
 		. '<p class="ps-side-note">Pay with PayPal or a card. Your download is ready right after you pay.</p><dl>' . $rows . '</dl>'
 		. '<a class="ps-discord" href="' . esc_url( pixelsloth_discord_invite() ) . '" target="_blank" rel="noopener">Questions? Ask on Discord</a></aside>'
-		. '<div class="ps-info"><section><h2>About this pack</h2>' . $about . '</section>'
-		. '<section><h2>What\'s included</h2><ul class="ps-lines">' . $inside . '</ul></section>'
-		. '<section><h2>How to install</h2><ol class="ps-steps"><li>Download and unzip the pack.</li><li>Drag the <code>' . implode( '</code> and <code>', array_map( 'esc_html', $more['folders'] ) ) . '</code> folders into your server\'s <code>plugins/Nexo</code> folder.</li><li>Restart your server.</li></ol></section>'
-		. '<section><h2>How to use it</h2><ul class="ps-lines">' . $use . '</ul></section>'
-		. '<section><h2>Before you buy</h2><ul class="ps-dots"><li>You need the Nexo plugin installed and working' . ( 'fantasy_armor' === $key ? ', unless you set up the plain textures yourself' : '' ) . '.</li>' . $notes . '<li>You can use and change the files for your own server. Please don\'t resell or share them.</li></ul></section></div></div>'
+		. '<div class="ps-info">' . $section( 'About this pack', $about ? $about : '<p>' . esc_html( $pack['text'] ) . '</p>' )
+		. $section( 'What\'s included', $inside, '<ul class="ps-lines">', '</ul>' )
+		. $section( 'How to install', $install, '<ol class="ps-steps">', '</ol>' )
+		. $section( 'How to use it', $use, '<ul class="ps-lines">', '</ul>' )
+		. $section( 'Before you buy', ( $more['needs'] ? '<li>You need the ' . esc_html( $more['needs'] ) . ' installed and working' . ( 'fantasy_armor' === $key ? ', unless you set up the plain textures yourself' : '' ) . '.</li>' : '' ) . $notes . '<li>You can use and change the files for your own server. Please don\'t resell or share them.</li>', '<ul class="ps-dots">', '</ul>' ) . '</div></div>'
 		. '<h2 class="ps-others">More packs</h2><div class="ps-packs">' . $others . '</div>';
 }

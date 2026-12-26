@@ -1,6 +1,6 @@
 <?php
 /**
- * Pack shop: PayPal payments, zip downloads, sales and the "Pack Shop" page in the dashboard.
+ * Pack shop: PayPal payments, zip downloads and sales. The page where the shop is managed is in inc/shop-staff.php.
  *
  * How a purchase works:
  *   1. The buyer presses Pay. This site asks PayPal for an order, using the price saved here (never one sent by the browser).
@@ -8,7 +8,7 @@
  *   3. This site tells PayPal to take the payment, checks the amount, saves the sale and shows the download button.
  * If the buyer never comes back, PayPal doesn't take the money.
  *
- * The zips are uploaded on the Pack Shop page. Never put them in the theme: its code is public on GitHub.
+ * The zips are uploaded on the staff shop page. Never put them in the theme: its code is public on GitHub.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -84,16 +84,16 @@ function pixelsloth_shop_price( $key ) {
 
 function pixelsloth_shop_popup_here() {
 	$sale = pixelsloth_shop_sale();
-	if ( ! $sale || ! pixelsloth_shop_visible() || is_page( array( 'staff', 'staff-commissions' ) ) ) {
+	if ( ! $sale || ! pixelsloth_shop_visible() || pixelsloth_is_staff_page() ) {
 		return false;
 	}
-	return ! empty( $sale['everywhere'] ) || is_page( 'shop' );
+	return ! empty( $sale['everywhere'] ) || pixelsloth_is_shop_page();
 }
 
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		if ( pixelsloth_shop_popup_here() || is_page( 'shop' ) ) {
+		if ( pixelsloth_shop_popup_here() || pixelsloth_is_shop_page() ) {
 			pixelsloth_shop_assets();
 		}
 	}
@@ -285,7 +285,7 @@ function pixelsloth_shop_too_many() {
 function pixelsloth_shop_start( WP_REST_Request $request ) {
 	$key   = sanitize_key( (string) $request['pack'] );
 	$packs = pixelsloth_shop_packs();
-	if ( ! isset( $packs[ $key ] ) || ! pixelsloth_shop_can_buy( $key ) ) {
+	if ( ! isset( $packs[ $key ] ) || ! empty( $packs[ $key ]['hidden'] ) || ! pixelsloth_shop_can_buy( $key ) ) {
 		return pixelsloth_shop_error( 'closed', 'This pack isn\'t for sale right now.', 403 );
 	}
 	if ( pixelsloth_shop_too_many() ) {
@@ -333,6 +333,9 @@ function pixelsloth_shop_start( WP_REST_Request $request ) {
 			if ( in_array( $link['rel'], array( 'payer-action', 'approve' ), true ) ) {
 				// Remember the price and mode, so step 2 can check them even if the price or the shop changes meanwhile.
 				set_transient( 'ps_shop_new_' . $res[1]['id'], array( $key, $price, $mode ), DAY_IN_SECONDS );
+				if ( 'live' === $mode && ! current_user_can( 'manage_options' ) ) {
+					pixelsloth_shop_count( $key, 'pay' );
+				}
 				return array( 'url' => $link['href'] );
 			}
 		}
@@ -395,7 +398,7 @@ function pixelsloth_shop_finish( WP_REST_Request $request ) {
 			'post_type'   => 'ps_shop_order',
 			'post_status' => 'private',
 			'post_name'   => strtolower( $id ),
-			'post_title'  => pixelsloth_shop_packs()[ $key ]['name'],
+			'post_title'  => pixelsloth_shop_packs()[ $key ]['name'] ?? $key,
 			'meta_input'  => array(
 				'_ps_pack'    => $key,
 				'_ps_amount'  => $price,
@@ -420,7 +423,7 @@ function pixelsloth_shop_discord( $key, $price, $mode, $receipt ) {
 	if ( ! pixelsloth_discord_valid_url( $dc['url'] ) || empty( $dc['events']['sales'] ) ) {
 		return;
 	}
-	$pack  = pixelsloth_shop_packs()[ $key ];
+	$pack  = pixelsloth_shop_packs()[ $key ] ?? array( 'name' => $key );
 	$test  = 'test' === $mode;
 	$month = pixelsloth_shop_totals( wp_date( 'Y-m-01 00:00:00' ) );
 	wp_remote_post(
@@ -446,7 +449,7 @@ function pixelsloth_shop_discord( $key, $price, $mode, $receipt ) {
 									'value' => '`' . $receipt . '`',
 								),
 							),
-							'image'       => array( 'url' => get_theme_file_uri( "assets/shop/$key.webp" ) ),
+							'image'       => array( 'url' => pixelsloth_shop_picture( $key )[0] ),
 							'timestamp'   => gmdate( 'c' ),
 							'footer'      => array( 'text' => 'Website shop' ),
 						),
@@ -503,265 +506,6 @@ add_filter(
 	2
 );
 
-/* ---------- Dashboard > Pack Shop (administrators) ---------- */
-add_action(
-	'admin_menu',
-	function () {
-		add_menu_page( 'Pack Shop', 'Pack Shop', 'manage_options', 'pixelsloth-shop', 'pixelsloth_shop_page', 'dashicons-cart', 26 );
-	}
-);
-
-/** Save the Staff Hub box: open or closed, prices and the sale. Returns a list of array( "success" or "error", message ). */
-function pixelsloth_shop_save_daily( $post ) {
-	$set  = pixelsloth_shop_settings();
-	$said = array();
-	$text = function ( $name ) use ( $post ) {
-		return isset( $post[ $name ] ) && is_string( $post[ $name ] ) ? trim( sanitize_text_field( $post[ $name ] ) ) : '';
-	};
-	foreach ( pixelsloth_shop_packs() as $key => $pack ) {
-		$price = (float) $text( 'price_' . $key );
-		if ( $price >= 0.5 && $price <= 500 ) {
-			$set['prices'][ $key ] = number_format( $price, 2, '.', '' );
-		} else {
-			$said[] = array( 'error', $pack['name'] . ': the price must be between $0.50 and $500, so I kept the old one.' );
-		}
-	}
-
-	$sale = array(
-		'pack'       => 'all' === $text( 'sale_pack' ) || isset( pixelsloth_shop_packs()[ $text( 'sale_pack' ) ] ) ? $text( 'sale_pack' ) : '',
-		'percent'    => absint( $text( 'sale_percent' ) ),
-		'start'      => $text( 'sale_start' ),
-		'end'        => $text( 'sale_end' ),
-		'everywhere' => ! empty( $post['sale_everywhere'] ),
-	);
-	if ( ! pixelsloth_alert_valid_date( $sale['start'] ) || ! pixelsloth_alert_valid_date( $sale['end'] ) || ( $sale['start'] && $sale['end'] && $sale['end'] < $sale['start'] ) ) {
-		$said[] = array( 'error', 'The sale dates don\'t work, so I kept the old sale. The last day has to be after the first day.' );
-	} elseif ( $sale['pack'] && ( $sale['percent'] < 1 || $sale['percent'] > 90 ) ) {
-		$said[] = array( 'error', 'Pick between 1 and 90 percent off. I kept the old sale.' );
-	} else {
-		$set['sale'] = $sale;
-	}
-
-	$status = $text( 'status' );
-	if ( in_array( $status, array( 'test', 'open' ), true ) ) {
-		$why = pixelsloth_shop_not_ready( $status );
-		if ( $why ) {
-			$said[] = array( 'error', $why );
-			$status = $set['status'];
-		}
-	} else {
-		$status = 'closed';
-	}
-	$set['status'] = $status;
-	update_option( PIXELSLOTH_SHOP_OPTION, $set, false );
-	pixelsloth_shop_refresh_page();
-	array_unshift( $said, array( 'success', 'Saved. The shop is ' . array( 'closed' => 'closed', 'test' => 'in test mode', 'open' => 'open' )[ $status ] . '.' ) );
-	return $said;
-}
-
-/** What still has to be done before the shop can open, or an empty string when it's ready. */
-function pixelsloth_shop_not_ready( $status ) {
-	$set  = pixelsloth_shop_settings();
-	$mode = 'open' === $status ? 'live' : 'test';
-	$name = 'live' === $mode ? 'real money' : 'play money';
-	if ( ! $set[ $mode . '_id' ] || ! $set[ $mode . '_secret' ] ) {
-		return 'Add your ' . $name . ' PayPal keys in the shop setup first.';
-	}
-	if ( ! array_filter( array_map( 'pixelsloth_shop_file', array_keys( pixelsloth_shop_packs() ) ) ) ) {
-		return 'Add at least one zip in the shop setup first.';
-	}
-	$token = pixelsloth_shop_paypal_token( $mode );
-	return is_wp_error( $token ) ? 'PayPal didn\'t accept your ' . $name . ' keys. Check them in the shop setup.' : '';
-}
-
-/** Make the Shop page the first time. Updating it also clears the saved copy visitors see. */
-function pixelsloth_shop_refresh_page() {
-	$page = get_page_by_path( 'shop' );
-	if ( $page ) {
-		wp_update_post( array( 'ID' => $page->ID ) );
-		return;
-	}
-	wp_insert_post(
-		array(
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Shop',
-			'post_name'   => 'shop',
-		)
-	);
-}
-
-/** Save the dashboard page: PayPal keys and zips. */
-function pixelsloth_shop_save() {
-	// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked by pixelsloth_shop_page().
-	$set  = pixelsloth_shop_settings();
-	$said = array();
-	$post = wp_unslash( $_POST );
-	$text = function ( $name ) use ( $post ) {
-		return isset( $post[ $name ] ) && is_string( $post[ $name ] ) ? trim( sanitize_text_field( $post[ $name ] ) ) : '';
-	};
-
-	foreach ( array( 'live', 'test' ) as $mode ) {
-		$set[ $mode . '_id' ] = $text( $mode . '_id' );
-		if ( '' !== $text( $mode . '_secret' ) ) { // Left empty = keep the saved one.
-			$set[ $mode . '_secret' ] = $text( $mode . '_secret' );
-		}
-		if ( '' === $set[ $mode . '_id' ] ) {
-			$set[ $mode . '_secret' ] = '';
-		}
-	}
-	foreach ( pixelsloth_shop_packs() as $key => $pack ) {
-		$file = $_FILES[ 'zip_' . $key ] ?? array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		if ( empty( $file['name'] ) ) {
-			continue;
-		}
-		$zip = ! $file['error'] && is_uploaded_file( $file['tmp_name'] ) ? file_get_contents( $file['tmp_name'], false, null, 0, 4 ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions
-		if ( "PK\x03\x04" !== $zip ) {
-			$said[] = array( 'error', $pack['name'] . ': that file didn\'t upload as a zip, so I kept the old one.' );
-			continue;
-		}
-		if ( ! $set['dir'] ) {
-			$set['dir'] = 'ps-packs-' . bin2hex( random_bytes( 12 ) );
-		}
-		$dir = trailingslashit( wp_upload_dir()['basedir'] ) . $set['dir'];
-		wp_mkdir_p( $dir );
-		if ( ! is_file( $dir . '/index.html' ) ) {
-			file_put_contents( $dir . '/index.html', '' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		}
-		$path = $dir . '/' . $key . '-' . bin2hex( random_bytes( 12 ) ) . '.zip';
-		if ( ! move_uploaded_file( $file['tmp_name'], $path ) ) {
-			$said[] = array( 'error', $pack['name'] . ': the zip couldn\'t be saved.' );
-			continue;
-		}
-		$old                  = pixelsloth_shop_file( $key );
-		$set['files'][ $key ] = array(
-			'path' => $path,
-			'name' => sanitize_file_name( $file['name'] ),
-			'size' => filesize( $path ),
-			'time' => time(),
-		);
-		if ( $old ) {
-			wp_delete_file( $old );
-		}
-		$said[] = array( 'success', $pack['name'] . ': new zip saved. Past buyers get this one too.' );
-	}
-
-	update_option( PIXELSLOTH_SHOP_OPTION, $set, false );
-	foreach ( array( 'live' => 'real money', 'test' => 'play money' ) as $mode => $name ) {
-		if ( $set[ $mode . '_id' ] && $set[ $mode . '_secret' ] ) {
-			$said[] = is_wp_error( pixelsloth_shop_paypal_token( $mode ) )
-				? array( 'error', 'PayPal didn\'t accept your ' . $name . ' keys. Copy both again and make sure they come from the ' . ( 'live' === $mode ? 'Live' : 'Sandbox' ) . ' side.' )
-				: array( 'success', 'PayPal accepted your ' . $name . ' keys.' );
-		}
-	}
-	pixelsloth_shop_refresh_page();
-	array_unshift( $said, array( 'success', 'Saved.' ) );
-	return $said;
-	// phpcs:enable
-}
-
-function pixelsloth_shop_page() {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		return;
-	}
-	$said = array();
-	if ( isset( $_POST['ps_shop_save'] ) && check_admin_referer( 'ps_shop' ) ) {
-		$said = pixelsloth_shop_save();
-	} elseif ( isset( $_POST['ps_shop_link'] ) && check_admin_referer( 'ps_shop' ) ) {
-		$order = get_post( absint( $_POST['ps_shop_link'] ) );
-		if ( $order && 'ps_shop_order' === $order->post_type ) {
-			$on = ! empty( $_POST['ps_shop_on'] );
-			update_post_meta( $order->ID, '_ps_until', $on ? time() + PIXELSLOTH_SHOP_DAYS * DAY_IN_SECONDS : 0 );
-			$said[] = array( 'success', $on ? 'That download link works for another ' . PIXELSLOTH_SHOP_DAYS . ' days.' : 'That download link is turned off.' );
-		}
-	}
-	$set    = pixelsloth_shop_settings();
-	$orders = get_posts(
-		array(
-			'post_type'   => 'ps_shop_order',
-			'post_status' => 'private',
-			'numberposts' => 100,
-		)
-	);
-	?>
-	<div class="wrap">
-		<h1>Pack Shop setup</h1>
-		<?php foreach ( $said as $note ) : ?>
-			<div class="notice notice-<?php echo esc_attr( $note[0] ); ?>"><p><?php echo esc_html( $note[1] ); ?></p></div>
-		<?php endforeach; ?>
-		<p><a href="<?php echo esc_url( home_url( '/shop/' ) ); ?>" target="_blank">See your shop page</a> | <a href="<?php echo esc_url( home_url( '/staff/#pack-shop' ) ); ?>">Prices, sales and opening the shop are in your Staff Hub</a></p>
-		<form method="post" enctype="multipart/form-data" autocomplete="off">
-			<?php wp_nonce_field( 'ps_shop' ); ?>
-			<h2>Packs</h2>
-			<table class="widefat striped" style="max-width:900px">
-				<thead><tr><th>Pack</th><th>Zip buyers get</th><th>Add or replace the zip</th></tr></thead>
-				<tbody>
-				<?php foreach ( pixelsloth_shop_packs() as $key => $pack ) : ?>
-					<tr>
-						<td><strong><?php echo esc_html( $pack['name'] ); ?></strong></td>
-						<td><?php echo pixelsloth_shop_file( $key ) ? esc_html( $set['files'][ $key ]['name'] . ' (' . size_format( $set['files'][ $key ]['size'] ) . ', ' . wp_date( 'j M Y', $set['files'][ $key ]['time'] ) . ')' ) : 'None yet, so it says "Coming soon"'; ?></td>
-						<td><input type="file" accept=".zip" name="zip_<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( $pack['name'] ); ?> zip"></td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-
-			<h2>PayPal keys</h2>
-			<p>You get these at <a href="https://developer.paypal.com/dashboard/applications" target="_blank" rel="noopener">developer.paypal.com</a>, under Apps &amp; Credentials. Never share the secret with anyone.</p>
-			<table class="form-table" role="presentation">
-				<?php foreach ( array( 'live' => 'Real money (Live)', 'test' => 'Play money (Sandbox)' ) as $mode => $label ) : ?>
-					<tr><th scope="row"><?php echo esc_html( $label ); ?></th><td>
-						<p><label>Client ID<br><input type="text" class="large-text code" name="<?php echo esc_attr( $mode ); ?>_id" value="<?php echo esc_attr( $set[ $mode . '_id' ] ); ?>" autocomplete="off" spellcheck="false"></label></p>
-						<p><label>Secret<br><input type="password" class="large-text code" name="<?php echo esc_attr( $mode ); ?>_secret" value="" autocomplete="new-password" placeholder="<?php echo $set[ $mode . '_secret' ] ? 'Saved. Leave this empty to keep it.' : ''; ?>"></label></p>
-					</td></tr>
-				<?php endforeach; ?>
-			</table>
-			<p><button type="submit" name="ps_shop_save" value="1" class="button button-primary button-hero">Save</button></p>
-		</form>
-
-		<h2>Sales</h2>
-		<?php if ( ! $orders ) : ?>
-			<p>No sales yet.</p>
-		<?php else : ?>
-			<p>The newest 100. To help a buyer, match the number on their PayPal receipt and send them the link.</p>
-			<table class="widefat striped">
-				<thead><tr><th>Date</th><th>Pack</th><th>Paid</th><th>PayPal receipt</th><th>Downloads</th><th>Download link</th><th></th></tr></thead>
-				<tbody>
-				<?php
-				foreach ( $orders as $order ) :
-					$on = time() < (int) get_post_meta( $order->ID, '_ps_until', true );
-					?>
-					<tr>
-						<td><?php echo esc_html( get_the_date( 'j M Y, g:ia', $order ) ); ?></td>
-						<td><?php echo esc_html( $order->post_title ); ?></td>
-						<td>$<?php echo esc_html( get_post_meta( $order->ID, '_ps_amount', true ) . ( 'test' === get_post_meta( $order->ID, '_ps_mode', true ) ? ' (test)' : '' ) ); ?></td>
-						<td><code><?php echo esc_html( get_post_meta( $order->ID, '_ps_capture', true ) ); ?></code></td>
-						<td><?php echo esc_html( (int) get_post_meta( $order->ID, '_ps_downloads', true ) ); ?></td>
-						<td><?php if ( $on ) : ?><input type="text" readonly class="code" style="width:100%" value="<?php echo esc_attr( pixelsloth_shop_download_url( $order ) ); ?>" onclick="this.select()" aria-label="Download link"><?php else : ?>Off<?php endif; ?></td>
-						<td><form method="post"><?php wp_nonce_field( 'ps_shop' ); ?><input type="hidden" name="ps_shop_on" value="<?php echo $on ? '' : '1'; ?>"><button class="button" name="ps_shop_link" value="<?php echo esc_attr( $order->ID ); ?>"><?php echo $on ? 'Turn off' : 'Turn back on'; ?></button></form></td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-		<?php endif; ?>
-	</div>
-	<?php
-}
-
-/* ---------- Staff Hub box (administrators): open or closed, prices, sale and how it's selling ---------- */
-
-add_action(
-	'admin_post_ps_shop_daily',
-	function () {
-		if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'ps_shop_daily' ) ) {
-			wp_die( 'Only administrators can change the shop.', '', array( 'response' => 403 ) );
-		}
-		set_transient( 'ps_shop_said_' . get_current_user_id(), pixelsloth_shop_save_daily( wp_unslash( $_POST ) ), MINUTE_IN_SECONDS );
-		wp_safe_redirect( home_url( '/staff/?shop=' . time() . '#pack-shop' ) );
-		exit;
-	}
-);
-
 /** Real sales since a date (site time zone): array( how many, dollars ). */
 function pixelsloth_shop_totals( $since ) {
 	$ids = get_posts(
@@ -781,89 +525,3 @@ function pixelsloth_shop_totals( $since ) {
 	}
 	return array( count( $ids ), $sum );
 }
-
-function pixelsloth_shop_panel() {
-	$set  = pixelsloth_shop_settings();
-	$sale = array_merge( array( 'pack' => '', 'percent' => 20, 'start' => '', 'end' => '', 'everywhere' => true ), $set['sale'] );
-	$name = 'ps_shop_said_' . get_current_user_id();
-	$said = get_transient( $name );
-	delete_transient( $name );
-	ob_start();
-	?>
-	<h2 class="wp-block-heading ps-staff-title" id="pack-shop">Pack shop</h2>
-	<form class="ps-shopbox" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-		<input type="hidden" name="action" value="ps_shop_daily">
-		<?php wp_nonce_field( 'ps_shop_daily' ); ?>
-		<?php foreach ( $said ? $said : array() as $note ) : ?>
-			<p class="ps-shopbox-note is-<?php echo esc_attr( $note[0] ); ?>" role="status"><?php echo esc_html( $note[1] ); ?></p>
-		<?php endforeach; ?>
-		<fieldset class="ps-shopbox-status">
-			<legend>Is the shop open?</legend>
-			<?php
-			foreach ( array(
-				'closed' => array( 'Closed', 'Only you see it' ),
-				'test'   => array( 'Testing', 'Only you, play money' ),
-				'open'   => array( 'Open', 'Everyone, real money' ),
-			) as $value => $label ) :
-				?>
-				<label><input type="radio" name="status" value="<?php echo esc_attr( $value ); ?>" <?php checked( $set['status'], $value ); ?>><span><b><?php echo esc_html( $label[0] ); ?></b><small><?php echo esc_html( $label[1] ); ?></small></span></label>
-			<?php endforeach; ?>
-		</fieldset>
-		<fieldset class="ps-shopbox-grid">
-			<legend>Sale</legend>
-			<label><span>On sale</span><select name="sale_pack">
-				<option value="">Nothing</option>
-				<option value="all" <?php selected( $sale['pack'], 'all' ); ?>>Every pack</option>
-				<?php foreach ( pixelsloth_shop_packs() as $key => $pack ) : ?>
-					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $sale['pack'], $key ); ?>><?php echo esc_html( $pack['name'] ); ?></option>
-				<?php endforeach; ?>
-			</select></label>
-			<label><span>Percent off</span><input type="number" name="sale_percent" min="1" max="90" value="<?php echo esc_attr( $sale['percent'] ); ?>"></label>
-			<label><span>First day (optional)</span><input type="date" name="sale_start" value="<?php echo esc_attr( $sale['start'] ); ?>"></label>
-			<label><span>Last day (optional)</span><input type="date" name="sale_end" value="<?php echo esc_attr( $sale['end'] ); ?>"></label>
-			<label class="ps-shopbox-wide"><input type="checkbox" name="sale_everywhere" value="1" <?php checked( ! empty( $sale['everywhere'] ) ); ?>> Show the sloth on every page, not just the shop</label>
-		</fieldset>
-		<fieldset class="ps-shopbox-grid">
-			<legend>Website prices</legend>
-			<?php foreach ( pixelsloth_shop_packs() as $key => $pack ) : ?>
-				<label><span><?php echo esc_html( $pack['name'] . ( pixelsloth_shop_file( $key ) ? '' : ' (no zip yet)' ) ); ?></span><input type="number" step="0.01" min="0.5" max="500" name="price_<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $pack['price'] ); ?>"></label>
-			<?php endforeach; ?>
-		</fieldset>
-		<?php
-		$month = pixelsloth_shop_totals( wp_date( 'Y-m-01 00:00:00' ) );
-		$all   = pixelsloth_shop_totals( '' );
-		?>
-		<p class="ps-shopbox-sold"><b><?php echo esc_html( $month[0] ); ?></b> sold this month ($<?php echo esc_html( number_format( $month[1], 2 ) ); ?>), <b><?php echo esc_html( $all[0] ); ?></b> in total ($<?php echo esc_html( number_format( $all[1], 2 ) ); ?>). Before PayPal fees.</p>
-		<div class="ps-shopbox-go">
-			<button type="submit" class="wp-element-button">Save shop</button>
-			<a href="<?php echo esc_url( home_url( '/shop/' ) ); ?>">See the shop</a>
-			<a href="<?php echo esc_url( admin_url( 'admin.php?page=pixelsloth-shop' ) ); ?>">Zips, PayPal keys and sales list</a>
-		</div>
-	</form>
-	<?php
-	return ob_get_clean();
-}
-
-// Added after the "Create" buttons like the Site alerts box, so it appears even if the Staff page was saved in the Site Editor.
-add_filter(
-	'do_shortcode_tag',
-	function ( $output, $tag, $attr ) {
-		static $done = false;
-		if ( $done || 'ps_staff_links' !== $tag || ! is_array( $attr ) || 'create' !== ( $attr['group'] ?? '' ) || ! current_user_can( 'manage_options' ) ) {
-			return $output;
-		}
-		$done = true;
-		return $output . '<div data-ps-shopbox></div>';
-	},
-	20,
-	3
-);
-
-// WordPress adds its own paragraphs to shortcode text, which would break the form. So the box goes in after that.
-add_filter(
-	'render_block_core/shortcode',
-	function ( $html ) {
-		return false !== strpos( $html, '<div data-ps-shopbox></div>' ) && current_user_can( 'manage_options' ) ? str_replace( '<div data-ps-shopbox></div>', pixelsloth_shop_panel(), $html ) : $html;
-	},
-	20
-);

@@ -1,0 +1,105 @@
+/* Staff shop page (/staff/shop/). Buttons, fields and stats come from style.css. */
+.ps-ss { display: grid; gap: 1.6rem; }
+.ps-ss > * { min-width: 0; margin: 0; }
+.ps-ss .ps-cstrip { gap: 0; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-surface); overflow: hidden; }
+.ps-ss .ps-cstat { flex: 1 1 auto; flex-direction: column; gap: 0; border: 0; border-right: 1px solid var(--ps-border); border-radius: 0; background: none; padding: 0.8rem 1.2rem; }
+.ps-ss .ps-cstat:last-child { border-right: 0; }
+.ps-ss .ps-cstat b { font-size: 1.3rem; }
+
+.ps-ss-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+.ps-ss-status button { padding: 0.8rem 1rem; border: 1px solid var(--ps-border); border-radius: 14px; background: var(--ps-surface); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.ps-ss-status button:hover { border-color: var(--ps-border-hot); }
+.ps-ss-status button[aria-pressed="true"] { border-color: var(--ps-red); background: rgba(239, 74, 86, 0.16); }
+.ps-ss-status b, .ps-ss-status small { display: block; }
+.ps-ss-status small { color: #b4b4bd; font-size: 0.85rem; }
+.ps-ss-status .ps-ss-said { grid-column: 1 / -1; }
+
+.ps-ss-box { min-width: 0; padding: 1.3rem 1.4rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius); background: var(--ps-surface); scroll-margin-top: 100px; }
+.ps-ss-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; margin-bottom: 1rem; }
+.ps-ss-head h2 { margin: 0 auto 0 0; font-size: 1.35rem; }
+.ps-ss .ps-ss-head .ps-field { width: min(100%, 260px); }
+.ps-ss .ps-insights { margin: 0; scroll-margin-top: 100px; }
+.ps-ss .ps-mini { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.ps-ss .ps-mini[hidden] { display: none; }
+.ps-ss .ps-mini:disabled, .ps-ss-status button:disabled { opacity: 0.6; cursor: wait; }
+.ps-ss .ps-field { box-sizing: border-box; width: 100%; padding: 0.6rem 0.8rem; font-size: 1rem; color-scheme: dark; }
+.ps-ss input.ps-field, .ps-ss select.ps-field { height: 46px; }
+.ps-ss :focus-visible { outline: 3px solid var(--ps-red-light); outline-offset: 2px; }
+
+.ps-ss-packs, .ps-ss-orders { margin: 0; padding: 0; list-style: none; }
+.ps-ss-pack { display: grid; grid-template-columns: 64px minmax(0, 1fr) 90px 70px auto; align-items: center; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--ps-border); }
+.ps-ss-pack img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
+.ps-ss-name b { display: block; margin-bottom: 0.2rem; }
+.ps-ss-price s { display: block; color: #a1a1aa; font-size: 0.85rem; }
+.ps-ss-sold { color: #d4d4d8; font-size: 0.9rem; }
+.ps-ss-do { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ps-ss-pill { display: inline-block; padding: 0.05rem 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #d4d4d8; font-size: 0.78rem; font-style: normal; }
+.ps-ss-pill.is-on { background: rgba(66, 190, 120, 0.2); color: #a7f0c4; }
+.ps-ss-pill.is-soon { background: rgba(245, 158, 11, 0.2); color: #fcd48a; }
+
+.ps-ss-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; gap: 1.6rem; }
+.ps-ss-orders { max-height: 480px; overflow-y: auto; }
+.ps-ss-orders li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 0; border-top: 1px solid var(--ps-border); }
+.ps-ss-orders li[hidden] { display: none; }
+.ps-ss-orders small { display: block; color: #b4b4bd; }
+.ps-ss-orders code { font-size: 0.8rem; }
+.ps-ss-tip, .ps-ss-empty { margin: 0 0 1rem; color: #b4b4bd; font-size: 0.9rem; }
+
+.ps-ss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.ps-ss-grid .is-wide { grid-column: 1 / -1; }
+.ps-ss-f > label { display: block; margin-bottom: 0.3rem; font-weight: 600; font-size: 0.92rem; }
+.ps-ss-f small { display: block; margin-top: 0.3rem; color: #b4b4bd; font-size: 0.82rem; }
+.ps-ss-check, .ps-ss-f > .ps-ss-check { display: flex; align-items: center; gap: 0.6rem; margin: 0.3rem 0 0; font-weight: 400; cursor: pointer; }
+.ps-ss-check[hidden] { display: none; }
+.ps-ss-check input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--ps-red); }
+.ps-ss-file img[data-picture] { display: block; max-width: 100%; height: 130px; margin-bottom: 0.5rem; border-radius: 10px; object-fit: contain; }
+.ps-ss-file img[hidden] { display: none; }
+.ps-ss-file p { margin: 0 0 0.5rem; font-size: 0.9rem; overflow-wrap: anywhere; }
+.ps-ss-file input[type="file"] { max-width: 100%; color: #b4b4bd; font: inherit; font-size: 0.85rem; }
+.ps-ss-file input::file-selector-button { margin-right: 0.7rem; padding: 0.5rem 0.9rem; border: 1px solid var(--ps-border-hot); border-radius: 10px; background: rgba(239, 74, 86, 0.14); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.ps-ss-pics { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.ps-ss-pics:not(:empty) { margin-bottom: 0.6rem; }
+.ps-ss-pics button { position: relative; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.ps-ss-pics img { display: block; width: 90px; height: 90px; border-radius: 10px; object-fit: cover; }
+.ps-ss-pics button::after { content: "\00d7"; position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(10, 10, 14, 0.85); color: #fff; font-size: 1.1rem; line-height: 1; }
+
+.ps-ss-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; margin-bottom: 1.2rem; }
+.ps-ss-keys fieldset { display: grid; gap: 0.8rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ps-ss-keys legend { margin-bottom: 0.5rem; padding: 0; font-weight: 700; }
+.ps-ss summary { font-weight: 700; cursor: pointer; }
+
+.ps-ss-win { box-sizing: border-box; width: min(820px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.5rem 1.6rem 0; border: 1px solid var(--ps-border-hot); border-radius: 20px; background: #17171c; color: #fff; overflow-y: auto; }
+.ps-ss-win::backdrop { background: rgba(5, 5, 8, 0.75); }
+.ps-ss-win h2 { margin: 0 0 1.1rem; font-size: 1.5rem; }
+.ps-ss-more { margin-bottom: 1.2rem; padding: 0.9rem 1rem; border: 1px solid var(--ps-border); border-radius: 14px; }
+.ps-ss-more[open] > .ps-ss-grid { margin-bottom: 0; }
+.ps-ss-more > p { margin: 0.6rem 0 1rem; color: #b4b4bd; font-size: 0.9rem; }
+.ps-ss-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0.9rem 0 1.1rem; border-top: 1px solid var(--ps-border); background: #17171c; }
+.ps-ss-bar .ps-mini { padding: 0.6rem 1.1rem; font-size: 0.95rem; }
+.ps-ss-bar .ps-mini--danger { margin-left: auto; }
+
+.ps-ss-said:empty { display: none; }
+.ps-ss-said p { margin: 0.6rem 0 0; padding: 0.7rem 1rem; border-radius: 12px; background: rgba(255, 255, 255, 0.1); }
+.ps-ss-said p.is-success { background: rgba(66, 190, 120, 0.2); }
+.ps-ss-said p.is-error { background: rgba(239, 74, 86, 0.25); }
+.ps-ss-win .ps-ss-said { margin-bottom: 1.2rem; }
+
+@media (max-width: 1000px) {
+	.ps-ss-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+	.ps-ss .ps-cstrip { grid-template-columns: 1fr 1fr; }
+	.ps-ss .ps-cstat { border-bottom: 1px solid var(--ps-border); }
+	.ps-ss .ps-cstat:nth-child(2n) { border-right: 0; }
+	.ps-ss .ps-cstat:last-child { grid-column: 1 / -1; border-bottom: 0; }
+	.ps-ss-status, .ps-ss-grid, .ps-ss-keys { grid-template-columns: minmax(0, 1fr); }
+	.ps-ss-box { padding: 1.1rem 1rem; }
+	.ps-ss-pack { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 0.6rem 0.8rem; }
+	.ps-ss-pack img { width: 56px; height: 56px; }
+	.ps-ss-sold { display: none; }
+	.ps-ss-pack .ps-ss-do { grid-column: 1 / -1; }
+	.ps-ss .ps-mini { box-sizing: border-box; min-height: 42px; padding-top: 0; padding-bottom: 0; }
+	.ps-ss-bar .ps-mini { padding-left: 0.9rem; padding-right: 0.9rem; font-size: 0.88rem; }
+	.ps-ss-pack .ps-ss-do .ps-mini { flex: 1 1 auto; text-align: center; }
+	.ps-ss-win { padding: 1.1rem 1rem 0; }
+}

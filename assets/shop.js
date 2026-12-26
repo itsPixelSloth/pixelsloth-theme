@@ -151,6 +151,16 @@
 		[ 'pointerup', 'pointercancel' ].forEach( function ( t ) { el.addEventListener( t, function () { drag = null; } ); } );
 	} );
 
+	// Count one look at this pack for the stats, once per visit. Staff don't count.
+	var page = document.querySelector( '.ps-packpage[data-seen]' );
+	if ( page && ! document.body.classList.contains( 'logged-in' ) ) {
+		var seenId = 'ps-seen-' + page.dataset.seen, counted = null;
+		try { counted = sessionStorage.getItem( seenId ); sessionStorage.setItem( seenId, '1' ); } catch ( e ) {}
+		if ( ! counted ) {
+			fetch( page.dataset.count, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( { pack: page.dataset.seen } ), keepalive: true } ).catch( function () {} );
+		}
+	}
+
 	// A pack's page: the small pictures switch the big one.
 	document.querySelectorAll( '.ps-gallery' ).forEach( function ( g ) {
 		var slides = g.querySelectorAll( 'figure' ), thumbs = g.querySelectorAll( '.ps-thumbs button' );
