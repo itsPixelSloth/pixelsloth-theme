@@ -24,6 +24,24 @@ function pixelsloth_shop_details( $key ) {
 	};
 	$tags_note = 'These are the tag pictures and their Nexo setup. You still need a rank plugin, such as LuckPerms, to give players their ranks.';
 	$details   = array(
+		'mini_me_plushies' => array(
+			'about'    => array( 'Turn yourself, your staff or your regulars into plushies. Drop in a normal Minecraft skin file, and the plushie wears it. You don\'t need to model or draw anything.', 'Each plushie sits down with its legs out and can be placed in the world like furniture. Hats and jackets on the skin show up in 3D.' ),
+			'pictures' => array( array( 'art', 'Plushies made from three different skins' ), array( 'more-plush-how.webp', 'A skin file goes in, a plushie comes out' ), array( 'spin:steve', 'A plushie from every side' ), array( 'more-plush-set.webp', 'The three examples and a blank plushie' ) ),
+			'lists'    => array(
+				array( '50 plushie slots', '25 with classic arms (like Steve) and 25 with slim arms (like Alex)' ),
+				array( '3 examples', 'Astronaut, frog and robot. The other 47 are blank and ready for your skins' ),
+				array( 'Files', 'Models, skin files, a ready-made Nexo config, an installation guide and a README' ),
+				array( 'Need more than 50?', 'The README shows how to add more' ),
+			),
+			'use'      => array(
+				array( 'Add a skin', 'Name the skin file after a slot, such as <code>classic_04.png</code>, and replace the blank one.' ),
+				array( 'Reload', 'Type <code>/nexo reload</code>, then rejoin and accept the resource pack.' ),
+				array( 'Get the plushie', 'Type <code>/nexo inventory</code> and pick it, or give one to a player with <code>/nexo give</code>.' ),
+			),
+			'folders'  => array( 'items', 'pack' ),
+			'needs'    => 'Nexo plugin',
+			'notes'    => array( 'Skins need to be 64x64. Older 64x32 skins have to be converted first.', 'The Steve plushie in the pictures shows what a skin looks like. It isn\'t one of the examples in the pack.' ),
+		),
 		'rank_tags_v2'  => array(
 			'about'    => array( 'Give every rank on your server its own tag. There are 32 pixel art tags for your staff team, your players and your supporters, all drawn in one matching style.', 'Each tag has rounded ends, a dark outline and a dotted pixel fade on the right side.' ),
 			'pictures' => array( array( 'art', 'All 32 rank tags' ), array( 'more-v2-chat.webp', 'Example of the tags in chat' ) ),

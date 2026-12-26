@@ -12,6 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function pixelsloth_shop_packs() {
 	$packs = array(
+		'mini_me_plushies' => array(
+			'name'   => 'Mini Me Plushies',
+			'price'  => '3.99',
+			'badge'  => 'New',
+			'text'   => 'Turn any Minecraft skin into a plushie for your server. No modeling needed.',
+			'inside' => array( '50 plushie slots', 'Any 64x64 skin', 'Set up for Nexo' ),
+		),
 		'rank_tags_v2' => array(
 			'name'   => 'Rank Tags V2',
 			'price'  => '3.99',
@@ -93,6 +100,9 @@ function pixelsloth_shop_art( $key ) {
 			break;
 		case 'wolf_armor':
 			$in = '<span class="ps-models">' . pixelsloth_shop_spin( 'hat', 'is-small' ) . pixelsloth_shop_spin( 'wolf' ) . pixelsloth_shop_spin( 'tail', 'is-small' ) . '</span>' . pixelsloth_shop_img( 'title-wolf.webp', 'ps-art-title' );
+			break;
+		case 'mini_me_plushies':
+			$in = '<span class="ps-models">' . pixelsloth_shop_spin( 'frog', 'is-small' ) . pixelsloth_shop_spin( 'steve' ) . pixelsloth_shop_spin( 'robot', 'is-small' ) . '</span>' . pixelsloth_shop_img( 'title-plushies.webp', 'ps-art-title' );
 			break;
 		default:
 			$in = '<span class="ps-models">' . pixelsloth_shop_spin( 'flower' ) . pixelsloth_shop_spin( 'knight' ) . pixelsloth_shop_spin( 'golden' ) . '</span>' . pixelsloth_shop_img( 'title-fantasy.webp', 'ps-art-title' );

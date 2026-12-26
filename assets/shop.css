@@ -14,6 +14,7 @@
 .ps-pack { --a: 88, 183, 255; display: flex; flex-direction: column; overflow: hidden; scroll-margin-top: 100px; border: 1px solid rgba(var(--a), 0.35); border-radius: 24px; background: radial-gradient(90% 60% at 50% 100%, rgba(var(--a), 0.14), transparent), var(--ps-surface); box-shadow: 0 30px 70px -45px rgb(var(--a)); transition: translate 0.2s, border-color 0.2s, box-shadow 0.2s; }
 .ps-pack:hover, .ps-pack.is-picked { translate: 0 -4px; border-color: rgb(var(--a)); box-shadow: 0 34px 80px -36px rgb(var(--a)); }
 .ps-packpage { --a: 88, 183, 255; }
+.ps-pack--mini_me_plushies { --a: 84, 160, 255; }
 .ps-pack--crate_keys { --a: 171, 116, 255; }
 .ps-pack--rank_tags { --a: 255, 92, 104; }
 .ps-pack--wolf_armor { --a: 196, 206, 220; }
@@ -41,8 +42,23 @@
 .ps-packs .ps-checks { display: flex; flex: none; flex-wrap: wrap; gap: 0.45rem; margin: 0.9rem 0 1.2rem; }
 .ps-packs .ps-checks li { margin: 0; padding: 0.25rem 0.7rem; border: 0; border-radius: 999px; background: rgba(var(--a), 0.15); color: #ececf0; font-size: 0.86rem; line-height: 1.5; }
 .ps-packs .ps-checks li::before { display: none; }
+/* When the custom work box would sit alone on the last row, it stretches across that row. */
+@media (min-width: 961px) {
+	.ps-packs .ps-pack--custom:nth-child(3n + 1) { grid-column: 1 / -1; flex-direction: row; }
+	.ps-pack--custom:nth-child(3n + 1) .ps-art { flex: 0 0 calc((100% - 3.2rem) / 3); }
+	.ps-packs .ps-pack--custom:nth-child(3n + 1) .ps-pack-body { justify-content: center; padding: 1.6rem 2.4rem; }
+	.ps-pack--custom:nth-child(3n + 1) .ps-pack-buy { width: min(100%, 26rem); margin-top: 0; }
+}
+@media (min-width: 721px) and (max-width: 960px) {
+	.ps-packs .ps-pack--custom:nth-child(2n + 1) { grid-column: 1 / -1; flex-direction: row; }
+	.ps-pack--custom:nth-child(2n + 1) .ps-art { flex: 0 0 calc((100% - 1.6rem) / 2); }
+	.ps-packs .ps-pack--custom:nth-child(2n + 1) .ps-pack-body { justify-content: center; }
+	.ps-pack--custom:nth-child(2n + 1) .ps-pack-buy { margin-top: 0; }
+}
+
 /* The moving picture on each pack. 1cqw = 1% of its width. */
 .ps-art { container-type: inline-size; position: relative; display: block; aspect-ratio: 3 / 2; background: url(shop/bg-blue.webp) 50% / cover; user-select: none; }
+.ps-art--mini_me_plushies { background-image: url(shop/bg-sky.webp); }
 .ps-art--crate_keys { background-image: url(shop/bg-purple.webp); }
 .ps-art--rank_tags { background-image: url(shop/bg-red.webp); }
 .ps-art--wolf_armor { background-image: url(shop/bg-grey.webp); }
@@ -56,6 +72,10 @@
 .ps-models { bottom: 15cqw; display: flex; align-items: flex-end; gap: 4.5cqw; }
 .ps-models .ps-spin { width: 21.5cqw; filter: drop-shadow(0 0.9cqw 0.7cqw rgba(0, 0, 0, 0.4)); }
 .ps-models .ps-spin.is-small { width: 20cqw; margin-bottom: 6cqw; }
+.ps-art--mini_me_plushies .ps-models { bottom: 19cqw; gap: 2cqw; }
+.ps-art--mini_me_plushies .ps-models .ps-spin { width: 30cqw; }
+.ps-art--mini_me_plushies .ps-models .is-small { width: 21cqw; margin-bottom: 1cqw; }
+.ps-art--mini_me_plushies .ps-art-title { width: 68cqw; bottom: 9cqw; }
 @keyframes ps-hop { 0% { transform: translateY(0); } 4% { transform: translateY(calc(-2 * var(--p))); } 12% { transform: translateY(0); } }
 .ps-spin { display: block; overflow: hidden; aspect-ratio: var(--ar); cursor: grab; touch-action: pan-y; }
 .ps-spin:active { cursor: grabbing; }
