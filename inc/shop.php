@@ -119,8 +119,8 @@ function pixelsloth_shop_card( $key, $pack, $tag = 'h2' ) {
 	}
 	return '<article class="ps-pack ps-pack--' . esc_attr( $key ) . '" id="' . esc_attr( str_replace( '_', '-', $key ) ) . '">' . pixelsloth_shop_art( $key )
 		. '<div class="ps-pack-body"><' . $tag . ' class="ps-pack-name"><a href="' . esc_url( pixelsloth_shop_url( $key ) ) . '">' . esc_html( $pack['name'] ) . '</a>' . ( empty( $pack['badge'] ) ? '' : ' <span class="ps-pack-badge">' . esc_html( $pack['badge'] ) . '</span>' ) . '</' . $tag . '>'
-		. '<p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p><ul class="ps-checks">' . $list . '</ul><span class="ps-pack-more" aria-hidden="true">More details</span>'
-		. '<div class="ps-pack-buy">' . pixelsloth_shop_price_html( $key, $pack ) . pixelsloth_shop_button( $key, $pack ) . '</div></div></article>';
+		. '<p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p><ul class="ps-checks">' . $list . '</ul>'
+		. '<div class="ps-pack-buy">' . pixelsloth_shop_price_html( $key, $pack ) . '<span class="ps-pack-more" aria-hidden="true">More details</span>' . pixelsloth_shop_button( $key, $pack ) . '</div></div></article>';
 }
 
 /** The checkout window. */

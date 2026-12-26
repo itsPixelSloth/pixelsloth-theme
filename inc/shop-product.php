@@ -123,13 +123,19 @@ add_action(
 	'init',
 	function () {
 		add_rewrite_rule( '^shop/([a-z0-9-]+)/?$', 'index.php?pagename=shop&ps_pack=$matches[1]', 'top' );
-		// WordPress keeps a saved list of addresses. Refresh it once so it knows these.
-		if ( '1' !== get_option( 'pixelsloth_shop_rules' ) ) {
-			flush_rewrite_rules( false );
-			update_option( 'pixelsloth_shop_rules', '1' );
-		}
 	},
 	20
+);
+// WordPress keeps a saved list of addresses, and that list can miss new ones
+// after an update. Add the pack pages whenever the list is read, so they always work.
+add_filter(
+	'option_rewrite_rules',
+	function ( $rules ) {
+		if ( ! is_array( $rules ) || ! $rules ) {
+			return $rules;
+		}
+		return array( '^shop/([a-z0-9-]+)/?$' => 'index.php?pagename=shop&ps_pack=$matches[1]' ) + $rules;
+	}
 );
 add_filter(
 	'redirect_canonical',

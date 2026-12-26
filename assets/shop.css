@@ -67,8 +67,11 @@
 .ps-pack-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 24px; }
 .ps-pack-name a:focus-visible { outline: none; }
 .ps-pack-name a:focus-visible::after { outline: 3px solid var(--ps-red-light); outline-offset: -3px; }
-.ps-pack-more { align-self: flex-start; margin: 0 0 1rem !important; padding-bottom: 1px; border-bottom: 1px solid rgba(var(--a), 0.6); color: #fff; font-size: 0.95rem; font-weight: 600; line-height: 1.4; }
-.ps-pack:hover .ps-pack-more { border-color: #fff; }
+.ps-pack-buy:has(.ps-pack-more) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.7rem; }
+.ps-pack-buy:has(.ps-pack-more) .ps-price { grid-column: 1 / -1; }
+.ps-pack-buy:has(.ps-pack-more) .ps-pack-btn { width: 100%; padding-inline: 0.5rem; }
+.ps-pack-more { display: grid; place-items: center; box-sizing: border-box; min-height: 52px; padding: 0 0.5rem; border: 1px solid rgba(var(--a), 0.55); border-radius: 12px; background: rgba(var(--a), 0.12); color: #fff; font-size: 0.95em; font-weight: 600; line-height: 1.2; text-align: center; transition: background 0.2s, border-color 0.2s; }
+.ps-pack:hover .ps-pack-more { border-color: rgb(var(--a)); background: rgba(var(--a), 0.26); }
 .ps-pack-buy .ps-pack-btn { position: relative; z-index: 2; }
 .ps-packs .ps-pack .ps-spin { cursor: inherit; }
 
