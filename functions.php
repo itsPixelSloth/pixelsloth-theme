@@ -627,6 +627,7 @@ require_once get_theme_file_path( 'inc/bot-extras.php' );
 require_once get_theme_file_path( 'inc/rgb-tool.php' );
 require_once get_theme_file_path( 'inc/shop.php' );
 require_once get_theme_file_path( 'inc/shop-pay.php' );
+require_once get_theme_file_path( 'inc/shop-product.php' );
 require_once get_theme_file_path( 'inc/menu-builder.php' );
 require_once get_theme_file_path( 'inc/calendar-feed.php' );
 require_once get_theme_file_path( 'inc/author-privacy.php' );

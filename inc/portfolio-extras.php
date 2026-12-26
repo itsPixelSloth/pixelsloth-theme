@@ -99,6 +99,8 @@ add_action(
 		if ( '' === trim( (string) $desc ) ) {
 			$desc = 'Custom Minecraft models, renders and asset packs.';
 		}
+		// Pack pages in the shop fill in their own.
+		list( 'title' => $title, 'desc' => $desc, 'url' => $url, 'img' => $img, 'w' => $w, 'h' => $h ) = apply_filters( 'pixelsloth_share', compact( 'title', 'desc', 'url', 'img', 'w', 'h' ) );
 
 		echo "\n<meta name=\"description\" content=\"" . esc_attr( $desc ) . "\" />\n";
 		echo '<meta property="og:site_name" content="' . esc_attr( $site ) . "\" />\n";

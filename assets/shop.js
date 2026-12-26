@@ -151,6 +151,17 @@
 		[ 'pointerup', 'pointercancel' ].forEach( function ( t ) { el.addEventListener( t, function () { drag = null; } ); } );
 	} );
 
+	// A pack's page: the small pictures switch the big one.
+	document.querySelectorAll( '.ps-gallery' ).forEach( function ( g ) {
+		var slides = g.querySelectorAll( 'figure' ), thumbs = g.querySelectorAll( '.ps-thumbs button' );
+		thumbs.forEach( function ( t, i ) {
+			t.addEventListener( 'click', function () {
+				slides.forEach( function ( s, n ) { s.hidden = n !== i; } );
+				thumbs.forEach( function ( o, n ) { o.setAttribute( 'aria-pressed', n === i ); } );
+			} );
+		} );
+	} );
+
 	// Sale pop-up. The full bubble shows once per visit, then only the sloth with a small tag. Closing it hides that sale for good.
 	var pop = document.querySelector( '.ps-pop' ), timer;
 	if ( ! pop ) { return; }
@@ -168,14 +179,11 @@
 	sloth.addEventListener( 'click', function () { open( pop.classList.contains( 'is-small' ) ); } );
 	pop.querySelector( '.ps-pop-x' ).addEventListener( 'click', function () { remember( 'localStorage' ); pop.remove(); } );
 	link.addEventListener( 'click', function ( e ) {
-		var card = link.hash && document.querySelector( link.hash );
+		var here = link.pathname === location.pathname && document.querySelector( '.ps-packpage, .ps-packs' );
 		open( false );
-		if ( ! card ) { return; } // On other pages the link opens the shop.
+		if ( ! here ) { return; } // On other pages the link opens the shop or the pack.
 		e.preventDefault();
-		card.scrollIntoView( { behavior: calm ? 'auto' : 'smooth', block: 'center' } );
-		card.querySelector( '.ps-pack-btn' ).focus( { preventScroll: true } );
-		card.classList.add( 'is-picked' );
-		setTimeout( function () { card.classList.remove( 'is-picked' ); }, 2200 );
+		here.scrollIntoView( { behavior: calm ? 'auto' : 'smooth', block: 'start' } );
 	} );
 	setTimeout( function () {
 		if ( ! pop.isConnected ) { return; }

@@ -110,11 +110,11 @@ add_action(
 		if ( 'all' === $sale['pack'] ) {
 			$title = 'Pack shop sale';
 			$text  = esc_html( 'Every pack is ' . $sale['percent'] . '% off' );
-			$link  = '';
+			$link  = home_url( '/shop/' );
 		} else {
 			$title = $packs[ $sale['pack'] ]['name'] . ' sale';
 			$text  = 'Now <b>$' . esc_html( pixelsloth_shop_price( $sale['pack'] ) ) . '</b> <s>$' . esc_html( $packs[ $sale['pack'] ]['price'] ) . '</s>';
-			$link  = '#' . str_replace( '_', '-', $sale['pack'] );
+			$link  = pixelsloth_shop_url( $sale['pack'] );
 		}
 		if ( ! empty( $sale['end'] ) ) {
 			$text .= esc_html( ' until ' . wp_date( 'M j', strtotime( $sale['end'] . ' 12:00' ) ) );
@@ -122,7 +122,7 @@ add_action(
 		// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $text is escaped above.
 		echo '<aside class="ps-pop" hidden data-sale="' . esc_attr( substr( md5( wp_json_encode( $sale ) ), 0, 8 ) ) . '" data-off="' . esc_attr( $sale['percent'] . '% off' ) . '" aria-label="Shop sale"><div class="ps-pop-say"><span class="ps-pop-off">' . esc_html( $sale['percent'] ) . '%<small>off</small></span>'
 			. '<div class="ps-pop-text"><strong>' . esc_html( $title ) . '</strong><span>' . $text . '</span></div>'
-			. '<a class="wp-element-button" href="' . esc_url( home_url( '/shop/' ) . $link ) . '">Get the deal</a><button type="button" class="ps-pop-x" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>'
+			. '<a class="wp-element-button" href="' . esc_url( $link ) . '">Get the deal</a><button type="button" class="ps-pop-x" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>'
 			. '<button type="button" class="ps-pop-sloth" aria-label="Show the sale" aria-expanded="true"><span class="ps-sloth" data-mood="wave"></span></button></aside>';
 		// phpcs:enable
 	},
@@ -437,7 +437,7 @@ function pixelsloth_shop_discord( $key, $price, $mode, $receipt ) {
 					'embeds'           => array(
 						array(
 							'title'       => $pack['name'] . ' for $' . $price,
-							'url'         => home_url( '/shop/#' . str_replace( '_', '-', $key ) ),
+							'url'         => pixelsloth_shop_url( $key ),
 							'description' => $test ? 'This is what a real sale will look like.' : '🎉 Nice work! That\'s **' . $month[0] . '** sold this month, **$' . number_format( $month[1], 2 ) . '** in total.',
 							'color'       => 0xFFC439,
 							'fields'      => array(

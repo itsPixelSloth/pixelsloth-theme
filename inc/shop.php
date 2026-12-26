@@ -3,7 +3,7 @@
  * Pack shop page (/shop/, templates/page-shop.html).
  *
  * [ps_shop] prints one card per pack, the how-to strip and the checkout window.
- * Payments, downloads and sales are in inc/shop-pay.php. The pack list is below: name, price, text and what's in the zip.
+ * Payments, downloads and sales are in inc/shop-pay.php. Each pack's own page is in inc/shop-product.php. The pack list is below: name, price, text and what's in the zip.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -100,6 +100,34 @@ function pixelsloth_shop_art( $key ) {
 	return '<div class="ps-art ps-art--' . esc_attr( $key ) . '">' . $in . '</div>';
 }
 
+/** The price, with the old price crossed out during a sale. */
+function pixelsloth_shop_price_html( $key, $pack ) {
+	$price = pixelsloth_shop_price( $key );
+	return '<p class="ps-price">$' . esc_html( $price ) . ( $price !== $pack['price'] ? ' <s>$' . esc_html( $pack['price'] ) . '</s>' : '' ) . '</p>';
+}
+
+/** The Buy now button. It opens the checkout window (assets/shop.js). */
+function pixelsloth_shop_button( $key, $pack ) {
+	return '<button type="button" class="wp-element-button ps-pack-btn" data-pack="' . esc_attr( $key ) . '" data-name="' . esc_attr( $pack['name'] ) . '" data-price="' . esc_attr( pixelsloth_shop_price( $key ) ) . '" data-img="' . esc_url( get_theme_file_uri( "assets/shop/$key.webp" ) ) . '"' . ( pixelsloth_shop_can_buy( $key ) ? '>Buy now' : ' disabled>Coming soon' ) . '</button>';
+}
+
+/** One pack in the grid. The whole box links to the pack's page. */
+function pixelsloth_shop_card( $key, $pack, $tag = 'h2' ) {
+	$list = '';
+	foreach ( $pack['inside'] as $line ) {
+		$list .= '<li>' . esc_html( $line ) . '</li>';
+	}
+	return '<article class="ps-pack ps-pack--' . esc_attr( $key ) . '" id="' . esc_attr( str_replace( '_', '-', $key ) ) . '">' . pixelsloth_shop_art( $key )
+		. '<div class="ps-pack-body"><' . $tag . ' class="ps-pack-name"><a href="' . esc_url( pixelsloth_shop_url( $key ) ) . '">' . esc_html( $pack['name'] ) . '</a>' . ( empty( $pack['badge'] ) ? '' : ' <span class="ps-pack-badge">' . esc_html( $pack['badge'] ) . '</span>' ) . '</' . $tag . '>'
+		. '<p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p><ul class="ps-checks">' . $list . '</ul><span class="ps-pack-more" aria-hidden="true">More details</span>'
+		. '<div class="ps-pack-buy">' . pixelsloth_shop_price_html( $key, $pack ) . pixelsloth_shop_button( $key, $pack ) . '</div></div></article>';
+}
+
+/** The checkout window. */
+function pixelsloth_shop_window() {
+	return '<dialog class="ps-buy" data-api="' . esc_url( rest_url( 'pixelsloth/v1/shop/' ) ) . '" data-nonce="' . ( is_user_logged_in() ? esc_attr( wp_create_nonce( 'wp_rest' ) ) : '' ) . '" data-discord="' . esc_url( pixelsloth_discord_invite() ) . '" aria-labelledby="ps-buy-title"><button type="button" class="ps-buy-x" aria-label="Close">&times;</button><div class="ps-buy-in"></div></dialog>';
+}
+
 add_shortcode(
 	'ps_shop',
 	function () {
@@ -108,23 +136,17 @@ add_shortcode(
 			return '<div class="ps-shop-soon"><span class="ps-sloth" data-mood="wave"></span><h2>The shop opens soon</h2><p>I\'m still stocking the shelves. Join my Discord to hear when it opens.</p><a class="wp-element-button" href="' . esc_url( pixelsloth_discord_invite() ) . '">Join the Discord</a></div>';
 		}
 		$status = pixelsloth_shop_settings()['status'];
-		$packs = pixelsloth_shop_packs();
+		$packs  = pixelsloth_shop_packs();
+
+		$out = 'open' === $status ? '' : '<p class="ps-shop-note">' . ( 'test' === $status ? 'Test mode: only you can see this page, and PayPal uses play money.' : 'The shop is closed. Only you can see this page.' ) . ' <a href="' . esc_url( home_url( '/staff/#pack-shop' ) ) . '">Change it in your Staff Hub</a></p>';
+		if ( pixelsloth_shop_current() ) {
+			return $out . pixelsloth_shop_product( pixelsloth_shop_current() ) . pixelsloth_shop_window();
+		}
 
 		// The packs.
-		$out = 'open' === $status ? '' : '<p class="ps-shop-note">' . ( 'test' === $status ? 'Test mode: only you can see this page, and PayPal uses play money.' : 'The shop is closed. Only you can see this page.' ) . ' <a href="' . esc_url( home_url( '/staff/#pack-shop' ) ) . '">Change it in your Staff Hub</a></p>';
 		$out .= '<div class="ps-packs">';
 		foreach ( $packs as $key => $pack ) {
-			$list  = '';
-			$price = pixelsloth_shop_price( $key );
-			$buy   = pixelsloth_shop_can_buy( $key );
-			foreach ( $pack['inside'] as $line ) {
-				$list .= '<li>' . esc_html( $line ) . '</li>';
-			}
-			$out .= '<article class="ps-pack ps-pack--' . esc_attr( $key ) . '" id="' . esc_attr( str_replace( '_', '-', $key ) ) . '">' . pixelsloth_shop_art( $key )
-				. '<div class="ps-pack-body"><h2>' . esc_html( $pack['name'] ) . ( empty( $pack['badge'] ) ? '' : ' <span class="ps-pack-badge">' . esc_html( $pack['badge'] ) . '</span>' ) . '</h2>'
-				. '<p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p><ul class="ps-checks">' . $list . '</ul>'
-				. '<div class="ps-pack-buy"><p class="ps-price">$' . esc_html( $price ) . ( $price !== $pack['price'] ? ' <s>$' . esc_html( $pack['price'] ) . '</s>' : '' ) . '</p>'
-				. '<button type="button" class="wp-element-button ps-pack-btn" data-pack="' . esc_attr( $key ) . '" data-name="' . esc_attr( $pack['name'] ) . '" data-price="' . esc_attr( $price ) . '" data-img="' . esc_url( get_theme_file_uri( "assets/shop/$key.webp" ) ) . '"' . ( $buy ? '>Buy now' : ' disabled>Coming soon' ) . '</button></div></div></article>';
+			$out .= pixelsloth_shop_card( $key, $pack );
 		}
 		// Custom work sits in the last box.
 		$out .= '<article class="ps-pack ps-pack--custom"><div class="ps-art ps-art--custom"><span class="ps-sloth" data-mood="wave"></span>' . pixelsloth_shop_img( 'title-custom.webp', 'ps-art-title' ) . '</div>'
@@ -142,6 +164,6 @@ add_shortcode(
 		}
 		$out .= '</ol>';
 
-		return $out . '<dialog class="ps-buy" data-api="' . esc_url( rest_url( 'pixelsloth/v1/shop/' ) ) . '" data-nonce="' . ( is_user_logged_in() ? esc_attr( wp_create_nonce( 'wp_rest' ) ) : '' ) . '" data-discord="' . esc_url( pixelsloth_discord_invite() ) . '" aria-labelledby="ps-buy-title"><button type="button" class="ps-buy-x" aria-label="Close">&times;</button><div class="ps-buy-in"></div></dialog>';
+		return $out . pixelsloth_shop_window();
 	}
 );

@@ -1,0 +1,281 @@
+<?php
+/**
+ * One page per pack: /shop/rank-tags-v2/ and so on.
+ *
+ * There are no extra WordPress pages for these. The Shop page answers these addresses too, and [ps_shop] prints the pack.
+ * Pictures and longer text for each pack are below. Names, prices and short text are in inc/shop.php.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * pictures: 'art' = the moving picture from the shop, 'spin:name' = a big model that turns, anything else = a file in assets/shop.
+ * lists:    what's in the pack. use: how to use it. notes: good to know before buying.
+ */
+function pixelsloth_shop_details( $key ) {
+	$tags_use = function ( $glyph ) {
+		return array(
+			array( 'In chat', 'Type the tag\'s shortcut, such as <code>:OWNER:</code> or <code>:DIAMOND:</code>.' ),
+			array( 'In a rank prefix, tab list or scoreboard', 'Use the Nexo tag, such as <code>&lt;glyph:' . $glyph . '&gt;</code>, anywhere Nexo glyphs work.' ),
+			array( 'Choose who can use them', 'Every tag has its own permission, such as <code>nexo.chattags.owner</code>.' ),
+		);
+	};
+	$tags_note = 'These are the tag pictures and their Nexo setup. You still need a rank plugin, such as LuckPerms, to give players their ranks.';
+	$details   = array(
+		'rank_tags_v2'  => array(
+			'about'    => array( 'Give every rank on your server its own tag. There are 32 pixel art tags for your staff team, your players and your supporters, all drawn in one matching style.', 'Each tag has rounded ends, a dark outline and a dotted pixel fade on the right side.' ),
+			'pictures' => array( array( 'art', 'All 32 rank tags' ), array( 'more-v2-chat.webp', 'Example of the tags in chat' ) ),
+			'lists'    => array(
+				array( '17 staff tags', 'Owner, Co-Owner, Manager, Admin, Sr. Mod, Mod, Jr. Mod, Helper, Trainee, Dev, Jr. Dev, Builder, Artist, Content, Events, Support, Staff' ),
+				array( '9 player ranks', 'Member, VIP, MVP, Copper, Iron, Gold, Diamond, Emerald, Celestial' ),
+				array( '6 community tags', 'Media, Booster, Partner, Veteran, Tester, Bot' ),
+				array( 'Files', 'PNG pictures, a ready-made Nexo config and a README' ),
+			),
+			'use'      => $tags_use( 'tagglyph_owner' ),
+			'folders'  => array( 'glyphs', 'pack' ),
+			'needs'    => 'Nexo plugin',
+			'notes'    => array( $tags_note ),
+		),
+		'wolf_armor'    => array(
+			'about'    => array( 'Dress your players up as wolves. You get a full wolf armor set, plus a 3D wolf hat and wolf tail to go with it.' ),
+			'pictures' => array( array( 'art', 'Wolf armor, hat and tail' ), array( 'spin:wolf', 'Wolf armor from every side' ), array( 'spin:hat', 'Wolf hat' ), array( 'spin:tail', 'Wolf tail' ), array( 'more-wolf-slots.webp', 'The armor in the inventory' ) ),
+			'lists'    => array(
+				array( 'Wolf armor', 'Helmet, chestplate, leggings and boots, each with its own item icon' ),
+				array( 'Cosmetics', '3D wolf hat and 3D wolf tail' ),
+				array( 'Files', 'Models, PNG textures, ready-made Nexo configs and a README' ),
+			),
+			'use'      => array( array( 'Get the items', 'Type <code>/nexo inventory</code> in game to find them all.' ) ),
+			'folders'  => array( 'items', 'pack' ),
+			'needs'    => 'Nexo plugin',
+			'version'  => '1.21.4 or newer',
+			'notes'    => array( 'The armor is as strong as chainmail. You can change that in the config files.' ),
+		),
+		'fantasy_armor' => array(
+			'about'    => array( 'Three full armor sets with very different looks: a pink Flower set, a blue and steel Knight set, and a Golden set with a crown.' ),
+			'pictures' => array( array( 'art', 'All three armor sets' ), array( 'spin:flower', 'Flower armor from every side' ), array( 'spin:knight', 'Knight armor from every side' ), array( 'spin:golden', 'Golden armor from every side' ), array( 'more-fantasy-slots.webp', 'The 12 item icons in the inventory' ) ),
+			'lists'    => array(
+				array( '3 armor sets', 'Flower, Knight and Golden, each with a helmet, chestplate, leggings and boots' ),
+				array( '12 item icons', 'One for every armor piece' ),
+				array( 'Files', 'PNG textures, ready-made Nexo configs and a README' ),
+				array( 'Not using Nexo?', 'The plain textures are in their own folder, so you can set them up in another plugin' ),
+			),
+			'use'      => array( array( 'Get the armor', 'Type <code>/nexo inventory</code> in game to find every piece.' ) ),
+			'folders'  => array( 'items', 'pack' ),
+			'needs'    => 'Nexo plugin',
+			'version'  => '1.21.4 or newer',
+			'notes'    => array( 'The armor is as strong as chainmail. The README shows how to make it iron, diamond or netherite strength.' ),
+		),
+		'crate_keys'    => array(
+			'about'    => array( 'Give every crate its own key. There are 10 crate keys in one matching style, so players can tell your crates apart by color.', 'Each key has a round, shaded handle and a wooden shaft. They\'re drawn at the classic 16x16 size, so they fit right in next to normal Minecraft items.' ),
+			'pictures' => array( array( 'art', 'All 10 crate keys' ), array( 'more-keys-slots.webp', 'The keys in the inventory' ) ),
+			'lists'    => array(
+				array( '10 crate keys', 'Red, Orange, Yellow, Green, Aqua, Light Blue, Dark Blue, Purple, Pink and Silver' ),
+				array( 'Names already set', 'Each key has its own name in game, such as Red Key' ),
+				array( 'Files', 'PNG pictures, a ready-made Nexo config and a README' ),
+			),
+			'use'      => array(
+				array( 'See them all', 'Type <code>/nexo inventory</code> in game.' ),
+				array( 'With your crates', 'Pick a key as the key item in any crate plugin that supports Nexo items.' ),
+			),
+			'folders'  => array( 'items', 'pack' ),
+			'needs'    => 'Nexo plugin',
+			'notes'    => array( 'The pack has the key items only. It doesn\'t include crates or a crate plugin.' ),
+		),
+		'rank_tags'     => array(
+			'about'    => array( 'Make your server\'s ranks easy to spot. There are 13 pixel art rank tags for your staff and players, each in its own color.', 'The lettering is bold and white with a bright border around every tag, so ranks stay readable even at chat size.' ),
+			'pictures' => array( array( 'art', 'All 13 rank tags' ), array( 'more-v1-chat.webp', 'Example of the tags in chat' ) ),
+			'lists'    => array(
+				array( '8 staff tags', 'Owner, Admin, Mod, Helper, Dev, Jr. Dev, Builder, Content' ),
+				array( '5 player ranks', 'Copper, Iron, Gold, Diamond, Celestial' ),
+				array( 'Files', 'PNG pictures, a ready-made Nexo config and a README' ),
+			),
+			'use'      => $tags_use( 'owner_tag' ),
+			'folders'  => array( 'glyphs', 'pack' ),
+			'needs'    => 'Nexo plugin',
+			'notes'    => array( $tags_note ),
+		),
+	);
+	return $details[ $key ];
+}
+
+/** The address of a pack's page. */
+function pixelsloth_shop_url( $key ) {
+	return home_url( '/shop/' . str_replace( '_', '-', $key ) . '/' );
+}
+
+/** The pack this page is about, or an empty string on the main shop page. */
+function pixelsloth_shop_current() {
+	$key = str_replace( '-', '_', (string) get_query_var( 'ps_pack' ) );
+	return isset( pixelsloth_shop_packs()[ $key ] ) ? $key : '';
+}
+
+/* ---------- Addresses ---------- */
+add_filter(
+	'query_vars',
+	function ( $vars ) {
+		$vars[] = 'ps_pack';
+		return $vars;
+	}
+);
+add_action(
+	'init',
+	function () {
+		add_rewrite_rule( '^shop/([a-z0-9-]+)/?$', 'index.php?pagename=shop&ps_pack=$matches[1]', 'top' );
+		// WordPress keeps a saved list of addresses. Refresh it once so it knows these.
+		if ( '1' !== get_option( 'pixelsloth_shop_rules' ) ) {
+			flush_rewrite_rules( false );
+			update_option( 'pixelsloth_shop_rules', '1' );
+		}
+	},
+	20
+);
+add_filter(
+	'redirect_canonical',
+	function ( $to ) {
+		return pixelsloth_shop_current() ? false : $to;
+	}
+);
+add_action(
+	'wp',
+	function () {
+		if ( get_query_var( 'ps_pack' ) && ! pixelsloth_shop_current() && ! is_admin() ) {
+			global $wp_query;
+			$wp_query->set_404();
+			status_header( 404 );
+			nocache_headers();
+		}
+	}
+);
+
+/* ---------- Browser tab, search engines and share previews ---------- */
+add_filter(
+	'document_title_parts',
+	function ( $parts ) {
+		$key = pixelsloth_shop_current();
+		if ( $key ) {
+			$parts['title'] = pixelsloth_shop_packs()[ $key ]['name'];
+		}
+		return $parts;
+	}
+);
+add_filter(
+	'get_canonical_url',
+	function ( $url ) {
+		$key = pixelsloth_shop_current();
+		return $key ? pixelsloth_shop_url( $key ) : $url;
+	}
+);
+add_filter(
+	'pixelsloth_share',
+	function ( $share ) {
+		$key = pixelsloth_shop_current();
+		if ( ! $key ) {
+			return $share;
+		}
+		$file = "assets/shop/$key.webp";
+		$size = getimagesize( get_theme_file_path( $file ) );
+		return array(
+			'title' => pixelsloth_shop_packs()[ $key ]['name'] . ' | ' . get_bloginfo( 'name' ),
+			'desc'  => pixelsloth_shop_packs()[ $key ]['text'],
+			'url'   => pixelsloth_shop_url( $key ),
+			'img'   => get_theme_file_uri( $file ),
+			'w'     => $size[0],
+			'h'     => $size[1],
+		) + $share;
+	}
+);
+
+/* ---------- The page ---------- */
+// The page title bar shows the pack's name.
+add_filter(
+	'render_block',
+	function ( $html, $block ) {
+		if ( 'core/heading' !== $block['blockName'] || 1 !== ( $block['attrs']['level'] ?? 2 ) || ! is_page( 'shop' ) || ! pixelsloth_shop_current() ) {
+			return $html;
+		}
+		return preg_replace( '#>[^<]*</h1>#', '>' . esc_html( pixelsloth_shop_packs()[ pixelsloth_shop_current() ]['name'] ) . '</h1>', $html );
+	},
+	10,
+	2
+);
+add_filter(
+	'body_class',
+	function ( $classes ) {
+		if ( pixelsloth_shop_current() ) {
+			$classes[] = 'ps-shop-product';
+		}
+		return $classes;
+	}
+);
+
+function pixelsloth_shop_product( $key ) {
+	$packs = pixelsloth_shop_packs();
+	$pack  = $packs[ $key ];
+	$more  = pixelsloth_shop_details( $key );
+	$code  = array( 'code' => array() );
+
+	// Pictures: one big, the rest as small buttons under it.
+	$slides = '';
+	$thumbs = '';
+	foreach ( $more['pictures'] as $i => $pic ) {
+		if ( 'art' === $pic[0] ) {
+			$in    = pixelsloth_shop_art( $key );
+			$small = str_replace( ' data-spin', '', $in );
+		} elseif ( 0 === strpos( $pic[0], 'spin:' ) ) {
+			$in    = '<div class="ps-art ps-art--' . esc_attr( $key ) . ' ps-art--one">' . pixelsloth_shop_spin( substr( $pic[0], 5 ) ) . '<small>Drag to turn</small></div>';
+			$small = '<span class="ps-art ps-art--' . esc_attr( $key ) . ' ps-art--one">' . str_replace( ' data-spin', '', pixelsloth_shop_spin( substr( $pic[0], 5 ) ) ) . '</span>';
+		} else {
+			$in    = pixelsloth_shop_img( $pic[0], 'ps-shot', $pic[1] );
+			$small = pixelsloth_shop_img( $pic[0] );
+		}
+		$slides .= '<figure' . ( $i ? ' hidden' : '' ) . '>' . $in . '<figcaption>' . esc_html( $pic[1] ) . '</figcaption></figure>';
+		$thumbs .= '<button type="button" aria-label="' . esc_attr( $pic[1] ) . '" aria-pressed="' . ( $i ? 'false' : 'true' ) . '">' . $small . '</button>';
+	}
+
+	$facts = array(
+		'Works with' => $more['needs'],
+		'Minecraft'  => $more['version'] ?? '',
+		'You get'    => 'One zip file',
+	);
+	$rows  = '';
+	foreach ( array_filter( $facts ) as $name => $value ) {
+		$rows .= '<div><dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( $value ) . '</dd></div>';
+	}
+
+	$about = '';
+	foreach ( $more['about'] as $line ) {
+		$about .= '<p>' . esc_html( $line ) . '</p>';
+	}
+	$inside = '';
+	foreach ( $more['lists'] as $line ) {
+		$inside .= '<li><strong>' . esc_html( $line[0] ) . '</strong><span>' . esc_html( $line[1] ) . '</span></li>';
+	}
+	$use = '';
+	foreach ( $more['use'] as $line ) {
+		$use .= '<li><strong>' . esc_html( $line[0] ) . '</strong><span>' . wp_kses( $line[1], $code ) . '</span></li>';
+	}
+	$notes = '';
+	foreach ( $more['notes'] as $line ) {
+		$notes .= '<li>' . esc_html( $line ) . '</li>';
+	}
+
+	$others = '';
+	foreach ( array_slice( array_diff( array_keys( $packs ), array( $key ) ), 0, 3 ) as $other ) {
+		$others .= pixelsloth_shop_card( $other, $packs[ $other ], 'h3' );
+	}
+
+	return '<a class="ps-back" href="' . esc_url( home_url( '/shop/' ) ) . '"><span aria-hidden="true">&larr;</span> All packs</a>'
+		. '<div class="ps-packpage ps-pack--' . esc_attr( $key ) . '">'
+		. '<div class="ps-gallery"><div class="ps-stage">' . $slides . '</div><div class="ps-thumbs">' . $thumbs . '</div></div>'
+		. '<aside class="ps-side"><p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p>' . pixelsloth_shop_price_html( $key, $pack ) . pixelsloth_shop_button( $key, $pack )
+		. '<p class="ps-side-note">Pay with PayPal or a card. Your download is ready right after you pay.</p><dl>' . $rows . '</dl>'
+		. '<a class="ps-discord" href="' . esc_url( pixelsloth_discord_invite() ) . '" target="_blank" rel="noopener">Questions? Ask on Discord</a></aside>'
+		. '<div class="ps-info"><section><h2>About this pack</h2>' . $about . '</section>'
+		. '<section><h2>What\'s included</h2><ul class="ps-lines">' . $inside . '</ul></section>'
+		. '<section><h2>How to install</h2><ol class="ps-steps"><li>Download and unzip the pack.</li><li>Drag the <code>' . implode( '</code> and <code>', array_map( 'esc_html', $more['folders'] ) ) . '</code> folders into your server\'s <code>plugins/Nexo</code> folder.</li><li>Restart your server.</li></ol></section>'
+		. '<section><h2>How to use it</h2><ul class="ps-lines">' . $use . '</ul></section>'
+		. '<section><h2>Before you buy</h2><ul class="ps-dots"><li>You need the Nexo plugin installed and working' . ( 'fantasy_armor' === $key ? ', unless you set up the plain textures yourself' : '' ) . '.</li>' . $notes . '<li>You can use and change the files for your own server. Please don\'t resell or share them.</li></ul></section></div></div>'
+		. '<h2 class="ps-others">More packs</h2><div class="ps-packs">' . $others . '</div>';
+}
