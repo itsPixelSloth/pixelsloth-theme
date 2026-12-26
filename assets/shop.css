@@ -175,7 +175,7 @@
 	.ps-pop-text { align-self: end; }
 	.ps-pop-text strong { font-size: 1rem; }
 	.ps-pop-text span { display: none; }
-	.ps-pop-say .wp-element-button { grid-area: 2 / 2; align-self: start; padding: 0.1rem 0 0.35rem; background: none; box-shadow: none; color: var(--ps-red-light); font-size: 0.95rem; text-decoration: underline; }
+	.ps-pop .ps-pop-say .wp-element-button { grid-area: 2 / 2; align-self: start; justify-self: start; margin-top: 0.3rem; padding: 0.4rem 0.95rem; border: 0; border-radius: 10px; box-shadow: none; font-size: 0.9rem; line-height: 1.35; }
 	.ps-pop-x { grid-area: 1 / 3 / 3; }
 }
 
