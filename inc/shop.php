@@ -151,7 +151,7 @@ add_shortcode(
 		// Custom work sits in the last box.
 		$out .= '<article class="ps-pack ps-pack--custom"><div class="ps-art ps-art--custom"><span class="ps-sloth" data-mood="wave"></span>' . pixelsloth_shop_img( 'title-custom.webp', 'ps-art-title' ) . '</div>'
 			. '<div class="ps-pack-body"><h2>Want your own?</h2><p class="ps-pack-text">I make custom models, armor, skins and tags to match your server.</p>'
-			. '<div class="ps-pack-buy"><a class="wp-element-button ps-pack-btn" href="' . esc_url( home_url( '/commission-info/' ) ) . '">See how ordering works</a></div></div></article></div>';
+			. '<div class="ps-pack-buy"><a class="ps-discord" href="' . esc_url( pixelsloth_discord_invite() ) . '" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 2h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-5l-5 4v-4H4a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2 5.2v2.6h2.4V7.2zm5.6 0v2.6H14V7.2z"/></svg>Discord</a><a class="wp-element-button ps-pack-btn" href="' . esc_url( home_url( '/commission-info/' ) ) . '">How to order</a></div></div></article></div>';
 
 		// How it works.
 		$out .= '<ol class="ps-how">';

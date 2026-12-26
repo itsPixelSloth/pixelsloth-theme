@@ -30,6 +30,7 @@
 .ps-pack-btn:focus-visible, .ps-buy :focus-visible, .ps-pop :focus-visible, .ps-faq summary:focus-visible { outline: 3px solid var(--ps-red-light); outline-offset: 3px; }
 
 .ps-pack--custom { --a: 54, 214, 176; }
+.ps-pack--custom .ps-pack-text { margin-bottom: 1.2rem; }
 .ps-pack--custom .ps-pack-btn { display: grid; place-items: center; }
 .ps-art.ps-art--custom { background-image: url(shop/bg-teal.webp); }
 .ps-art--custom .ps-sloth { --s: 0.95cqw; top: 12cqw; }
@@ -67,9 +68,9 @@
 .ps-pack-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 24px; }
 .ps-pack-name a:focus-visible { outline: none; }
 .ps-pack-name a:focus-visible::after { outline: 3px solid var(--ps-red-light); outline-offset: -3px; }
-.ps-pack-buy:has(.ps-pack-more) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.7rem; }
+.ps-pack-buy:has(.ps-pack-more, .ps-discord) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.7rem; }
 .ps-pack-buy:has(.ps-pack-more) .ps-price { grid-column: 1 / -1; }
-.ps-pack-buy:has(.ps-pack-more) .ps-pack-btn { width: 100%; padding-inline: 0.5rem; }
+.ps-pack-buy:has(.ps-pack-more, .ps-discord) .ps-pack-btn { width: 100%; padding-inline: 0.5rem; }
 .ps-pack-more { display: grid; place-items: center; box-sizing: border-box; min-height: 52px; padding: 0 0.5rem; border: 1px solid rgba(var(--a), 0.55); border-radius: 12px; background: rgba(var(--a), 0.12); color: #fff; font-size: 0.95em; font-weight: 600; line-height: 1.2; text-align: center; transition: background 0.2s, border-color 0.2s; }
 .ps-pack:hover .ps-pack-more { border-color: rgb(var(--a)); background: rgba(var(--a), 0.26); }
 .ps-pack-buy .ps-pack-btn { position: relative; z-index: 2; }
@@ -206,6 +207,7 @@
 .ps-buy .ps-buy-err:empty { display: none; }
 .ps-buy .ps-zip { display: grid; place-items: center; }
 .ps-discord { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 48px; margin: 0.9rem 0 0; border-radius: 14px; background: #5865f2; color: #fff !important; font-weight: 600; text-decoration: none; }
+.ps-pack-buy .ps-discord { box-sizing: border-box; min-height: 52px; margin: 0; padding: 0 0.5rem; border-radius: 12px; font-size: 0.95em; line-height: 1.2; }
 .ps-discord:hover { background: #6b77f5; }
 .ps-buy .ps-paypal { background: #ffc439; box-shadow: none; color: #111; font-weight: 700; }
 .ps-buy .ps-paypal:hover { background: #ffd062; }
