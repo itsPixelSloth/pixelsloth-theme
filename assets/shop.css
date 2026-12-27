@@ -245,3 +245,63 @@
 	.ps-pack { transition: none; }
 	.ps-bits { display: none; }
 }
+
+/* My Packs */
+.ps-mine-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem; margin: 0 0 1.2rem; color: #d4d4d8; }
+.ps-packtop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
+.ps-packtop .ps-back { margin: 0; }
+.ps-mine-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border: 1px solid var(--ps-border-hot); border-radius: 12px; color: #fff; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+.ps-mine-link:hover { background: rgba(255, 255, 255, 0.08); }
+.ps-mine { max-width: 940px; margin: 0 auto; }
+.ps-mine p { margin: 0; }
+.ps-mine a:not([class]) { color: #fff; }
+.ps-mine .ps-mine-small { color: #b9b9c2; font-size: 0.92rem; line-height: 1.55; }
+.ps-mine-wait { padding: 3rem 0; color: #d4d4d8; text-align: center; }
+.ps-mine-hi { display: flex; flex-direction: column; align-items: center; padding: 2.2rem 1rem 2.6rem; text-align: center; }
+.ps-mine-hi .ps-sloth { --s: 3px; }
+.ps-mine-hi h2 { margin: 1.2rem 0 0.5rem; font-size: 1.7rem; line-height: 1.25; }
+.ps-mine-hi p { max-width: 46ch; color: #d4d4d8; line-height: 1.6; }
+.ps-mine-hi .wp-element-button { margin-top: 1.3rem; }
+.ps-mine-hi .ps-mine-small { margin-top: 0.8rem; }
+.ps-mine-in { box-sizing: border-box; min-height: 54px; margin-top: 1.4rem; padding: 0 1.8rem; border: 0; cursor: pointer; font-family: inherit; font-size: 1.08rem; }
+.ps-mine button:disabled { opacity: 0.6; cursor: default; }
+.ps-mine :focus-visible, .ps-mine-link:focus-visible { outline: 3px solid var(--ps-red-light); outline-offset: 3px; }
+.ps-mine .ps-mine-said { margin-top: 0.7rem; color: var(--ps-red-light); }
+.ps-mine .ps-mine-said.is-good { color: #7fe0a8; }
+.ps-mine .ps-mine-said:empty { display: none; }
+.ps-mine-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ps-mine-top p { min-width: 0; overflow-wrap: anywhere; color: #d4d4d8; }
+.ps-mine-top b { color: #fff; }
+.ps-mine-out { flex: none; min-height: 44px; padding: 0 1rem; border: 1px solid var(--ps-border); border-radius: 12px; background: none; color: #d4d4d8; cursor: pointer; font: inherit; }
+.ps-mine-out:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.ps-mine-packs { display: grid; gap: 1rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.ps-mine-pack { --a: 88, 183, 255; display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; align-items: center; gap: 1.3rem; margin: 0; padding: 1rem; border: 1px solid var(--ps-border); border-radius: 20px; background: var(--ps-surface); }
+.ps-mine-pack img { display: block; width: 150px; height: 100px; border-radius: 12px; object-fit: cover; }
+.ps-mine-pack h3 { margin: 0 0 0.3rem; font-size: 1.25rem; line-height: 1.3; }
+.ps-mine-pack details { margin-top: 0.5rem; }
+.ps-mine-pack summary { width: fit-content; cursor: pointer; font-size: 0.95rem; }
+.ps-mine .ps-mine-news { margin-top: 0.4rem; color: #d4d4d8; font-size: 0.95rem; line-height: 1.55; white-space: pre-line; }
+.ps-mine-do { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; max-width: 11rem; }
+.ps-mine-do .ps-pack-btn { display: grid; place-items: center; min-width: 10rem; }
+.ps-mine-help { display: inline-flex; align-items: center; min-height: 36px; color: #d4d4d8; font-size: 0.93rem; }
+.ps-mine-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; margin-top: 1.2rem; padding: 1rem 1.2rem; border: 1px solid var(--ps-border-hot); border-radius: 20px; background: var(--ps-surface); }
+.ps-mine-found .ps-mine-said { flex-basis: 100%; margin: 0; }
+.ps-mine-add { margin-top: 1.8rem; border-top: 1px solid var(--ps-border); }
+.ps-mine-add summary { display: flex; align-items: center; min-height: 56px; cursor: pointer; font-weight: 600; }
+.ps-mine-add summary::before { content: "+"; width: 1.4rem; color: var(--ps-red-light); font-size: 1.4rem; line-height: 1; }
+.ps-mine-add[open] summary::before { content: "\2212"; }
+.ps-mine-add label { display: block; margin: 1rem 0 0.4rem; font-weight: 600; }
+.ps-mine-row { display: flex; gap: 0.7rem; max-width: 34rem; }
+.ps-mine-row .ps-field { box-sizing: border-box; flex: 1; min-width: 0; min-height: 50px; }
+.ps-buy .ps-buy-keep { display: grid; place-items: center; min-height: 48px; margin-top: 0.8rem; border: 1px solid var(--ps-border-hot); border-radius: 14px; color: #fff; font-weight: 600; text-decoration: none; }
+.ps-buy .ps-buy-keep:hover { background: rgba(255, 255, 255, 0.08); }
+.ps-buy .ps-buy-small a { color: #fff; }
+@media (max-width: 720px) {
+	.ps-mine-bar { justify-content: space-between; }
+	.ps-mine-pack { grid-template-columns: 96px minmax(0, 1fr); gap: 0.9rem 1rem; }
+	.ps-mine-pack img { width: 96px; height: 72px; }
+	.ps-mine-pack .ps-pack-badge { margin-left: 0; }
+	.ps-mine-do { grid-column: 1 / -1; max-width: none; }
+	.ps-mine-do .ps-pack-btn { width: 100%; }
+	.ps-mine-row { flex-direction: column; }
+}

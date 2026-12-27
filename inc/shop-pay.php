@@ -30,6 +30,9 @@ function pixelsloth_shop_settings() {
 			'dir'         => '',
 			'files'       => array(), // pack => array( path, name, size, time ).
 			'prices'      => array(),
+			'discord_id'     => '', // For signing in on My Packs (inc/shop-mine.php).
+			'discord_secret' => '',
+			'mine'           => false, // Is My Packs on for everyone?
 			'sale'        => array(), // pack (or "all"), percent, start, end, everywhere.
 		),
 		is_array( $saved ) ? $saved : array()
@@ -234,6 +237,12 @@ function pixelsloth_shop_download_url( $order ) {
 	);
 }
 
+/** The number to show a buyer. Orders from before 1.25.0 only have PayPal's receipt number. */
+function pixelsloth_shop_number( $order ) {
+	$code = get_post_meta( $order->ID, '_ps_code', true );
+	return $code ? $code : get_post_meta( $order->ID, '_ps_capture', true );
+}
+
 /** What the browser needs to show the "thank you" window. */
 function pixelsloth_shop_receipt( $order ) {
 	$pack  = get_post_meta( $order->ID, '_ps_pack', true );
@@ -243,7 +252,8 @@ function pixelsloth_shop_receipt( $order ) {
 		'pack'    => $pack,
 		'name'    => isset( $packs[ $pack ] ) ? $packs[ $pack ]['name'] : $order->post_title,
 		'price'   => get_post_meta( $order->ID, '_ps_amount', true ),
-		'receipt' => get_post_meta( $order->ID, '_ps_capture', true ),
+		'number'  => pixelsloth_shop_number( $order ),
+		'mine'    => '' !== get_post_meta( $order->ID, '_ps_buyer', true ),
 		'url'     => pixelsloth_shop_download_url( $order ),
 		'until'   => (int) get_post_meta( $order->ID, '_ps_until', true ),
 	);
@@ -272,10 +282,10 @@ function pixelsloth_shop_error( $code, $text, $status = 400 ) {
 	return new WP_Error( 'ps_shop_' . $code, $text, array( 'status' => $status ) );
 }
 
-/** At most 20 tries in 10 minutes per visitor, so nobody can flood PayPal through the site. */
-function pixelsloth_shop_too_many() {
+/** At most 20 tries in 10 minutes per visitor, so nobody can flood PayPal through the site or guess order numbers. */
+function pixelsloth_shop_too_many( $what = 'try' ) {
 	$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-	$name = 'ps_shop_try_' . substr( wp_hash( $ip ), 0, 16 );
+	$name = 'ps_shop_' . $what . '_' . substr( wp_hash( $ip ), 0, 16 );
 	$n    = (int) get_transient( $name );
 	set_transient( $name, $n + 1, 10 * MINUTE_IN_SECONDS );
 	return $n >= 20;
@@ -295,6 +305,11 @@ function pixelsloth_shop_start( WP_REST_Request $request ) {
 	if ( (string) $request['price'] !== $price ) {
 		return pixelsloth_shop_error( 'price', 'The price just changed to $' . $price . '. Refresh the page and try again.', 409 );
 	}
+	$buyer = pixelsloth_buyer();
+	if ( $buyer && isset( pixelsloth_buyer_packs( $buyer['id'] )[ $key ] ) ) {
+		return pixelsloth_shop_error( 'owned', 'You already own this pack. You can download it in My Packs any time.', 409 );
+	}
+	$code = pixelsloth_shop_new_code();
 	$mode = pixelsloth_shop_mode();
 	$page = home_url( '/shop/' );
 	$res  = pixelsloth_shop_paypal(
@@ -306,6 +321,7 @@ function pixelsloth_shop_start( WP_REST_Request $request ) {
 			'purchase_units' => array(
 				array(
 					'custom_id'   => $key,
+					'invoice_id'  => $code, // The buyer sees this one in their PayPal email.
 					'description' => $packs[ $key ]['name'] . ' (digital download)',
 					'amount'      => array(
 						'currency_code' => 'USD',
@@ -332,7 +348,7 @@ function pixelsloth_shop_start( WP_REST_Request $request ) {
 		foreach ( (array) ( $res[1]['links'] ?? array() ) as $link ) {
 			if ( in_array( $link['rel'], array( 'payer-action', 'approve' ), true ) ) {
 				// Remember the price and mode, so step 2 can check them even if the price or the shop changes meanwhile.
-				set_transient( 'ps_shop_new_' . $res[1]['id'], array( $key, $price, $mode ), DAY_IN_SECONDS );
+				set_transient( 'ps_shop_new_' . $res[1]['id'], array( $key, $price, $mode, $code, $buyer ), DAY_IN_SECONDS );
 				if ( 'live' === $mode && ! current_user_can( 'manage_options' ) ) {
 					pixelsloth_shop_count( $key, 'pay' );
 				}
@@ -361,6 +377,8 @@ function pixelsloth_shop_finish( WP_REST_Request $request ) {
 		return pixelsloth_shop_error( 'retry', 'That\'s a lot of tries. Wait 10 minutes, then press Try again.', 429 );
 	}
 	list( $key, $price, $mode ) = $new;
+	$code  = $new[3] ?? '';
+	$buyer = $new[4] ?? pixelsloth_buyer(); // Signed in with Discord? Then it goes in their My Packs.
 
 	$res = pixelsloth_shop_paypal( $mode, 'POST', '/v2/checkout/orders/' . $id . '/capture', new stdClass(), 'capture-' . $id );
 	if ( ! is_wp_error( $res ) && 422 === $res[0] ) {
@@ -406,19 +424,20 @@ function pixelsloth_shop_finish( WP_REST_Request $request ) {
 				'_ps_mode'    => $mode,
 				'_ps_key'     => bin2hex( random_bytes( 20 ) ),
 				'_ps_until'   => time() + PIXELSLOTH_SHOP_DAYS * DAY_IN_SECONDS,
-			),
+			) + ( $code ? array( '_ps_code' => $code ) : array() )
+			+ ( $buyer ? array( '_ps_buyer' => $buyer['id'], '_ps_buyer_name' => wp_slash( $buyer['name'] ) ) : array() ),
 		)
 	);
 	delete_option( 'ps_shop_lock_' . $id );
 	if ( ! $post ) {
 		return pixelsloth_shop_error( 'retry', 'Your payment went through, but the download isn\'t ready. Press Try again.', 503 );
 	}
-	pixelsloth_shop_discord( $key, $price, $mode, $paid['id'] );
+	pixelsloth_shop_discord( $key, $price, $mode, $paid['id'], $code );
 	return pixelsloth_shop_receipt( get_post( $post ) );
 }
 
 /** Post the sale in the staff Discord channel, next to the website updates. Gold, with the pack's picture, so it stands out. */
-function pixelsloth_shop_discord( $key, $price, $mode, $receipt ) {
+function pixelsloth_shop_discord( $key, $price, $mode, $receipt, $code = '' ) {
 	$dc = pixelsloth_discord_settings();
 	if ( ! pixelsloth_discord_valid_url( $dc['url'] ) || empty( $dc['events']['sales'] ) ) {
 		return;
@@ -443,11 +462,9 @@ function pixelsloth_shop_discord( $key, $price, $mode, $receipt ) {
 							'url'         => pixelsloth_shop_url( $key ),
 							'description' => $test ? 'This is what a real sale will look like.' : '🎉 Nice work! That\'s **' . $month[0] . '** sold this month, **$' . number_format( $month[1], 2 ) . '** in total.',
 							'color'       => 0xFFC439,
-							'fields'      => array(
-								array(
-									'name'  => 'PayPal receipt',
-									'value' => '`' . $receipt . '`',
-								),
+							'fields'      => array_merge(
+								$code ? array( array( 'name' => 'Order number', 'value' => '`' . $code . '`' ) ) : array(),
+								array( array( 'name' => 'PayPal receipt', 'value' => '`' . $receipt . '`' ) )
 							),
 							'image'       => array( 'url' => pixelsloth_shop_picture( $key )[0] ),
 							'timestamp'   => gmdate( 'c' ),
@@ -467,7 +484,7 @@ function pixelsloth_shop_send_zip() {
 	$order = get_post( absint( $_GET['order'] ?? 0 ) );
 	$key   = sanitize_text_field( wp_unslash( $_GET['key'] ?? '' ) );
 	// phpcs:enable
-	$help = ' <a href="' . esc_url( pixelsloth_discord_invite() ) . '">Message me on Discord</a> with your PayPal receipt and I\'ll sort it out.';
+	$help = ' <a href="' . esc_url( pixelsloth_discord_invite() ) . '">Message me on Discord</a> with your order number and I\'ll sort it out.';
 	if ( ! $order || 'ps_shop_order' !== $order->post_type || '' === $key || ! hash_equals( (string) get_post_meta( $order->ID, '_ps_key', true ), $key ) ) {
 		wp_die( 'This download link isn\'t right.' . wp_kses_post( $help ), 'Pack Shop', array( 'response' => 403 ) );
 	}
@@ -475,11 +492,18 @@ function pixelsloth_shop_send_zip() {
 		wp_die( 'This download link has ended.' . wp_kses_post( $help ), 'Pack Shop', array( 'response' => 410 ) );
 	}
 	$pack = get_post_meta( $order->ID, '_ps_pack', true );
-	$path = pixelsloth_shop_file( $pack );
-	if ( ! $path ) {
+	if ( ! pixelsloth_shop_file( $pack ) ) {
 		wp_die( 'The zip is missing right now.' . wp_kses_post( $help ), 'Pack Shop', array( 'response' => 503 ) );
 	}
 	update_post_meta( $order->ID, '_ps_downloads', 1 + (int) get_post_meta( $order->ID, '_ps_downloads', true ) );
+	pixelsloth_shop_stream_zip( $pack );
+}
+add_action( 'admin_post_ps_shop_zip', 'pixelsloth_shop_send_zip' );
+add_action( 'admin_post_nopriv_ps_shop_zip', 'pixelsloth_shop_send_zip' );
+
+/** Send a pack's zip to the browser. Whoever calls this has already checked that the visitor may have it. */
+function pixelsloth_shop_stream_zip( $pack ) {
+	$path = pixelsloth_shop_file( $pack );
 	while ( ob_get_level() ) {
 		ob_end_clean();
 	}
@@ -492,8 +516,6 @@ function pixelsloth_shop_send_zip() {
 	readfile( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
 	exit;
 }
-add_action( 'admin_post_ps_shop_zip', 'pixelsloth_shop_send_zip' );
-add_action( 'admin_post_nopriv_ps_shop_zip', 'pixelsloth_shop_send_zip' );
 
 /* ---------- The Shop link in the menu only shows once the shop is open ---------- */
 add_filter(

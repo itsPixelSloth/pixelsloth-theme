@@ -380,7 +380,7 @@ function pixelsloth_shop_product( $key ) {
 		$others .= pixelsloth_shop_card( $other, $its, 'h3' );
 	}
 
-	return '<a class="ps-back" href="' . esc_url( home_url( '/shop/' ) ) . '"><span aria-hidden="true">&larr;</span> All packs</a>'
+	return '<div class="ps-packtop"><a class="ps-back" href="' . esc_url( home_url( '/shop/' ) ) . '"><span aria-hidden="true">&larr;</span> All packs</a>' . pixelsloth_mine_link() . '</div>'
 		. '<div class="ps-packpage ps-pack--' . esc_attr( $key ) . '" data-seen="' . esc_attr( $key ) . '" data-count="' . esc_url( rest_url( 'pixelsloth/v1/shop/seen' ) ) . '"' . pixelsloth_shop_glow( $pack ) . '>'
 		. '<div class="ps-gallery"><div class="ps-stage">' . $slides . '</div><div class="ps-thumbs">' . $thumbs . '</div></div>'
 		. '<aside class="ps-side"><p class="ps-pack-text">' . esc_html( $pack['text'] ) . '</p>' . pixelsloth_shop_price_html( $key, $pack ) . pixelsloth_shop_button( $key, $pack )

@@ -399,6 +399,17 @@ function pixelsloth_shop_staff_page() {
 	}
 	$keys = '<p>You get these at <a href="https://developer.paypal.com/dashboard/applications" target="_blank" rel="noopener">developer.paypal.com</a>, under Apps &amp; Credentials. Never share the secret with anyone.</p><div class="ps-ss-keys">' . $keys . '</div><button type="submit" class="ps-mini ps-mini--hot">Save keys</button>';
 
+	// My Packs.
+	$back = pixelsloth_mine_redirect();
+	$mine = '<p>Buyers sign in with Discord on <a href="' . esc_url( pixelsloth_mine_url() ) . '" target="_blank">My Packs</a> and download everything they bought. It needs a free Discord app:</p><ol>'
+		. '<li>Go to <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">discord.com/developers/applications</a> and press New Application. Buyers see its name, so call it PixelSloth Studio.</li>'
+		. '<li>Open OAuth2 on the left. Under Redirects, add this address and save: <code>' . esc_html( $back ) . '</code> <button type="button" class="ps-mini" data-copy="' . esc_attr( $back ) . '">Copy address</button></li>'
+		. '<li>On that same page, copy the Client ID and the Client Secret into the boxes below. Never share the secret with anyone.</li></ol><div class="ps-ss-grid">'
+		. pixelsloth_shop_field( 'Client ID', 'discord_id', $set['discord_id'], 'type="text" inputmode="numeric" spellcheck="false" autocomplete="off"' )
+		. pixelsloth_shop_field( 'Client Secret', 'discord_secret', '', 'type="password" autocomplete="new-password" placeholder="' . ( $set['discord_secret'] ? 'Saved. Leave empty to keep it.' : '' ) . '"' )
+		. '<label class="ps-ss-check is-wide"><input type="checkbox" name="mine" value="1"' . checked( ! empty( $set['mine'] ), true, false ) . '> Show My Packs to everyone. While this is off, only you see it.</label></div>'
+		. '<button type="submit" class="ps-mini ps-mini--hot">Save</button>';
+
 	return '<div class="ps-ss" data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'ps_shop_staff' ) ) . '" data-install="' . esc_attr( pixelsloth_shop_details_text( pixelsloth_shop_details( '' ) )['install'] ) . '">'
 		. '<div class="ps-cstrip">' . $strip . '</div>'
 		. pixelsloth_shop_form( 'status', $status, 'ps-ss-status' )
@@ -407,6 +418,7 @@ function pixelsloth_shop_staff_page() {
 		. '<div class="ps-ss-two"><section class="ps-ss-box" id="sale"><div class="ps-ss-head"><h2>Sale</h2></div>' . pixelsloth_shop_form( 'sale', $sale_form ) . '</section>'
 		. pixelsloth_shop_orders_html() . '</div>'
 		. '<details class="ps-ss-box" id="paypal"><summary>PayPal keys</summary>' . pixelsloth_shop_form( 'keys', $keys ) . '</details>'
+		. '<details class="ps-ss-box" id="my-packs"' . ( pixelsloth_mine_ready() ? '' : ' open' ) . '><summary>My Packs and Discord sign-in</summary>' . pixelsloth_shop_form( 'mine', $mine ) . '</details>'
 		. pixelsloth_shop_pack_window() . pixelsloth_shop_update_window() . '</div>';
 }
 
@@ -418,19 +430,24 @@ function pixelsloth_shop_orders_html() {
 			'numberposts' => 200,
 		)
 	);
-	$out    = '<section class="ps-ss-box" id="orders"><div class="ps-ss-head"><h2>Orders</h2>' . ( $orders ? '<input type="search" class="ps-field" data-find placeholder="Search a receipt or pack" aria-label="Search orders">' : '' ) . '</div>';
+	$out    = '<section class="ps-ss-box" id="orders"><div class="ps-ss-head"><h2>Orders</h2>' . ( $orders ? '<input type="search" class="ps-field" data-find placeholder="Search orders" aria-label="Search orders">' : '' ) . '</div>';
 	if ( ! $orders ) {
 		return $out . '<p class="ps-ss-empty">No orders yet. They show up here after someone buys a pack.</p></section>';
 	}
-	$out .= '<p class="ps-ss-tip">To help a buyer, search for the number on their PayPal receipt, then copy their download link and send it to them.</p><ul class="ps-ss-orders">';
+	$out .= '<p class="ps-ss-tip">To help a buyer, search for their order number, then copy their download link and send it to them. Refunded someone? Turn their link off. That takes the pack out of their My Packs too.</p><ul class="ps-ss-orders">';
 	foreach ( $orders as $order ) {
 		$on      = time() < (int) get_post_meta( $order->ID, '_ps_until', true );
 		$receipt = get_post_meta( $order->ID, '_ps_capture', true );
 		$times   = (int) get_post_meta( $order->ID, '_ps_downloads', true );
-		$out    .= '<li data-text="' . esc_attr( strtolower( $order->post_title . ' ' . $receipt ) ) . '"><div><b>' . esc_html( $order->post_title ) . '</b> <span>$' . esc_html( get_post_meta( $order->ID, '_ps_amount', true ) ) . ( 'test' === get_post_meta( $order->ID, '_ps_mode', true ) ? ' <i class="ps-ss-pill is-off">Test</i>' : '' ) . '</span>'
-			. '<small>' . esc_html( get_the_date( 'j M Y, g:ia', $order ) ) . ', downloaded ' . $times . ( 1 === $times ? ' time' : ' times' ) . '</small><code>' . esc_html( $receipt ) . '</code></div>'
+		$code    = get_post_meta( $order->ID, '_ps_code', true );
+		$until   = (int) get_post_meta( $order->ID, '_ps_until', true );
+		$buyer   = get_post_meta( $order->ID, '_ps_buyer', true ) ? get_post_meta( $order->ID, '_ps_buyer_name', true ) : '';
+		$out    .= '<li data-text="' . esc_attr( strtolower( $order->post_title . ' ' . $code . ' ' . $receipt . ' ' . $buyer ) ) . '"><div><b>' . esc_html( $order->post_title ) . '</b> <span>$' . esc_html( get_post_meta( $order->ID, '_ps_amount', true ) ) . ( 'test' === get_post_meta( $order->ID, '_ps_mode', true ) ? ' <i class="ps-ss-pill is-off">Test</i>' : '' ) . '</span>'
+			. '<small>' . esc_html( get_the_date( 'j M Y, g:ia', $order ) ) . ', downloaded ' . $times . ( 1 === $times ? ' time' : ' times' ) . ( $buyer ? ', in <b>' . esc_html( $buyer ) . '</b>’s My Packs' : '' ) . '</small>' . ( $code ? '<code>' . esc_html( $code ) . '</code> ' : '' ) . '<code>' . esc_html( $receipt ) . '</code></div>'
 			. '<div class="ps-ss-do">' . ( $on ? '<button type="button" class="ps-mini" data-copy="' . esc_attr( pixelsloth_shop_download_url( $order ) ) . '">Copy link</button>' : '' )
-			. '<button type="button" class="ps-mini" data-link="' . (int) $order->ID . '" data-on="' . ( $on ? '' : '1' ) . '">' . ( $on ? 'Turn link off' : 'Turn link on' ) . '</button></div></li>';
+			. '<button type="button" class="ps-mini" data-link="' . (int) $order->ID . '" data-on="' . ( $on ? '' : '1' ) . '">' . ( $on ? 'Turn link off' : 'Turn link on' ) . '</button>'
+			. ( $until && ! $on ? '<button type="button" class="ps-mini" data-link="' . (int) $order->ID . '" data-on="">Stop downloads</button>' : '' )
+			. ( $buyer ? '<button type="button" class="ps-mini" data-unlink="' . (int) $order->ID . '">Take out of My Packs</button>' : '' ) . '</div></li>';
 	}
 	return $out . '</ul><p class="ps-ss-empty" data-none hidden>No order matches that.</p></section>';
 }
@@ -486,9 +503,12 @@ add_action(
 			'delete' => 'pixelsloth_shop_delete_pack',
 			'order'  => 'pixelsloth_shop_save_order',
 			'link'   => 'pixelsloth_shop_save_link',
+			'unlink' => 'pixelsloth_shop_save_unlink',
+			'mine'   => 'pixelsloth_shop_save_mine',
 		);
 		$said = isset( $jobs[ $do ] ) ? $jobs[ $do ]( $post ) : array( array( 'error', 'I don\'t know that button.' ) );
 		pixelsloth_shop_refresh_page();
+		pixelsloth_mine_refresh_page();
 		wp_send_json( array( 'said' => $said, 'ok' => ! in_array( 'error', array_column( $said, 0 ), true ) ) );
 	}
 );
@@ -600,7 +620,56 @@ function pixelsloth_shop_save_link( $post ) {
 	}
 	$on = ! empty( $post['on'] );
 	update_post_meta( $order->ID, '_ps_until', $on ? time() + PIXELSLOTH_SHOP_DAYS * DAY_IN_SECONDS : 0 );
-	return array( array( 'success', $on ? 'That link works for another ' . PIXELSLOTH_SHOP_DAYS . ' days.' : 'That link is turned off.' ) );
+	return array( array( 'success', $on ? 'That link works for another ' . PIXELSLOTH_SHOP_DAYS . ' days.' : 'That link is turned off, and the pack can\'t be downloaded from My Packs either.' ) );
+}
+
+/** Take an order out of someone's My Packs, for when the wrong person added it. */
+function pixelsloth_shop_save_unlink( $post ) {
+	$order = get_post( absint( $post['order'] ?? 0 ) );
+	if ( ! $order || 'ps_shop_order' !== $order->post_type ) {
+		return array( array( 'error', 'I can\'t find that order.' ) );
+	}
+	delete_post_meta( $order->ID, '_ps_buyer' );
+	delete_post_meta( $order->ID, '_ps_buyer_name' );
+	return array( array( 'success', 'Done. The right buyer can add it to their My Packs now.' ) );
+}
+
+/** The Discord keys for signing in on My Packs, and whether everyone can see it. */
+function pixelsloth_shop_save_mine( $post ) {
+	$set               = pixelsloth_shop_settings();
+	$set['discord_id'] = pixelsloth_shop_line( $post, 'discord_id' );
+	if ( '' !== pixelsloth_shop_line( $post, 'discord_secret' ) ) { // Left empty = keep the saved one.
+		$set['discord_secret'] = pixelsloth_shop_line( $post, 'discord_secret' );
+	}
+	if ( '' === $set['discord_id'] ) {
+		$set['discord_secret'] = '';
+	}
+	$wants = ! empty( $post['mine'] );
+	$works = false;
+	$said  = array( array( 'success', 'Keys saved.' ) );
+	if ( $set['discord_id'] && $set['discord_secret'] ) {
+		$res   = wp_remote_post(
+			'https://discord.com/api/oauth2/token',
+			array(
+				'timeout' => 20,
+				// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- this is how Discord wants the keys sent.
+				'headers' => array( 'Authorization' => 'Basic ' . base64_encode( $set['discord_id'] . ':' . $set['discord_secret'] ) ),
+				'body'    => array( 'grant_type' => 'client_credentials', 'scope' => 'identify' ),
+			)
+		);
+		$works = ! is_wp_error( $res ) && 200 === wp_remote_retrieve_response_code( $res );
+		if ( ! $works ) {
+			$said[] = array( 'error', is_wp_error( $res ) || wp_remote_retrieve_response_code( $res ) >= 429 ? 'Discord didn\'t answer. Wait a minute and press Save again.' : 'Discord didn\'t accept the keys. Copy the Client ID and Client Secret again.' );
+		}
+	} elseif ( $wants ) {
+		$said[] = array( 'error', 'Fill in both Discord keys before you turn My Packs on.' );
+	}
+	$set['mine'] = $wants && ( $works || ( $set['mine'] && $set['discord_secret'] ) );
+	update_option( PIXELSLOTH_SHOP_OPTION, $set, false );
+	if ( $works ) {
+		$said[] = array( 'success', $set['mine'] ? 'Discord accepted the keys. My Packs is on for everyone.' : 'Discord accepted the keys. Only you can see My Packs for now.' );
+	}
+	return $said;
 }
 
 function pixelsloth_shop_save_order( $post ) {
@@ -905,6 +974,11 @@ function pixelsloth_shop_delete_pack( $post ) {
 	}
 	if ( get_posts( array( 'post_type' => 'ps_shop_order', 'post_status' => 'private', 'numberposts' => 1, 'meta_key' => '_ps_pack', 'meta_value' => $key ) ) ) { // phpcs:ignore WordPress.DB.SlowDBQuery
 		return array( array( 'error', 'People have bought this pack and still need to download it. Hide it instead.' ) );
+	}
+	foreach ( pixelsloth_bot_buyers() as $own ) {
+		if ( isset( $own[ $key ] ) ) {
+			return array( array( 'error', 'People have bought this pack on Discord and can still download it here. Hide it instead.' ) );
+		}
 	}
 	$name = $saved['packs'][ $key ]['name'];
 	$file = pixelsloth_shop_file( $key );

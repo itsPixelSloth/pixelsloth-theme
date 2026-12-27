@@ -107,3 +107,6 @@
 	.ps-ss-pack .ps-ss-do .ps-mini { flex: 1 1 auto; text-align: center; }
 	.ps-ss-win { padding: 1.1rem 1rem 0; }
 }
+#my-packs ol { margin: 0 0 1.2rem; padding-left: 1.3rem; }
+#my-packs li { margin-bottom: 0.6rem; line-height: 1.6; }
+#my-packs code { overflow-wrap: anywhere; }

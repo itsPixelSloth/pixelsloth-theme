@@ -201,7 +201,7 @@ function pixelsloth_shop_card( $key, $pack, $tag = 'h2' ) {
 
 /** The checkout window. */
 function pixelsloth_shop_window() {
-	return '<dialog class="ps-buy" data-api="' . esc_url( rest_url( 'pixelsloth/v1/shop/' ) ) . '" data-nonce="' . ( is_user_logged_in() ? esc_attr( wp_create_nonce( 'wp_rest' ) ) : '' ) . '" data-discord="' . esc_url( pixelsloth_discord_invite() ) . '" aria-labelledby="ps-buy-title"><button type="button" class="ps-buy-x" aria-label="Close">&times;</button><div class="ps-buy-in"></div></dialog>';
+	return '<dialog class="ps-buy" data-api="' . esc_url( rest_url( 'pixelsloth/v1/shop/' ) ) . '" data-nonce="' . ( is_user_logged_in() ? esc_attr( wp_create_nonce( 'wp_rest' ) ) : '' ) . '" data-discord="' . esc_url( pixelsloth_discord_invite() ) . '" data-mine="' . ( pixelsloth_mine_visible() ? esc_url( pixelsloth_mine_url() ) : '' ) . '" aria-labelledby="ps-buy-title"><button type="button" class="ps-buy-x" aria-label="Close">&times;</button><div class="ps-buy-in"></div></dialog>';
 }
 
 add_shortcode(
@@ -220,7 +220,8 @@ add_shortcode(
 		}
 
 		// The packs.
-		$out .= '<div class="ps-packs">';
+		$link = pixelsloth_mine_link();
+		$out .= ( $link ? '<p class="ps-mine-bar">Bought something before? ' . $link . '</p>' : '' ) . '<div class="ps-packs">';
 		foreach ( $packs as $key => $pack ) {
 			$out .= pixelsloth_shop_card( $key, $pack );
 		}

@@ -629,6 +629,7 @@ require_once get_theme_file_path( 'inc/shop.php' );
 require_once get_theme_file_path( 'inc/shop-pay.php' );
 require_once get_theme_file_path( 'inc/shop-product.php' );
 require_once get_theme_file_path( 'inc/shop-staff.php' );
+require_once get_theme_file_path( 'inc/shop-mine.php' );
 require_once get_theme_file_path( 'inc/menu-builder.php' );
 require_once get_theme_file_path( 'inc/calendar-feed.php' );
 require_once get_theme_file_path( 'inc/author-privacy.php' );
@@ -713,6 +714,8 @@ add_filter(
 				'rgb'                    => 'rgb',
 				'page-shop'              => 'shop',
 				'shop'                   => 'shop',
+				'page-my-packs'          => 'shop',
+				'my-packs'               => 'shop',
 				'page-menu-builder'      => 'menus',
 				'menu-builder'           => 'menus',
 				'contact'                => 'contact',

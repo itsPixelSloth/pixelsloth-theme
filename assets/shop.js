@@ -8,6 +8,7 @@
 		body.innerHTML = html;
 		body.querySelectorAll( '[data-name]' ).forEach( function ( e ) { e.textContent = pack.name; } );
 		body.querySelectorAll( '[data-price]' ).forEach( function ( e ) { e.textContent = '$' + pack.price; } );
+		body.querySelectorAll( '[data-mine]' ).forEach( function ( e ) { e.href = box.dataset.mine; } );
 		body.querySelectorAll( '[data-img]' ).forEach( function ( e ) { e.src = pack.img; } );
 	}
 	var item = '<div class="ps-buy-item"><img data-img alt=""><div><strong data-name></strong><p class="ps-price" data-price></p></div></div>';
@@ -51,7 +52,7 @@
 			( old ? '<a class="wp-element-button ps-pack-btn ps-zip">Download the zip again</a><p class="ps-buy-small">Or buy it again:</p>' : '' ) +
 			'<button class="wp-element-button ps-pack-btn ps-paypal" type="button">Pay with PayPal or card</button>' +
 			'<p class="ps-buy-err" role="alert"></p>' +
-			'<p class="ps-buy-small">Your zip downloads right here after you pay.</p>' +
+			'<p class="ps-buy-small">Your zip downloads right here after you pay.' + ( box.dataset.mine ? ' Bought it before? It\'s in <a data-mine>My Packs</a>.' : '' ) + '</p>' +
 			discord( 'Need help? Join my Discord' ) +
 			'<p class="ps-buy-small">For use on your own server. Please don\'t resell or share the files.</p>' );
 		if ( old ) { body.querySelector( '.ps-zip' ).href = old.url; }
@@ -72,10 +73,12 @@
 	function done( sale ) {
 		show( say( 'wave', 'Thank you! Your pack is ready' ) + item +
 			'<a class="wp-element-button ps-pack-btn ps-zip">Download the zip</a>' +
-			'<p class="ps-buy-small">Save the file somewhere safe. This link works for 30 days. PayPal receipt: <b data-receipt></b></p>' +
+			( sale.mine ? '<p class="ps-buy-small">It\'s in <a data-mine>My Packs</a> too, so you can always get it again. Order number: <b data-number></b></p>' :
+				box.dataset.mine ? '<a class="ps-buy-keep" data-mine>Save it to My Packs</a><p class="ps-buy-small">Sign in with Discord, and you can download it again any time and get new versions. Without that, this link works for 30 days. Order number: <b data-number></b></p>' :
+				'<p class="ps-buy-small">Save the file somewhere safe. This link works for 30 days. Order number: <b data-number></b></p>' ) +
 			discord( 'Join my Discord for help' ) );
 		body.querySelector( '.ps-zip' ).href = sale.url;
-		body.querySelector( '[data-receipt]' ).textContent = sale.receipt;
+		body.querySelector( '[data-number]' ).textContent = sale.number;
 		var bits = document.createElement( 'span' ), colors = [ '#58b7ff', '#ab74ff', '#ff5c68', '#ffbe46', '#fffaf3' ];
 		bits.className = 'ps-bits';
 		for ( var i = 0; i < 36; i++ ) {

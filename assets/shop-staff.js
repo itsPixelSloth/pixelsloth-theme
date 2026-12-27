@@ -213,6 +213,18 @@
 		fresh( row, files );
 	} );
 
+	/* ---------- Copy buttons ---------- */
+
+	root.addEventListener( 'click', function ( e ) {
+		var b = e.target.closest( '[data-copy]' ), was = b && b.textContent;
+		if ( ! b ) { return; }
+		navigator.clipboard.writeText( b.dataset.copy ).then( function () {
+			b.textContent = 'Copied';
+			setTimeout( function () { b.textContent = was; }, 1500 );
+		}, function () { window.prompt( 'Copy this:', b.dataset.copy ); } );
+	} );
+	if ( location.hash === '#my-packs' ) { root.querySelector( '#my-packs' ).open = true; }
+
 	/* ---------- Orders ---------- */
 
 	var find = root.querySelector( '[data-find]' );
@@ -227,18 +239,11 @@
 	} );
 	root.querySelector( '.ps-ss-orders' ).addEventListener( 'click', function ( e ) {
 		var b = e.target.closest( 'button' );
-		if ( ! b ) { return; }
-		if ( b.dataset.copy ) {
-			navigator.clipboard.writeText( b.dataset.copy ).then( function () {
-				b.textContent = 'Copied';
-				setTimeout( function () { b.textContent = 'Copy link'; }, 1500 );
-			}, function () { window.prompt( 'Copy this link:', b.dataset.copy ); } );
-			return;
-		}
+		if ( ! b || b.dataset.copy ) { return; }
 		var data = new FormData();
-		data.append( 'do', 'link' );
-		data.append( 'order', b.dataset.link );
-		data.append( 'on', b.dataset.on );
+		data.append( 'do', b.dataset.unlink ? 'unlink' : 'link' );
+		data.append( 'order', b.dataset.unlink || b.dataset.link );
+		data.append( 'on', b.dataset.on || '' );
 		b.disabled = true;
 		send( data, top ).then( function ( j ) { if ( j.ok ) { again( j ); } else { b.disabled = false; } } );
 	} );
