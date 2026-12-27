@@ -101,9 +101,14 @@ function pixelsloth_shop_assets() {
 	wp_enqueue_script( 'pixelsloth-shop', get_theme_file_uri( 'assets/shop.js' ), array(), $version, array( 'strategy' => 'defer', 'in_footer' => true ) );
 }
 
+/** The address of a picture in the theme. Browsers keep pictures for a year, so the version makes them fetch changed ones. */
+function pixelsloth_shop_asset( $file ) {
+	return add_query_arg( 'ver', wp_get_theme()->get( 'Version' ), get_theme_file_uri( $file ) );
+}
+
 /** One picture from assets/shop. */
 function pixelsloth_shop_img( $file, $class = '', $alt = '' ) {
-	return '<img class="' . esc_attr( $class ) . '" src="' . esc_url( get_theme_file_uri( 'assets/shop/' . $file ) ) . '" alt="' . esc_attr( $alt ) . '" draggable="false">';
+	return '<img class="' . esc_attr( $class ) . '" src="' . esc_url( pixelsloth_shop_asset( 'assets/shop/' . $file ) ) . '" alt="' . esc_attr( $alt ) . '" draggable="false">';
 }
 
 /** A pack's picture for the checkout, share previews and Discord: array( address, width, height ). */
@@ -117,7 +122,7 @@ function pixelsloth_shop_picture( $key ) {
 	}
 	$file = is_file( get_theme_file_path( "assets/shop/$key.webp" ) ) ? "assets/shop/$key.webp" : 'assets/share-default.jpg';
 	$size = getimagesize( get_theme_file_path( $file ) );
-	return array( get_theme_file_uri( $file ), $size[0], $size[1] );
+	return array( pixelsloth_shop_asset( $file ), $size[0], $size[1] );
 }
 
 /** The style that gives an added pack its own color. */
@@ -145,7 +150,7 @@ function pixelsloth_shop_art( $key ) {
 		$out = '';
 		for ( $i = 0; $i < $count; $i++ ) {
 			$size = getimagesize( get_theme_file_path( "assets/shop/$prefix-$i.webp" ) );
-			$out .= '<img src="' . esc_url( get_theme_file_uri( "assets/shop/$prefix-$i.webp" ) ) . '" alt="" draggable="false" style="--w:' . round( $size[0] / 5.3, 1 ) . ';--i:' . $i . '">';
+			$out .= '<img src="' . esc_url( pixelsloth_shop_asset( "assets/shop/$prefix-$i.webp" ) ) . '" alt="" draggable="false" style="--w:' . round( $size[0] / 5.3, 1 ) . ';--i:' . $i . '">';
 		}
 		return $out;
 	};
