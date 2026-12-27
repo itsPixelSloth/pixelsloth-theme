@@ -7,15 +7,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const PIXELSLOTH_FONTS_URL = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap';
-
 add_action(
 	'after_setup_theme',
 	function () {
 		add_theme_support( 'editor-styles' );
 		add_theme_support( 'responsive-embeds' );
 		add_theme_support( 'post-thumbnails' );
-		add_editor_style( array( 'style.css', PIXELSLOTH_FONTS_URL ) );
+		add_editor_style( array( 'style.css', 'assets/fonts/fonts.css' ) );
 	}
 );
 
@@ -24,7 +22,7 @@ add_action(
 	function () {
 		$version = wp_get_theme()->get( 'Version' );
 
-		wp_enqueue_style( 'pixelsloth-fonts', PIXELSLOTH_FONTS_URL, array(), null );
+		wp_enqueue_style( 'pixelsloth-fonts', get_theme_file_uri( 'assets/fonts/fonts.css' ), array(), $version );
 		wp_enqueue_style( 'pixelsloth-style', get_stylesheet_uri(), array( 'pixelsloth-fonts' ), $version );
 		wp_enqueue_script(
 			'pixelsloth-js',
@@ -39,11 +37,30 @@ add_action(
 	}
 );
 
+/**
+ * Load a stylesheet only on pages that use it. Call it from a shortcode: those run before
+ * the page's <head>, so wait for the main styles and go after them to keep the right order.
+ */
+function pixelsloth_page_style( $name ) {
+	$load = function () use ( $name ) {
+		wp_enqueue_style( 'pixelsloth-' . $name, get_theme_file_uri( "assets/$name.css" ), array( 'pixelsloth-style' ), wp_get_theme()->get( 'Version' ) );
+	};
+	if ( did_action( 'wp_enqueue_scripts' ) ) {
+		$load();
+	} else {
+		add_action( 'wp_enqueue_scripts', $load, 20 );
+	}
+}
+
 // Lets the CSS know JavaScript is running, so scroll animations never hide content if JS fails.
 add_action(
 	'wp_head',
 	function () {
 		echo "<script>document.documentElement.classList.add('js');</script>\n";
+		// Start on the two main font files right away, so the text doesn't change shape while the page loads.
+		foreach ( array( 'space-grotesk', 'pixelify-sans' ) as $font ) {
+			echo '<link rel="preload" as="font" type="font/woff2" href="' . esc_url( get_theme_file_uri( "assets/fonts/$font-latin.woff2" ) ) . '" crossorigin>' . "\n";
+		}
 	},
 	1
 );
@@ -55,36 +72,11 @@ add_action(
 	}
 );
 
-/**
- * Posts in the "Blog" category automatically use the Blog Article layout.
- * Every other post uses the Portfolio showcase layout.
- * (You can also pick the layout by hand in the post's settings under "Template".)
- */
-add_filter(
-	'single_template_hierarchy',
-	function ( $templates ) {
-		if ( is_singular( 'post' ) && has_category( 'blog' ) ) {
-			array_unshift( $templates, 'single-blog.php' );
-		}
-		return $templates;
-	}
-);
-
-/**
- * Keep the two kinds of posts apart.
- * - Portfolio grids hide posts in the "Blog" category.
- * - The Blog page shows only posts in the "Blog" category.
- * If no "Blog" category exists yet, nothing is filtered.
- */
+// "More posts" grids leave out the post you're reading.
 add_filter(
 	'query_loop_block_query_vars',
 	function ( $query, $block ) {
 		$class = isset( $block->parsed_block['attrs']['className'] ) ? $block->parsed_block['attrs']['className'] : '';
-		$blog  = get_category_by_slug( 'blog' );
-
-		if ( $blog && pixelsloth_is_portfolio_query_block( $block ) ) {
-			$query['category__not_in'] = array_merge( isset( $query['category__not_in'] ) ? (array) $query['category__not_in'] : array(), array( $blog->term_id ) );
-		}
 
 		if ( false !== strpos( $class, 'ps-q-more' ) ) {
 			$current = get_the_ID();
@@ -97,19 +89,6 @@ add_filter(
 	},
 	10,
 	2
-);
-
-add_action(
-	'pre_get_posts',
-	function ( $q ) {
-		if ( is_admin() || ! $q->is_main_query() || ! $q->is_home() ) {
-			return;
-		}
-		$blog = get_category_by_slug( 'blog' );
-		if ( $blog ) {
-			$q->set( 'cat', $blog->term_id );
-		}
-	}
 );
 
 /**
@@ -276,13 +255,7 @@ add_filter(
 add_shortcode(
 	'ps_filters',
 	function () {
-		$tax   = pixelsloth_portfolio_taxonomy();
-		$args  = array( 'taxonomy' => $tax, 'hide_empty' => true );
-		$blog  = get_category_by_slug( 'blog' );
-		if ( 'category' === $tax && $blog ) {
-			$args['exclude'] = array( $blog->term_id );
-		}
-		$terms = get_terms( $args );
+		$terms = get_terms( array( 'taxonomy' => pixelsloth_portfolio_taxonomy(), 'hide_empty' => true ) );
 		$now   = pixelsloth_portfolio_current_pcat();
 		$out   = '<div class="ps-filters">';
 		if ( ! $now ) {
@@ -544,29 +517,6 @@ function pixelsloth_portfolio_type_any() {
 	return '';
 }
 
-// "New Blog Post" opens the editor with the Blog category already ticked.
-add_action(
-	'wp_insert_post',
-	function ( $post_id, $post ) {
-		if ( 'auto-draft' !== $post->post_status || 'post' !== $post->post_type || empty( $_GET['ps_blog'] ) || ! current_user_can( 'edit_posts' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			return;
-		}
-		$term = get_category_by_slug( 'blog' );
-		if ( ! $term ) {
-			$new = wp_insert_term( 'Blog', 'category', array( 'slug' => 'blog' ) );
-			if ( is_wp_error( $new ) ) {
-				return;
-			}
-			$term_id = (int) $new['term_id'];
-		} else {
-			$term_id = (int) $term->term_id;
-		}
-		wp_set_post_categories( $post_id, array( $term_id ) );
-	},
-	10,
-	2
-);
-
 // [ps_staff_hello]
 add_shortcode(
 	'ps_staff_hello',
@@ -589,7 +539,7 @@ add_shortcode(
 		$items = array();
 
 		if ( 'create' === $atts['group'] ) {
-			$items[] = array( '✍️', 'New Blog Post', 'Write an article. It is filed under Blog automatically.', admin_url( 'post-new.php?ps_blog=1' ), 'edit_posts' );
+			$items[] = array( '✍️', 'New Blog Post', 'Write an article for the Blog page.', admin_url( 'post-new.php' ), 'edit_posts' );
 			$items[] = array( '🎨', 'New Portfolio Item', 'Add a new creation to the portfolio.', admin_url( $cpt ? 'post-new.php?post_type=' . $cpt : 'post-new.php' ), 'edit_posts' );
 			$items[] = array( '📄', 'New Page', 'Build a new page.', admin_url( 'post-new.php?post_type=page' ), 'publish_pages' );
 			$items[] = array( '🖼️', 'Upload Media', 'Add images and files to the library.', admin_url( 'media-new.php' ), 'upload_files' );
@@ -633,6 +583,7 @@ require_once get_theme_file_path( 'inc/shop-mine.php' );
 require_once get_theme_file_path( 'inc/menu-builder.php' );
 require_once get_theme_file_path( 'inc/calendar-feed.php' );
 require_once get_theme_file_path( 'inc/author-privacy.php' );
+require_once get_theme_file_path( 'inc/old-links.php' );
 
 /**
  * Discord server invite. One link, set in the Staff Hub ("Discord server invite" in the Discord box, administrators only),

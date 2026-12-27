@@ -406,10 +406,18 @@ function pixelsloth_shop_finish( WP_REST_Request $request ) {
 	}
 
 	// Two tabs can get here at once: only the first one saves the sale.
-	if ( ! add_option( 'ps_shop_lock_' . $id, 1, '', false ) ) {
+	if ( ! add_option( 'ps_shop_lock_' . $id, time(), '', false ) ) {
 		sleep( 1 );
 		$order = pixelsloth_shop_order( $id );
-		return $order ? pixelsloth_shop_receipt( $order ) : pixelsloth_shop_error( 'retry', 'Almost there. Press Try again.', 503 );
+		if ( $order ) {
+			return pixelsloth_shop_receipt( $order );
+		}
+		// If the first one stopped halfway, someone who paid would be stuck. After a minute, one new try may take over.
+		global $wpdb;
+		$took_over = $wpdb->query( $wpdb->prepare( "UPDATE $wpdb->options SET option_value = %d WHERE option_name = %s AND option_value + 0 < %d", time(), 'ps_shop_lock_' . $id, time() - MINUTE_IN_SECONDS ) );
+		if ( ! $took_over ) {
+			return pixelsloth_shop_error( 'retry', 'Almost there. Wait a minute, then press Try again.', 503 );
+		}
 	}
 	$post = wp_insert_post(
 		array(

@@ -101,14 +101,18 @@ function pixelsloth_shop_assets() {
 	wp_enqueue_script( 'pixelsloth-shop', get_theme_file_uri( 'assets/shop.js' ), pixelsloth_mine_visible() ? array( 'pixelsloth-account' ) : array(), $version, array( 'strategy' => 'defer', 'in_footer' => true ) );
 }
 
-/** The address of a picture in the theme. Browsers keep pictures for a year, so the version makes them fetch changed ones. */
+/** The address of a file in the theme. Browsers keep files for a year. The mark at the end comes from the file itself, so they fetch it again only when it changed. */
 function pixelsloth_shop_asset( $file ) {
-	return add_query_arg( 'ver', wp_get_theme()->get( 'Version' ), get_theme_file_uri( $file ) );
+	static $marks = array();
+	if ( ! isset( $marks[ $file ] ) ) {
+		$marks[ $file ] = substr( md5_file( get_theme_file_path( $file ) ), 0, 8 );
+	}
+	return add_query_arg( 'ver', $marks[ $file ], get_theme_file_uri( $file ) );
 }
 
 /** One picture from assets/shop. */
 function pixelsloth_shop_img( $file, $class = '', $alt = '' ) {
-	return '<img class="' . esc_attr( $class ) . '" src="' . esc_url( pixelsloth_shop_asset( 'assets/shop/' . $file ) ) . '" alt="' . esc_attr( $alt ) . '" draggable="false">';
+	return '<img class="' . esc_attr( $class ) . '" src="' . esc_url( pixelsloth_shop_asset( 'assets/shop/' . $file ) ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy" decoding="async" draggable="false">';
 }
 
 /** A pack's picture for the checkout, share previews and Discord: array( address, width, height ). */
@@ -144,13 +148,13 @@ function pixelsloth_shop_art( $key ) {
 		$pic  = pixelsloth_shop_picture( $key );
 		$back = empty( $pack['picture'] ) ? '' : wp_get_attachment_image_url( $pack['picture'], 'medium' );
 		$wide = $pic[2] && $pic[1] / $pic[2] > 1.4 && $pic[1] / $pic[2] < 1.6;
-		return '<div class="ps-art ps-art--pic">' . ( $wide || ! $back ? '' : '<img class="ps-art-back" src="' . esc_url( $back ) . '" alt="" draggable="false">' ) . '<img src="' . esc_url( $pic[0] ) . '" alt="" draggable="false"' . ( $wide ? ' class="is-wide"' : '' ) . '></div>';
+		return '<div class="ps-art ps-art--pic">' . ( $wide || ! $back ? '' : '<img class="ps-art-back" src="' . esc_url( $back ) . '" alt="" loading="lazy" decoding="async" draggable="false">' ) . '<img src="' . esc_url( $pic[0] ) . '" alt="" loading="lazy" decoding="async" draggable="false"' . ( $wide ? ' class="is-wide"' : '' ) . '></div>';
 	}
 	$rows = function ( $prefix, $count ) {
 		$out = '';
 		for ( $i = 0; $i < $count; $i++ ) {
 			$size = getimagesize( get_theme_file_path( "assets/shop/$prefix-$i.webp" ) );
-			$out .= '<img src="' . esc_url( pixelsloth_shop_asset( "assets/shop/$prefix-$i.webp" ) ) . '" alt="" draggable="false" style="--w:' . round( $size[0] / 5.3, 1 ) . ';--i:' . $i . '">';
+			$out .= '<img src="' . esc_url( pixelsloth_shop_asset( "assets/shop/$prefix-$i.webp" ) ) . '" alt="" loading="lazy" decoding="async" draggable="false" style="--w:' . round( $size[0] / 5.3, 1 ) . ';--i:' . $i . '">';
 		}
 		return $out;
 	};
@@ -222,8 +226,10 @@ add_shortcode(
 		// The packs.
 		$link = pixelsloth_mine_link();
 		$out .= ( $link ? '<p class="ps-mine-bar">Bought something before? ' . $link . '</p>' : '' ) . '<div class="ps-packs">';
+		$n = 0;
 		foreach ( $packs as $key => $pack ) {
-			$out .= pixelsloth_shop_card( $key, $pack );
+			$card = pixelsloth_shop_card( $key, $pack );
+			$out .= $n++ < 3 ? str_replace( ' loading="lazy"', '', $card ) : $card; // The first row loads right away, the rest when it's scrolled to.
 		}
 		// Custom work sits in the last box.
 		$out .= '<article class="ps-pack ps-pack--custom"><div class="ps-art ps-art--custom"><span class="ps-sloth" data-mood="wave"></span>' . pixelsloth_shop_img( 'title-custom.webp', 'ps-art-title' ) . '</div>'

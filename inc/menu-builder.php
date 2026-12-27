@@ -24,6 +24,7 @@ add_shortcode(
 	'ps_menu_builder',
 	function () {
 		$ver = wp_get_theme()->get( 'Version' );
+		pixelsloth_page_style( 'menu-builder' );
 		wp_enqueue_script( 'pixelsloth-js-yaml', 'https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js', array(), '4.1.0', array( 'strategy' => 'defer', 'in_footer' => true ) );
 		wp_enqueue_script( 'pixelsloth-jszip', 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', array(), '3.10.1', array( 'strategy' => 'defer', 'in_footer' => true ) );
 		wp_enqueue_script(
@@ -92,7 +93,7 @@ function pixelsloth_mb_pack() {
 	$file = 'assets/menu-builder/pack.zip';
 	if ( file_exists( get_theme_file_path( $file ) ) ) {
 		return array(
-			'url'  => add_query_arg( 'ver', wp_get_theme()->get( 'Version' ), get_theme_file_uri( $file ) ),
+			'url'  => pixelsloth_shop_asset( $file ),
 			'name'    => '' !== $name ? $name : 'Faithful 32x',
 			'bundled' => true,
 		);

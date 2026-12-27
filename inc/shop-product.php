@@ -246,7 +246,7 @@ add_filter(
 	function ( $parts ) {
 		$key = pixelsloth_shop_current();
 		if ( $key ) {
-			$parts['title'] = pixelsloth_shop_packs()[ $key ]['name'];
+			$parts['title'] = pixelsloth_shop_packs()[ $key ]['name'] . ' – Pack Shop';
 		}
 		return $parts;
 	}
@@ -327,7 +327,7 @@ function pixelsloth_shop_product( $key ) {
 			$in    = pixelsloth_shop_img( $pic[0], 'ps-shot', $pic[1] );
 			$small = pixelsloth_shop_img( $pic[0] );
 		}
-		$slides .= '<figure' . ( $i ? ' hidden' : '' ) . '>' . $in . '<figcaption>' . esc_html( $pic[1] ) . '</figcaption></figure>';
+		$slides .= '<figure' . ( $i ? ' hidden' : '' ) . '>' . ( $i ? $in : str_replace( ' loading="lazy"', '', $in ) ) . '<figcaption>' . esc_html( $pic[1] ) . '</figcaption></figure>';
 		$thumbs .= '<button type="button" aria-label="' . esc_attr( $pic[1] ) . '" aria-pressed="' . ( $i ? 'false' : 'true' ) . '">' . $small . '</button>';
 	}
 

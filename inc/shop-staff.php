@@ -508,7 +508,9 @@ add_action(
 		);
 		$said = isset( $jobs[ $do ] ) ? $jobs[ $do ]( $post ) : array( array( 'error', 'I don\'t know that button.' ) );
 		pixelsloth_shop_refresh_page();
-		pixelsloth_mine_refresh_page();
+		if ( 'mine' === $do ) {
+			pixelsloth_mine_refresh_page();
+		}
 		wp_send_json( array( 'said' => $said, 'ok' => ! in_array( 'error', array_column( $said, 0 ), true ) ) );
 	}
 );

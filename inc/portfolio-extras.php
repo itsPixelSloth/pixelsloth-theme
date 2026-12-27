@@ -14,16 +14,93 @@ function pixelsloth_has_seo_plugin() {
 }
 
 /*
- * Jetpack prints its own share tags too, which made two sets on each page
- * with different titles and pictures. Ours are tuned for this site, so
- * switch Jetpack's off (unless an SEO plugin is in charge, then leave it).
+ * Jetpack prints its own share tags, titles and descriptions too, which made two sets
+ * on each page. Its set was written before the site was rebuilt and no longer matches.
+ * Ours are tuned for this site, so switch Jetpack's off (unless an SEO plugin is in charge).
  */
+function pixelsloth_no_jetpack_seo( $value ) {
+	return pixelsloth_has_seo_plugin() ? $value : false;
+}
+add_filter( 'jetpack_enable_open_graph', 'pixelsloth_no_jetpack_seo', 99 );
+add_filter( 'jetpack_seo_meta_tags_enabled', 'pixelsloth_no_jetpack_seo', 99 );
+add_filter( 'jetpack_seo_custom_titles', 'pixelsloth_no_jetpack_seo', 99 );
+
+/** What search engines and link previews say about the main pages. A page's own Excerpt (in the editor) wins over these. */
+function pixelsloth_page_descriptions() {
+	return array(
+		'portfolio'       => 'Custom Minecraft models, armor sets, skins, emojis and renders made by PixelSloth Studio.',
+		'commission-info' => 'How to order custom Minecraft models, skins and art from PixelSloth Studio, from first idea to finished files.',
+		'contact'         => 'Get in touch with PixelSloth Studio about custom Minecraft models, skins, art or a pack you bought.',
+		'shop'            => 'Ready-made Minecraft asset packs by PixelSloth Studio. Pay with PayPal and download right away.',
+		'menu-builder'    => 'Free Minecraft menu builder. Design chest menus for your server in the browser.',
+		'my-packs'        => 'Sign in with Discord to see the PixelSloth Studio packs you bought and download them again.',
+	);
+}
+
+/** The portfolio category picked with a filter button (not the one the page opens on). */
+function pixelsloth_picked_pcat() {
+	$term = empty( $_GET['pcat'] ) ? null : pixelsloth_portfolio_current_pcat(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	return $term && sanitize_title( wp_unslash( $_GET['pcat'] ) ) === $term->slug ? $term : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+}
+
+/** The one true address of a list page (blog, categories, filtered portfolio), without tracking codes. Empty for other pages. */
+function pixelsloth_list_url() {
+	$url  = '';
+	$term = get_queried_object();
+	if ( is_home() ) {
+		$url = is_front_page() ? home_url( '/' ) : get_permalink( (int) get_option( 'page_for_posts' ) );
+	} elseif ( is_category() || is_tag() || is_tax() ) {
+		$url = get_term_link( $term );
+	} elseif ( is_author() ) {
+		$url = get_author_posts_url( get_queried_object_id() );
+	} elseif ( pixelsloth_is_portfolio_page() ) {
+		$url  = get_permalink();
+		$pcat = pixelsloth_picked_pcat();
+		if ( $pcat && pixelsloth_portfolio_filter_order()[0] !== $pcat->slug ) {
+			$url = add_query_arg( 'pcat', $pcat->slug, $url );
+		}
+	}
+	if ( ! $url || is_wp_error( $url ) ) {
+		return '';
+	}
+	if ( get_query_var( 'paged' ) > 1 ) {
+		$url = user_trailingslashit( trailingslashit( $url ) . 'page/' . (int) get_query_var( 'paged' ) );
+	}
+	$n = pixelsloth_grid_page();
+	return $n ? add_query_arg( $n[0], $n[1], $url ) : $url;
+}
+
+/** Grids with their own page numbers put them in the address as ?query-2-page=3. */
+function pixelsloth_grid_page() {
+	foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( preg_match( '/^query-\d+-page$/', $key ) && (int) $value > 1 ) {
+			return array( $key, (int) $value );
+		}
+	}
+	return array();
+}
+
 add_filter(
-	'jetpack_enable_open_graph',
-	function ( $enabled ) {
-		return pixelsloth_has_seo_plugin() ? $enabled : false;
-	},
-	99
+	'get_canonical_url',
+	function ( $url ) {
+		return pixelsloth_is_portfolio_page() ? pixelsloth_list_url() : $url;
+	}
+);
+
+// Name the picked category and the page number in the browser tab.
+add_filter(
+	'document_title_parts',
+	function ( $parts ) {
+		$pcat = pixelsloth_picked_pcat();
+		if ( $pcat ) {
+			$parts['title'] = $pcat->name;
+		}
+		$n = pixelsloth_grid_page();
+		if ( $n && isset( $parts['title'] ) ) {
+			$parts['title'] .= ' – Page ' . $n[1];
+		}
+		return $parts;
+	}
 );
 
 /*
@@ -61,12 +138,23 @@ add_action(
 		if ( is_singular() ) {
 			$post = get_queried_object();
 			$url  = get_permalink( $post );
+			$pcat = pixelsloth_picked_pcat();
 			if ( ! is_front_page() ) {
-				$title = get_the_title( $post ) . ' | ' . $site;
+				$title = ( $pcat ? $pcat->name : get_the_title( $post ) ) . ' | ' . $site;
 				$type  = 'post' === $post->post_type ? 'article' : 'website';
 			}
-			if ( has_excerpt( $post ) ) {
+			if ( pixelsloth_is_portfolio_page() ) {
+				$url = pixelsloth_list_url();
+			}
+			if ( is_front_page() ) {
+				$desc = 'Custom Minecraft models, armor sets, skins and art by PixelSloth Studio. See the portfolio, get a ready-made pack or order your own.';
+			}
+			if ( $pcat ) {
+				$desc = $pcat->name . ' made by PixelSloth Studio.';
+			} elseif ( has_excerpt( $post ) ) {
 				$desc = wp_strip_all_tags( get_the_excerpt( $post ) );
+			} elseif ( 'page' === $post->post_type && isset( pixelsloth_page_descriptions()[ $post->post_name ] ) ) {
+				$desc = pixelsloth_page_descriptions()[ $post->post_name ];
 			} elseif ( ! is_front_page() ) {
 				$text = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( strip_shortcodes( $post->post_content ) ) ) );
 				if ( '' !== $text ) {
@@ -84,9 +172,20 @@ add_action(
 				$img = $m[1];
 			}
 		} elseif ( is_archive() || is_home() ) {
-			$url = home_url( add_query_arg( array() ) );
+			$url = pixelsloth_list_url();
 			if ( is_category() || is_tag() || is_tax() ) {
 				$title = single_term_title( '', false ) . ' | ' . $site;
+				$desc  = 'Posts about ' . single_term_title( '', false ) . ' from PixelSloth Studio.';
+			} elseif ( is_home() ) {
+				$title = 'Blog | ' . $site;
+				$desc  = 'The stories behind PixelSloth Studio\'s Minecraft models, armor sets and skins, plus studio news.';
+			} elseif ( is_author() ) {
+				$title = 'Posts by ' . get_the_author_meta( 'display_name', get_queried_object_id() ) . ' | ' . $site;
+			}
+			if ( $url ) { // WordPress prints this line only on single pages.
+				echo '<link rel="canonical" href="' . esc_url( $url ) . "\" />\n";
+			} else {
+				$url = home_url( '/' );
 			}
 		}
 
@@ -208,12 +307,6 @@ add_shortcode(
 			'no_found_rows'       => true,
 		);
 		$tax = 'post' === $post->post_type ? 'category' : pixelsloth_portfolio_taxonomy();
-		if ( 'post' === $post->post_type ) {
-			$blog = get_category_by_slug( 'blog' );
-			if ( $blog ) {
-				$base['category__not_in'] = array( $blog->term_id );
-			}
-		}
 		$found = array();
 		if ( $tax ) {
 			$terms = wp_get_post_terms( $post->ID, $tax, array( 'fields' => 'ids' ) );
@@ -267,6 +360,44 @@ add_filter(
 		}
 		$tool = pixelsloth_made_with( get_queried_object_id() );
 		return '' === $tool ? $html : str_replace( 'Blockbench', esc_html( $tool ), $html );
+	},
+	10,
+	2
+);
+
+/* ---------- Blog posts in the portfolio layout ----------
+ * Blog posts share the item page layout, where the links back say "Portfolio" and Details
+ * says "Made with". Point blog posts to the Blog instead, and leave "Made with" out on news.
+ * Done here so Site Editor copies of the template get it too. */
+add_filter(
+	'render_block',
+	function ( $html, $block ) {
+		$name = $block['blockName'] ?? '';
+		if ( ! in_array( $name, array( 'core/paragraph', 'core/button', 'core/group' ), true ) || ! is_singular( 'post' ) ) {
+			return $html;
+		}
+		$text = trim( wp_strip_all_tags( $html ) );
+		if ( ( 'core/paragraph' === $name && 'Portfolio' === $text ) || ( 'core/button' === $name && 'Back to Portfolio' === $text ) ) {
+			return str_replace( array( '/portfolio/', 'Portfolio' ), array( '/blog/', 'Blog' ), $html );
+		}
+		if ( 'core/group' === $name && 0 === strpos( $text, 'Made with' ) && false !== strpos( $block['attrs']['className'] ?? '', 'ps-detail-row' ) && ( has_category( 'social-updates' ) || has_tag( 'news' ) ) ) {
+			return '';
+		}
+		return $html;
+	},
+	10,
+	2
+);
+
+/* ---------- The logo in the header ----------
+ * The picture has no description, so screen readers had nothing to say for the link around it. */
+add_filter(
+	'render_block_core/image',
+	function ( $html, $block ) {
+		if ( false === strpos( $block['attrs']['className'] ?? '', 'ps-logo' ) || false !== strpos( $html, 'aria-label' ) ) {
+			return $html;
+		}
+		return preg_replace( '/<a /', '<a aria-label="' . esc_attr( get_bloginfo( 'name' ) . ' home' ) . '" ', $html, 1 );
 	},
 	10,
 	2

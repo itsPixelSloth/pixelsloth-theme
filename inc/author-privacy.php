@@ -9,7 +9,7 @@
  * - Every author link the site prints points to the public name.
  * - The public address opens the normal author page.
  * - The old address (with the login name) forwards to the new one, so old links keep working without showing it.
- * - The login name is also removed from page classes and from the public user list in the REST API.
+ * - The login name is also removed from page classes, from the public user list in the REST API and from Jetpack's visit counter.
  *
  * To change the public name, change the account's "Display name publicly as" in Users → Profile.
  * If the display name is empty or is the login name itself, the address becomes /author/member-<id>/.
@@ -180,6 +180,20 @@ add_filter(
 	},
 	10,
 	4
+);
+
+/**
+ * Jetpack Stats writes the author's name into the page code of author pages.
+ */
+add_filter(
+	'jetpack_stats_footer_js_data',
+	function ( $data ) {
+		if ( ! empty( $data['arch_author'] ) ) {
+			$user                = get_user_by( 'slug', $data['arch_author'] );
+			$data['arch_author'] = $user ? pixelsloth_author_public_slug( $user ) : '';
+		}
+		return $data;
+	}
 );
 
 /**

@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_shortcode(
 	'ps_rgb_tool',
 	function () {
+		pixelsloth_page_style( 'rgb-tool' );
 		wp_enqueue_script(
 			'pixelsloth-rgb-tool',
 			get_theme_file_uri( 'assets/rgb-tool.js' ),

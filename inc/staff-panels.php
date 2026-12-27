@@ -55,23 +55,8 @@ function pixelsloth_default_snippets() {
 	);
 }
 
-function pixelsloth_default_commission_snippets() {
-	return array(
-		array( 'label' => 'Quote', 'text' => "Thanks for the details! Here's my quote: [price] for [what]. Estimated turnaround: [days] days. Let me know if you'd like to go ahead." ),
-		array( 'label' => 'Need more details', 'text' => 'Could you send a few reference images and tell me the style, size and deadline you have in mind? Then I can get started.' ),
-		array( 'label' => 'Started', 'text' => "Good news, I've started on your commission! I'll send a preview once the first version is ready." ),
-		array( 'label' => 'Preview ready', 'text' => "Your preview is ready! Have a look and tell me if you'd like any changes." ),
-		array( 'label' => 'Delivered', 'text' => 'All done! Your final files are attached. Thank you so much for commissioning me, and feel free to tag me when you use it!' ),
-	);
-}
-
-/** Option name for the snippet list: "" = Staff Hub, "commission" = Commissions page. */
-function pixelsloth_snippet_option( $scope ) {
-	return 'commission' === $scope ? 'pixelsloth_commission_snippets' : 'pixelsloth_snippets';
-}
-
-function pixelsloth_snippets( $scope = '' ) {
-	$s = get_option( pixelsloth_snippet_option( $scope ), null );
+function pixelsloth_snippets() {
+	$s = get_option( 'pixelsloth_snippets', null );
 	if ( is_array( $s ) ) {
 		// Saved snippets keep whatever Discord link they were saved with; show the current invite instead.
 		foreach ( $s as $i => $row ) {
@@ -81,7 +66,7 @@ function pixelsloth_snippets( $scope = '' ) {
 		}
 		return $s;
 	}
-	return 'commission' === $scope ? pixelsloth_default_commission_snippets() : pixelsloth_default_snippets();
+	return pixelsloth_default_snippets();
 }
 
 /** Post types shown in the queue and activity lists. */
@@ -96,7 +81,7 @@ function pixelsloth_staff_types() {
 
 function pixelsloth_type_label( $post ) {
 	if ( 'post' === $post->post_type ) {
-		return has_category( 'blog', $post ) ? 'Blog' : 'Post';
+		return 'Blog post';
 	}
 	if ( 'page' === $post->post_type ) {
 		return 'Page';
@@ -199,7 +184,7 @@ add_shortcode(
 						'posts_per_page'      => 24,
 						'orderby'             => 'modified',
 						'order'               => 'DESC',
-												'ignore_sticky_posts' => true,
+						'ignore_sticky_posts' => true,
 						'no_found_rows'       => true,
 					)
 				);
@@ -223,116 +208,6 @@ add_shortcode(
 			case 'snippets':
 				return pixelsloth_panel_box( 'snippets', 'Quick copy', '<div data-ps-snippets="' . esc_attr( wp_json_encode( array_values( pixelsloth_snippets() ) ) ) . '"></div>' );
 
-			case 'csnippets':
-				return pixelsloth_panel_box( 'snippets', 'Reply templates', '<div data-ps-snippets="' . esc_attr( wp_json_encode( array_values( pixelsloth_snippets( 'commission' ) ) ) ) . '" data-ps-scope="commission"></div>' );
-
-			case 'due':
-				$rows  = '';
-				$items = array();
-				foreach ( pixelsloth_commissions() as $c ) {
-					if ( isset( $c['status'], $c['due'] ) && 'done' !== $c['status'] && $c['due'] ) {
-						$items[] = $c;
-					}
-				}
-				usort( $items, function ( $a, $b ) { return strcmp( $a['due'], $b['due'] ); } );
-				$names = pixelsloth_commission_status_names();
-				foreach ( array_slice( $items, 0, 6 ) as $c ) {
-					$lab   = pixelsloth_due_label( $c['due'] );
-					$late  = 0 === strpos( $lab, 'Overdue' );
-					$who   = '';
-					$rows .= '<div class="ps-row"><span class="ps-row-main"><span class="ps-row-title">' . esc_html( pixelsloth_commission_name( $c ) ) . '</span><span class="ps-row-sub">' . esc_html( $who . ( isset( $names[ $c['status'] ] ) ? $names[ $c['status'] ] : '' ) ) . '</span></span><span class="ps-badge' . ( $late ? ' ps-badge--late' : '' ) . '">' . esc_html( $lab ) . '</span></div>';
-				}
-				return pixelsloth_panel_box( 'due', 'Due soon', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'No deadlines set on open commissions.' ) );
-
-			case 'cstats':
-				$list  = pixelsloth_commissions();
-				$month = wp_date( 'Y-m' );
-				$fin   = 0;
-				$seen  = array();
-				foreach ( pixelsloth_commission_log() as $e ) {
-					if ( isset( $e['t'], $e['status'], $e['at'] ) && 'moved' === $e['t'] && 'done' === $e['status'] && wp_date( 'Y-m', (int) $e['at'] ) === $month ) {
-						$fin++;
-					}
-				}
-				$days = array();
-				foreach ( $list as $c ) {
-					if ( isset( $c['status'], $c['at'], $c['created'] ) && 'done' === $c['status'] && $c['at'] > $c['created'] ) {
-						$days[] = ( $c['at'] - $c['created'] ) / DAY_IN_SECONDS;
-					}
-				}
-				$avg   = $days ? ( round( array_sum( $days ) / count( $days ) * 10 ) / 10 ) . 'd' : '–';
-				$money = pixelsloth_commission_money();
-				$tile  = function ( $n, $label ) {
-					return '<div class="ps-stat-i"><b>' . esc_html( (string) $n ) . '</b><span>' . esc_html( $label ) . '</span></div>';
-				};
-				$html = $tile( pixelsloth_open_commissions(), 'Open' ) . $tile( count( pixelsloth_overdue_commissions() ), 'Overdue' ) . $tile( pixelsloth_money( $money['earned'] ), 'Earned this month' ) . $tile( pixelsloth_money( $money['open'] ), 'In the pipeline' ) . $tile( $fin, 'Finished this month' ) . $tile( $avg, 'Avg. turnaround' );
-				return pixelsloth_panel_box( 'glance ps-box--cstats', 'Board stats', '<div class="ps-stats">' . $html . '</div>' );
-
-			case 'clog':
-				// Board history: the latest changes on the commission board, newest first.
-				$rows = '';
-				$names = pixelsloth_commission_status_names();
-				foreach ( array_slice( pixelsloth_commission_log(), 0, 8 ) as $e ) {
-					$t = isset( $e['t'] ) ? $e['t'] : '';
-					switch ( $t ) {
-						case 'added':
-							$what = 'Added';
-							break;
-						case 'moved':
-							$what = 'Moved to ' . ( isset( $e['status'], $names[ $e['status'] ] ) ? $names[ $e['status'] ] : 'another column' );
-							break;
-						case 'deleted':
-							$what = 'Deleted';
-							break;
-						case 'cleared':
-							$what = 'Done column archived';
-							break;
-						default:
-							$what = 'Edited';
-					}
-					$name  = 'cleared' === $t ? 'Finished commissions' : ( isset( $e['title'] ) ? $e['title'] : 'Commission' );
-					$sub   = $what . ' · ' . ( ! empty( $e['who'] ) ? $e['who'] . ' · ' : '' ) . human_time_diff( (int) $e['at'], time() ) . ' ago';
-					$rows .= '<div class="ps-row"><span class="ps-row-main"><span class="ps-row-title">' . esc_html( $name ) . '</span><span class="ps-row-sub">' . esc_html( $sub ) . '</span></span></div>';
-				}
-				return pixelsloth_panel_box( 'clog', 'Board history', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'Changes to the board will show up here.' ) );
-
-			case 'clients':
-				// Clients: who you've worked for, newest activity first.
-				$by = array();
-				foreach ( pixelsloth_commissions() as $c ) {
-					$name = isset( $c['client'] ) ? trim( $c['client'] ) : '';
-					if ( '' === $name ) {
-						continue;
-					}
-					$k = strtolower( $name );
-					if ( ! isset( $by[ $k ] ) ) {
-						$by[ $k ] = array( 'name' => $name, 'jobs' => 0, 'open' => 0, 'total' => 0.0, 'last' => 0 );
-					}
-					$by[ $k ]['jobs']++;
-					if ( isset( $c['status'] ) && 'done' !== $c['status'] ) {
-						$by[ $k ]['open']++;
-					}
-					$by[ $k ]['total'] += (float) ( isset( $c['price'] ) ? $c['price'] : 0 );
-					$by[ $k ]['last']   = max( $by[ $k ]['last'], (int) ( isset( $c['at'] ) ? $c['at'] : 0 ) );
-				}
-				usort( $by, function ( $a, $b ) { return $b['last'] - $a['last']; } );
-				$rows = '';
-				foreach ( array_slice( $by, 0, 6 ) as $cl ) {
-					$sub   = $cl['jobs'] . ( 1 === $cl['jobs'] ? ' commission' : ' commissions' ) . ( $cl['open'] ? ' · ' . $cl['open'] . ' open' : '' );
-					$rows .= '<div class="ps-row"><span class="ps-row-main"><span class="ps-row-title">' . esc_html( $cl['name'] ) . '</span><span class="ps-row-sub">' . esc_html( $sub ) . '</span></span>' . ( $cl['total'] > 0 ? '<span class="ps-client-total">' . esc_html( pixelsloth_money( $cl['total'] ) ) . '</span>' : '' ) . '</div>';
-				}
-				return pixelsloth_panel_box( 'clients', 'Clients', $rows ? '<div class="ps-rows">' . $rows . '</div>' : pixelsloth_empty( 'Clients from the board will show up here.' ) );
-
-			case 'cnotes':
-				$n = get_option( 'pixelsloth_commission_notes', array() );
-				$n = is_array( $n ) ? $n : array();
-				$init = array(
-					'text' => isset( $n['text'] ) ? $n['text'] : '',
-					'by'   => isset( $n['by'] ) ? $n['by'] : '',
-					'at'   => isset( $n['time'] ) ? human_time_diff( (int) $n['time'], time() ) . ' ago' : '',
-				);
-				return pixelsloth_panel_box( 'notes', 'Commission notes', '<div data-ps-notes="' . esc_attr( wp_json_encode( $init ) ) . '" data-ps-scope="commission"></div>' );
-
 			case 'notes':
 				$n = get_option( 'pixelsloth_staff_notes', array() );
 				$n = is_array( $n ) ? $n : array();
@@ -351,7 +226,7 @@ add_shortcode(
 						'posts_per_page'      => 24,
 						'orderby'             => 'modified',
 						'order'               => 'DESC',
-												'ignore_sticky_posts' => true,
+						'ignore_sticky_posts' => true,
 						'no_found_rows'       => true,
 					)
 				);
@@ -394,8 +269,7 @@ add_action(
 		$text = isset( $_POST['text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['text'] ) ) : '';
 		$text = function_exists( 'mb_substr' ) ? mb_substr( $text, 0, 20000 ) : substr( $text, 0, 20000 );
 		$user = wp_get_current_user();
-		$scope = isset( $_POST['scope'] ) && 'commission' === $_POST['scope'] ? 'pixelsloth_commission_notes' : 'pixelsloth_staff_notes';
-		update_option( $scope, array( 'text' => $text, 'by' => $user->display_name, 'time' => time() ), false );
+		update_option( 'pixelsloth_staff_notes', array( 'text' => $text, 'by' => $user->display_name, 'time' => time() ), false );
 		wp_send_json_success( array( 'by' => $user->display_name, 'at' => 'just now' ) );
 	}
 );
@@ -420,7 +294,7 @@ add_action(
 			}
 			$list[] = array( 'label' => mb_substr( $label, 0, 80 ), 'text' => mb_substr( $text, 0, 2000 ) );
 		}
-		update_option( pixelsloth_snippet_option( isset( $_POST['scope'] ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : '' ), $list, false );
+		update_option( 'pixelsloth_snippets', $list, false );
 		wp_send_json_success( $list );
 	}
 );
@@ -433,15 +307,18 @@ add_action(
 	}
 );
 
-// Give the page script its address and security token (only on the Staff page).
+// The staff pages' own styles and script, with the script's address and security token.
 add_action(
 	'wp_enqueue_scripts',
 	function () {
 		if ( ! pixelsloth_is_staff_page() || ! pixelsloth_staff_can() ) {
 			return;
 		}
+		$version = wp_get_theme()->get( 'Version' );
+		wp_enqueue_style( 'pixelsloth-staff', get_theme_file_uri( 'assets/staff.css' ), array( 'pixelsloth-style' ), $version );
+		wp_enqueue_script( 'pixelsloth-staff', get_theme_file_uri( 'assets/staff.js' ), array( 'pixelsloth-js' ), $version, array( 'strategy' => 'defer', 'in_footer' => true ) );
 		wp_add_inline_script(
-			'pixelsloth-js',
+			'pixelsloth-staff',
 			'window.PS_STAFF=' . wp_json_encode( array( 'ajax' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'ps_staff' ) ) ) . ';',
 			'before'
 		);

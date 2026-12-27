@@ -174,7 +174,7 @@ add_action(
 			if ( $t->getTimestamp() <= time() ) {
 				$t->modify( '+1 day' );
 			}
-			wp_schedule_event( $t->getTimestamp(), 'daily', 'pixelsloth_discord_due' );
+			wp_schedule_single_event( $t->getTimestamp(), 'pixelsloth_discord_due' ); // One morning at a time, so it stays at 9 when the clocks change.
 		} elseif ( ! $want && $next ) {
 			wp_clear_scheduled_hook( 'pixelsloth_discord_due' );
 		}
@@ -184,6 +184,7 @@ add_action(
 add_action(
 	'pixelsloth_discord_due',
 	function () {
+		wp_clear_scheduled_hook( 'pixelsloth_discord_due' ); // The next page load plans tomorrow's.
 		$today = wp_date( 'Y-m-d' );
 		if ( get_option( 'pixelsloth_discord_last_due' ) === $today ) {
 			return;
@@ -200,8 +201,7 @@ add_action(
 		usort( $rows, function ( $a, $b ) { return strcmp( $a['due'], $b['due'] ); } );
 		$lines = array();
 		foreach ( array_slice( $rows, 0, 15 ) as $c ) {
-			$who     = ! empty( $c['title'] ) && ! empty( $c['client'] ) ? ' (' . $c['client'] . ')' : '';
-			$lines[] = '• ' . pixelsloth_commission_name( $c ) . $who . ' · ' . pixelsloth_due_label( $c['due'] );
+			$lines[] = '• ' . pixelsloth_commission_name( $c ) . ' · ' . pixelsloth_due_label( $c['due'] );
 		}
 		update_option( 'pixelsloth_discord_last_due', $today, false );
 		pixelsloth_discord_send( 'due', '⏰ Commissions due today or overdue', implode( "\n", $lines ), array(), 0xFF6B35, pixelsloth_commissions_url() );
