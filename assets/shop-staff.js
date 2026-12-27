@@ -156,6 +156,7 @@
 	list.addEventListener( 'click', function ( e ) {
 		var b = e.target.closest( 'button' ), row = e.target.closest( 'li' );
 		if ( ! b ) { return; }
+		if ( b.hasAttribute( 'data-new' ) ) { fresh( row ); return; }
 		if ( b.hasAttribute( 'data-edit' ) ) { show( JSON.parse( row.dataset.pack ) ); return; }
 		var up = b.dataset.move === '-1', other = up ? row.previousElementSibling : row.nextElementSibling;
 		if ( ! other ) { return; }
@@ -168,6 +169,48 @@
 			data.append( 'keys', Array.prototype.map.call( list.children, function ( r ) { return r.dataset.key; } ).join() );
 			send( data, root.querySelector( '[data-order-said]' ) );
 		}, 600 );
+	} );
+
+	/* ---------- New version: a button, or drop a zip on the pack ---------- */
+
+	var next = root.querySelector( '.ps-ss-win--new' ), nextForm = next.querySelector( 'form' );
+	function fresh( row, files ) {
+		nextForm.reset();
+		say( nextForm.querySelector( '.ps-ss-said' ), [] );
+		next.querySelector( 'h2' ).textContent = 'New version of ' + row.querySelector( 'b' ).textContent;
+		nextForm.elements.key.value = row.dataset.key;
+		if ( files ) { nextForm.elements.zip.files = files; }
+		next.showModal();
+		if ( files ) { nextForm.elements.whatsnew.focus(); }
+	}
+	next.querySelector( '[data-close]' ).addEventListener( 'click', function () { next.close(); } );
+
+	var over = null;
+	function mark( row ) {
+		if ( over === row ) { return; }
+		if ( over ) { over.classList.remove( 'is-over' ); }
+		over = row;
+		if ( over ) { over.classList.add( 'is-over' ); }
+	}
+	function hasFile( e ) { return e.dataTransfer && Array.prototype.indexOf.call( e.dataTransfer.types, 'Files' ) > -1; }
+	function field( e ) { return e.target.closest && e.target.closest( 'input[type="file"]' ); }
+	document.addEventListener( 'dragover', function ( e ) {
+		if ( ! hasFile( e ) || field( e ) ) { return; }
+		e.preventDefault(); // Otherwise a zip dropped beside a pack would leave this page.
+		mark( e.target.closest( '.ps-ss-pack' ) );
+	} );
+	document.addEventListener( 'dragleave', function ( e ) { if ( ! e.relatedTarget ) { mark( null ); } } );
+	document.addEventListener( 'drop', function ( e ) {
+		if ( ! hasFile( e ) || field( e ) ) { return; }
+		e.preventDefault();
+		var row = over, files = e.dataTransfer.files;
+		mark( null );
+		if ( ! row ) { return; }
+		if ( files.length !== 1 || ! /\.zip$/i.test( files[ 0 ].name ) ) {
+			say( root.querySelector( '[data-order-said]' ), [ [ 'error', 'Drop one .zip file on the pack.' ] ] );
+			return;
+		}
+		fresh( row, files );
 	} );
 
 	/* ---------- Orders ---------- */

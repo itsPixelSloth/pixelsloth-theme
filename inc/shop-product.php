@@ -331,7 +331,16 @@ function pixelsloth_shop_product( $key ) {
 		$thumbs .= '<button type="button" aria-label="' . esc_attr( $pic[1] ) . '" aria-pressed="' . ( $i ? 'false' : 'true' ) . '">' . $small . '</button>';
 	}
 
+	$updates = array_reverse( $pack['updates'] ?? array() );
+	$news    = '';
+	foreach ( array_slice( array_filter( $updates, function ( $update ) {
+		return '' !== $update['text'];
+	} ), 0, 3 ) as $update ) {
+		$news .= '<li><strong>Version ' . esc_html( $update['version'] ) . ', ' . esc_html( wp_date( 'j F Y', $update['time'] ) ) . '</strong><span>' . nl2br( esc_html( $update['text'] ) ) . '</span></li>';
+	}
+
 	$facts = array(
+		'Version'    => $updates ? $updates[0]['version'] . ', ' . wp_date( 'j M Y', $updates[0]['time'] ) : '',
 		'Works with' => $more['needs'],
 		'Minecraft'  => $more['version'] ?? '',
 		'You get'    => 'One zip file',
@@ -379,6 +388,7 @@ function pixelsloth_shop_product( $key ) {
 		. '<a class="ps-discord" href="' . esc_url( pixelsloth_discord_invite() ) . '" target="_blank" rel="noopener">Questions? Ask on Discord</a></aside>'
 		. '<div class="ps-info">' . $section( 'About this pack', $about ? $about : '<p>' . esc_html( $pack['text'] ) . '</p>' )
 		. $section( 'What\'s included', $inside, '<ul class="ps-lines">', '</ul>' )
+		. $section( 'What\'s new', $news, '<ul class="ps-lines">', '</ul>' )
 		. $section( 'How to install', $install, '<ol class="ps-steps">', '</ol>' )
 		. $section( 'How to use it', $use, '<ul class="ps-lines">', '</ul>' )
 		. $section( 'Before you buy', ( $more['needs'] ? '<li>You need the ' . esc_html( $more['needs'] ) . ' installed and working' . ( 'fantasy_armor' === $key ? ', unless you set up the plain textures yourself' : '' ) . '.</li>' : '' ) . $notes . '<li>You can use and change the files for your own server. Please don\'t resell or share them.</li>', '<ul class="ps-dots">', '</ul>' ) . '</div></div>'

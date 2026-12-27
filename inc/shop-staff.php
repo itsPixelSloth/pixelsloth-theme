@@ -367,12 +367,14 @@ function pixelsloth_shop_staff_page() {
 		$price = pixelsloth_shop_price( $key );
 		$state = ! empty( $pack['hidden'] ) ? array( 'off', 'Hidden' ) : ( pixelsloth_shop_file( $key ) ? array( 'on', 'For sale' ) : array( 'soon', 'Needs a zip' ) );
 		$n     = $sold[ $key ] ?? 0;
+		$last  = $pack['updates'] ?? array();
+		$last  = end( $last );
 		$rows .= '<li class="ps-ss-pack" data-key="' . esc_attr( $key ) . '" data-pack="' . esc_attr( wp_json_encode( pixelsloth_shop_pack_form_data( $key, $pack ) ) ) . '">'
 			. '<img src="' . esc_url( pixelsloth_shop_picture( $key )[0] ) . '" alt="" loading="lazy" width="64" height="64">'
-			. '<div class="ps-ss-name"><b>' . esc_html( $pack['name'] ) . '</b><span class="ps-ss-pill is-' . $state[0] . '">' . $state[1] . '</span></div>'
+			. '<div class="ps-ss-name"><b>' . esc_html( $pack['name'] ) . '</b><span class="ps-ss-pill is-' . $state[0] . '">' . $state[1] . '</span>' . ( $last ? '<small>Version ' . esc_html( $last['version'] ) . ', ' . esc_html( wp_date( 'j M Y', $last['time'] ) ) . '</small>' : '' ) . '</div>'
 			. '<div class="ps-ss-price"><b>$' . esc_html( $price ) . '</b>' . ( $price !== $pack['price'] ? '<s>$' . esc_html( $pack['price'] ) . '</s>' : '' ) . '</div>'
 			. '<div class="ps-ss-sold">' . (int) $n . ' sold</div>'
-			. '<div class="ps-ss-do"><button type="button" class="ps-mini" data-move="-1" aria-label="Move ' . esc_attr( $pack['name'] ) . ' up">&uarr;</button><button type="button" class="ps-mini" data-move="1" aria-label="Move ' . esc_attr( $pack['name'] ) . ' down">&darr;</button><a class="ps-mini" href="' . esc_url( pixelsloth_shop_url( $key ) ) . '" target="_blank">View</a><button type="button" class="ps-mini ps-mini--hot" data-edit>Edit</button></div></li>';
+			. '<div class="ps-ss-do"><button type="button" class="ps-mini" data-move="-1" aria-label="Move ' . esc_attr( $pack['name'] ) . ' up">&uarr;</button><button type="button" class="ps-mini" data-move="1" aria-label="Move ' . esc_attr( $pack['name'] ) . ' down">&darr;</button><a class="ps-mini" href="' . esc_url( pixelsloth_shop_url( $key ) ) . '" target="_blank">View</a><button type="button" class="ps-mini" data-new>New version</button><button type="button" class="ps-mini ps-mini--hot" data-edit>Edit</button></div></li>';
 	}
 
 	// Sale.
@@ -400,12 +402,12 @@ function pixelsloth_shop_staff_page() {
 	return '<div class="ps-ss" data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'ps_shop_staff' ) ) . '" data-install="' . esc_attr( pixelsloth_shop_details_text( pixelsloth_shop_details( '' ) )['install'] ) . '">'
 		. '<div class="ps-cstrip">' . $strip . '</div>'
 		. pixelsloth_shop_form( 'status', $status, 'ps-ss-status' )
-		. '<section class="ps-ss-box" id="packs"><div class="ps-ss-head"><h2>Packs</h2><a class="ps-mini" href="' . esc_url( home_url( '/shop/' ) ) . '" target="_blank">See the shop</a><button type="button" class="ps-mini ps-mini--hot" data-add>+ Add a pack</button></div><ol class="ps-ss-packs">' . $rows . '</ol><div class="ps-ss-said" data-order-said role="status"></div></section>'
+		. '<section class="ps-ss-box" id="packs"><div class="ps-ss-head"><h2>Packs</h2><a class="ps-mini" href="' . esc_url( home_url( '/shop/' ) ) . '" target="_blank">See the shop</a><button type="button" class="ps-mini ps-mini--hot" data-add>+ Add a pack</button></div><p class="ps-ss-tip">Changed a pack? Drag its new zip onto it here. The website, past buyers and the Discord shop all get it.</p><ol class="ps-ss-packs">' . $rows . '</ol><div class="ps-ss-said" data-order-said role="status"></div></section>'
 		. pixelsloth_shop_stats_html( $sales )
 		. '<div class="ps-ss-two"><section class="ps-ss-box" id="sale"><div class="ps-ss-head"><h2>Sale</h2></div>' . pixelsloth_shop_form( 'sale', $sale_form ) . '</section>'
 		. pixelsloth_shop_orders_html() . '</div>'
 		. '<details class="ps-ss-box" id="paypal"><summary>PayPal keys</summary>' . pixelsloth_shop_form( 'keys', $keys ) . '</details>'
-		. pixelsloth_shop_pack_window() . '</div>';
+		. pixelsloth_shop_pack_window() . pixelsloth_shop_update_window() . '</div>';
 }
 
 function pixelsloth_shop_orders_html() {
@@ -457,6 +459,14 @@ function pixelsloth_shop_pack_window() {
 	return '<dialog class="ps-ss-win" aria-labelledby="ps-ss-title"><h2 id="ps-ss-title"></h2>' . pixelsloth_shop_form( 'pack', $form ) . '</dialog>';
 }
 
+/** The small window for a new version of a pack. */
+function pixelsloth_shop_update_window() {
+	$form = '<input type="hidden" name="key" value=""><div class="ps-ss-grid"><div class="ps-ss-f is-wide ps-ss-file"><label for="ps-f-newzip">New zip</label><input type="file" id="ps-f-newzip" name="zip" accept=".zip" required></div>'
+		. pixelsloth_shop_field( 'What\'s new? (optional)', 'whatsnew', '', 'area', 'Shows on the pack\'s page. One thing per line.' ) . '</div>'
+		. '<div class="ps-ss-bar"><button type="submit" class="ps-mini ps-mini--hot">Update pack</button><button type="button" class="ps-mini" data-close>Cancel</button></div>';
+	return '<dialog class="ps-ss-win ps-ss-win--new" aria-labelledby="ps-ss-newtitle"><h2 id="ps-ss-newtitle"></h2>' . pixelsloth_shop_form( 'update', $form ) . '</dialog>';
+}
+
 /* ---------- Saving ---------- */
 
 add_action(
@@ -472,6 +482,7 @@ add_action(
 			'sale'   => 'pixelsloth_shop_save_sale',
 			'keys'   => 'pixelsloth_shop_save_keys',
 			'pack'   => 'pixelsloth_shop_save_pack',
+			'update' => 'pixelsloth_shop_save_update',
 			'delete' => 'pixelsloth_shop_delete_pack',
 			'order'  => 'pixelsloth_shop_save_order',
 			'link'   => 'pixelsloth_shop_save_link',
@@ -624,6 +635,7 @@ function pixelsloth_shop_keep_zip( $key, $file ) {
 		'name' => sanitize_file_name( $file['name'] ),
 		'size' => filesize( $path ),
 		'time' => time(),
+		'sha1' => sha1_file( $path ),
 	);
 	update_option( PIXELSLOTH_SHOP_OPTION, $set, false );
 	if ( $old ) {
@@ -790,6 +802,99 @@ function pixelsloth_shop_save_pack( $post ) {
 	array_unshift( $said, array( 'success', $name . ( $new ? ' is added.' : ' is saved.' ) . ( pixelsloth_shop_file( $key ) ? '' : ' It says "Coming soon" until you add its zip.' ) ) );
 	return $said;
 }
+
+/** A new version of a pack: swap its zip and note what's new. The version goes up by itself: 1.1, 1.2 and so on. */
+function pixelsloth_shop_save_update( $post ) {
+	$key  = sanitize_key( $post['key'] ?? '' );
+	$pack = pixelsloth_shop_packs()[ $key ] ?? null;
+	$zip  = pixelsloth_shop_uploads( 'zip' );
+	if ( ! $pack || ! $zip ) {
+		return array( array( 'error', $pack ? 'Choose the new zip first.' : 'I can\'t find that pack. Refresh the page and try again.' ) );
+	}
+	if ( pixelsloth_shop_file( $key ) && ! $zip[0]['error'] && sha1_file( $zip[0]['tmp_name'] ) === sha1_file( pixelsloth_shop_file( $key ) ) ) {
+		return array( array( 'error', 'That\'s the same zip the shop already has, so nothing changed.' ) );
+	}
+	$first = ! pixelsloth_shop_file( $key );
+	$why   = pixelsloth_shop_keep_zip( $key, $zip[0] );
+	if ( $why ) {
+		return array( array( 'error', $why ) );
+	}
+	if ( $first ) {
+		return array( array( 'success', $pack['name'] . ' has its zip now, so people can buy it.' ) );
+	}
+	$saved   = pixelsloth_shop_saved();
+	$updates = $pack['updates'] ?? array();
+	$version = '1.' . ( count( $updates ) + 1 );
+
+	$updates[] = array(
+		'version' => $version,
+		'time'    => time(),
+		'text'    => pixelsloth_shop_lines( $post, 'whatsnew' ),
+	);
+	$saved['packs'][ $key ]['updates'] = $updates;
+	update_option( 'pixelsloth_shop_packs', $saved, false );
+	return array( array( 'success', $pack['name'] . ' is updated to version ' . $version . '. New buyers and everyone who already bought it get this zip.' ) );
+}
+
+/* ---------- For the Discord bot, so a new zip only has to be added here ---------- */
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'pixelsloth/v1',
+			'/bot/packs',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => 'pixelsloth_bot_check_key',
+				'callback'            => function () {
+					$list = array();
+					foreach ( pixelsloth_shop_packs() as $key => $pack ) {
+						$path = pixelsloth_shop_file( $key );
+						if ( $path ) {
+							$file    = pixelsloth_shop_settings()['files'][ $key ];
+							$updates = $pack['updates'] ?? array();
+							$last    = end( $updates );
+							$list[]  = array(
+								'key'     => $key,
+								'name'    => $pack['name'],
+								'size'    => (int) filesize( $path ),
+								'time'    => (int) $file['time'],
+								'sha1'    => $file['sha1'] ?? sha1_file( $path ),
+								'version' => $last ? $last['version'] : '',
+							);
+						}
+					}
+					$answer = new WP_REST_Response( $list );
+					$answer->header( 'Cache-Control', 'no-store, private' );
+					return $answer;
+				},
+			)
+		);
+		register_rest_route(
+			'pixelsloth/v1',
+			'/bot/pack-zip',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => 'pixelsloth_bot_check_key',
+				'callback'            => function ( WP_REST_Request $request ) {
+					$path = pixelsloth_shop_file( sanitize_key( (string) $request['pack'] ) );
+					if ( ! $path ) {
+						return new WP_Error( 'ps_shop_zip', 'That pack has no zip.', array( 'status' => 404 ) );
+					}
+					while ( ob_get_level() ) {
+						ob_end_clean();
+					}
+					header( 'Content-Type: application/zip' );
+					header( 'Content-Length: ' . filesize( $path ) );
+					header( 'Cache-Control: no-store, private' );
+					readfile( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+					exit;
+				},
+			)
+		);
+	}
+);
 
 /** Delete a pack that was added here. Packs people bought can only be hidden, so their downloads keep working. */
 function pixelsloth_shop_delete_pack( $post ) {

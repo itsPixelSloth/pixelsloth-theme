@@ -30,6 +30,10 @@
 .ps-ss-pack { display: grid; grid-template-columns: 64px minmax(0, 1fr) 90px 70px auto; align-items: center; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--ps-border); }
 .ps-ss-pack img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
 .ps-ss-name b { display: block; margin-bottom: 0.2rem; }
+.ps-ss-name small { margin-left: 0.6rem; color: #b4b4bd; font-size: 0.82rem; white-space: nowrap; }
+.ps-ss-pack.is-over { outline: 2px dashed var(--ps-red); outline-offset: -2px; border-radius: 12px; background: rgba(239, 74, 86, 0.14); }
+.ps-ss-pack.is-over * { pointer-events: none; }
+.ps-ss-win--new { width: min(560px, calc(100vw - 1.5rem)); }
 .ps-ss-price s { display: block; color: #a1a1aa; font-size: 0.85rem; }
 .ps-ss-sold { color: #d4d4d8; font-size: 0.9rem; }
 .ps-ss-do { display: flex; flex-wrap: wrap; gap: 0.4rem; }
