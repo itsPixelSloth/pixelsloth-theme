@@ -10,7 +10,9 @@
  *   - they bought it from the Discord bot, which sends its list of buyers here (option pixelsloth_bot_buyers).
  *
  * WordPress.com shows visitors saved copies of pages, so the page itself is the same for everyone.
- * Everything personal is fetched by assets/shop-mine.js with POST requests, which are never saved.
+ * Everything personal is fetched by assets/account.js with POST requests, which are never saved.
+ *
+ * assets/account.js: signing in, the account menu in the header, and adding packs bought in this browser. assets/shop-mine.js: the page.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -72,10 +74,20 @@ function pixelsloth_buyer() {
 /** Everything a buyer owns: pack => array( time bought, order ID or 0 when it came from the Discord bot ). */
 function pixelsloth_buyer_packs( $id ) {
 	$own = array();
-	foreach ( pixelsloth_bot_buyers()[ $id ] ?? array() as $key => $time ) {
-		$own[ $key ] = array( (int) $time, 0 );
+	foreach ( pixelsloth_bot_buyers()[ $id ] ?? array() as $order ) {
+		$own[ $order['pack'] ] = array( max( $order['time'], $own[ $order['pack'] ][0] ?? 0 ), 0 );
 	}
-	$orders = get_posts(
+	foreach ( pixelsloth_buyer_orders( $id ) as $order ) {
+		if ( (int) get_post_meta( $order->ID, '_ps_until', true ) ) { // 0 = turned off on the staff shop page.
+			$own[ get_post_meta( $order->ID, '_ps_pack', true ) ] = array( get_post_time( 'U', true, $order ), $order->ID );
+		}
+	}
+	return array_intersect_key( $own, pixelsloth_shop_packs() );
+}
+
+/** A buyer's website orders, oldest first. */
+function pixelsloth_buyer_orders( $id ) {
+	return get_posts(
 		array(
 			'post_type'   => 'ps_shop_order',
 			'post_status' => 'private',
@@ -85,15 +97,46 @@ function pixelsloth_buyer_packs( $id ) {
 			'meta_value'  => $id, // phpcs:ignore WordPress.DB.SlowDBQuery
 		)
 	);
-	foreach ( $orders as $order ) {
-		if ( (int) get_post_meta( $order->ID, '_ps_until', true ) ) { // 0 = turned off on the staff shop page.
-			$own[ get_post_meta( $order->ID, '_ps_pack', true ) ] = array( get_post_time( 'U', true, $order ), $order->ID );
-		}
-	}
-	return array_intersect_key( $own, pixelsloth_shop_packs() );
 }
 
-/** Buyers from the Discord bot: Discord ID => array( pack => time bought ). */
+/** Everything a buyer paid for, newest first, for the purchase history. */
+function pixelsloth_buyer_history( $id ) {
+	$packs = pixelsloth_shop_packs();
+	$list  = array();
+	foreach ( pixelsloth_bot_buyers()[ $id ] ?? array() as $order ) {
+		$list[] = array(
+			'time'   => $order['time'],
+			'name'   => $packs[ $order['pack'] ]['name'] ?? $order['name'],
+			'price'  => $order['price'],
+			'number' => $order['id'],
+			'from'   => 'Discord',
+			'note'   => '',
+		);
+	}
+	foreach ( pixelsloth_buyer_orders( $id ) as $order ) {
+		$list[] = array(
+			'time'   => (int) get_post_time( 'U', true, $order ),
+			'name'   => $packs[ get_post_meta( $order->ID, '_ps_pack', true ) ]['name'] ?? $order->post_title,
+			'price'  => get_post_meta( $order->ID, '_ps_amount', true ),
+			'number' => pixelsloth_shop_number( $order ),
+			'from'   => 'Website',
+			'note'   => ! (int) get_post_meta( $order->ID, '_ps_until', true ) ? 'Turned off' : ( 'test' === get_post_meta( $order->ID, '_ps_mode', true ) ? 'Test' : '' ),
+		);
+	}
+	usort(
+		$list,
+		function ( $a, $b ) {
+			return $b['time'] <=> $a['time'];
+		}
+	);
+	foreach ( $list as $i => $row ) {
+		$list[ $i ]['date']  = wp_date( 'j M Y', $row['time'] );
+		$list[ $i ]['price'] = (float) $row['price'] > 0 ? '$' . number_format( (float) $row['price'], 2 ) : 'Free';
+	}
+	return $list;
+}
+
+/** Buyers from the Discord bot: Discord ID => list of array( pack, name, time, price, id ). */
 function pixelsloth_bot_buyers() {
 	$saved = get_option( 'pixelsloth_bot_buyers', array() );
 	return is_array( $saved ) ? $saved : array();
@@ -128,7 +171,7 @@ function pixelsloth_buyer_answer( $buyer, $said = '' ) {
 			return $b['time'] <=> $a['time'];
 		}
 	);
-	return array( 'in' => true, 'name' => $buyer['name'], 'packs' => $list, 'said' => $said );
+	return array( 'in' => true, 'name' => $buyer['name'], 'packs' => $list, 'orders' => pixelsloth_buyer_history( $buyer['id'] ), 'said' => $said );
 }
 
 /* ---------- Requests from the page ---------- */
@@ -185,13 +228,18 @@ function pixelsloth_buyer_me() {
 }
 
 /** Sign in, step 1: send back the address of Discord's own sign-in page. */
-function pixelsloth_buyer_login() {
+function pixelsloth_buyer_login( WP_REST_Request $request ) {
 	if ( ! pixelsloth_mine_ready() ) {
 		return pixelsloth_shop_error( 'off', 'Signing in isn\'t set up yet.', 503 );
 	}
 	// Discord sends this code back. If it doesn't match the cookie, someone else started this sign-in.
 	$state = bin2hex( random_bytes( 20 ) );
 	pixelsloth_buyer_cookie( 'ps_buyer_state', $state, 10 * MINUTE_IN_SECONDS );
+	// The page to go back to afterwards. Only pages of this website: it's always added behind this site's own address.
+	$back = (string) $request['back'];
+	if ( preg_match( '#^/(?![/\\\\])[\w\-./?=&]{0,200}$#', $back ) ) {
+		set_transient( 'ps_buyer_go_' . $state, $back, 10 * MINUTE_IN_SECONDS );
+	}
 	return pixelsloth_buyer_private(
 		array(
 			'url' => 'https://discord.com/oauth2/authorize?' . http_build_query(
@@ -212,10 +260,12 @@ function pixelsloth_buyer_login() {
 
 /** Sign in, step 2: the buyer is back from Discord. Ask Discord who they are and remember them. */
 function pixelsloth_buyer_back( WP_REST_Request $request ) {
-	$go = function ( $how ) {
-		return pixelsloth_buyer_private( null, 302, array( 'Location' => $how ? add_query_arg( 'signin', $how, pixelsloth_mine_url() ) : pixelsloth_mine_url() ) );
-	};
 	$state = isset( $_COOKIE['ps_buyer_state'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['ps_buyer_state'] ) ) : '';
+	$back  = $state ? get_transient( 'ps_buyer_go_' . $state ) : '';
+	delete_transient( 'ps_buyer_go_' . $state );
+	$go = function ( $how ) use ( $back ) {
+		return pixelsloth_buyer_private( null, 302, array( 'Location' => add_query_arg( 'signin', $how, $back ? home_url( $back ) : pixelsloth_mine_url() ) ) );
+	};
 	pixelsloth_buyer_cookie( 'ps_buyer_state', '', -DAY_IN_SECONDS );
 	if ( '' === $state || ! hash_equals( $state, (string) $request['state'] ) ) {
 		return $go( 'again' );
@@ -259,7 +309,7 @@ function pixelsloth_buyer_back( WP_REST_Request $request ) {
 	$code = bin2hex( random_bytes( 32 ) );
 	set_transient( 'ps_buyer_' . hash( 'sha256', $code ), array( 'id' => $id, 'name' => $name ), PIXELSLOTH_BUYER_DAYS * DAY_IN_SECONDS );
 	pixelsloth_buyer_cookie( PIXELSLOTH_BUYER_COOKIE, $code, PIXELSLOTH_BUYER_DAYS * DAY_IN_SECONDS );
-	return $go( '' );
+	return $go( 'ok' );
 }
 
 function pixelsloth_buyer_out() {
@@ -346,18 +396,23 @@ function pixelsloth_bot_save_buyers( WP_REST_Request $request ) {
 	foreach ( $orders as $order ) {
 		$user = isset( $order['user'] ) ? (string) $order['user'] : '';
 		$key  = isset( $order['pack'] ) ? sanitize_key( (string) $order['pack'] ) : '';
-		$name = isset( $order['name'] ) ? (string) $order['name'] : $key;
+		$name = isset( $order['name'] ) ? sanitize_text_field( (string) $order['name'] ) : $key;
 		if ( ! preg_match( '/^\d{15,21}$/', $user ) ) {
 			continue;
 		}
 		if ( ! isset( $packs[ $key ] ) ) { // The bot can have its own short name for a pack.
 			$key = $names[ strtolower( $name ) ] ?? '';
 		}
-		if ( '' === $key ) {
+		if ( '' === $key ) { // Still shows in the purchase history, but there's no zip here to download.
 			$unknown[ $name ] = $name;
-			continue;
 		}
-		$list[ $user ][ $key ] = max( absint( $order['time'] ?? 0 ), $list[ $user ][ $key ] ?? 0 );
+		$list[ $user ][] = array(
+			'pack'  => $key,
+			'name'  => $name,
+			'time'  => absint( $order['time'] ?? 0 ),
+			'price' => number_format( (float) ( $order['price'] ?? 0 ), 2, '.', '' ),
+			'id'    => sanitize_text_field( (string) ( $order['id'] ?? '' ) ),
+		);
 	}
 	update_option( 'pixelsloth_bot_buyers', $list, false );
 	return pixelsloth_buyer_private( array( 'buyers' => count( $list ), 'unknown' => array_values( $unknown ) ) );
@@ -413,12 +468,48 @@ function pixelsloth_mine_refresh_page() {
 add_action(
 	'wp_enqueue_scripts',
 	function () {
+		if ( ! pixelsloth_mine_visible() ) {
+			if ( is_page( 'my-packs' ) ) {
+				pixelsloth_shop_assets();
+			}
+			return;
+		}
+		$version = wp_get_theme()->get( 'Version' );
+		$when    = array( 'strategy' => 'defer', 'in_footer' => true );
+		wp_enqueue_style( 'pixelsloth-account', get_theme_file_uri( 'assets/account.css' ), array( 'pixelsloth-style' ), $version );
+		wp_enqueue_script( 'pixelsloth-account', get_theme_file_uri( 'assets/account.js' ), array(), $version, $when );
+		wp_add_inline_script(
+			'pixelsloth-account',
+			'window.psAccountData = ' . wp_json_encode(
+				array(
+					'api'     => rest_url( 'pixelsloth/v1/buyer/' ),
+					'mine'    => pixelsloth_mine_url(),
+					'shop'    => home_url( '/shop/' ),
+					'discord' => pixelsloth_discord_invite(),
+					'staff'   => is_user_logged_in() ? '' : wp_login_url( pixelsloth_staff_url() ),
+				)
+			) . ';',
+			'before'
+		);
 		if ( is_page( 'my-packs' ) ) {
-			$version = wp_get_theme()->get( 'Version' );
 			wp_enqueue_style( 'pixelsloth-shop', get_theme_file_uri( 'assets/shop.css' ), array( 'pixelsloth-style' ), $version );
-			wp_enqueue_script( 'pixelsloth-shop-mine', get_theme_file_uri( 'assets/shop-mine.js' ), array(), $version, array( 'strategy' => 'defer', 'in_footer' => true ) );
+			wp_enqueue_script( 'pixelsloth-shop-mine', get_theme_file_uri( 'assets/shop-mine.js' ), array( 'pixelsloth-account' ), $version, $when );
 		}
 	}
+);
+
+// The account button goes at the end of the header, also when the header was saved in the Site Editor. assets/account.js fills its menu.
+add_filter(
+	'render_block_core/group',
+	function ( $html, $block ) {
+		if ( false === strpos( $block['attrs']['className'] ?? '', 'ps-header-inner' ) || ! pixelsloth_mine_visible() ) {
+			return $html;
+		}
+		$button = '<div class="ps-acct"><button type="button" class="ps-acct-btn" aria-expanded="false" aria-controls="ps-acct-menu"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="6.5" r="3.5"/><path d="M3.5 17.5c.6-3.6 3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/></g></svg><span class="ps-acct-name">Sign in</span></button><div class="ps-acct-menu" id="ps-acct-menu" hidden></div></div>';
+		return preg_replace( '#</div>\s*$#', $button . '</div>', $html, 1 );
+	},
+	10,
+	2
 );
 
 add_filter(
@@ -435,7 +526,7 @@ add_shortcode(
 			return '<div class="ps-shop-soon"><span class="ps-sloth" data-mood="wave"></span><h2>My Packs opens soon</h2><p>Lost a pack you bought? Message me on Discord and I\'ll get it back to you.</p><a class="wp-element-button" href="' . esc_url( pixelsloth_discord_invite() ) . '">Join the Discord</a></div>';
 		}
 		$note = pixelsloth_shop_settings()['mine'] ? '' : '<p class="ps-shop-note">Only you can see this page. <a href="' . esc_url( pixelsloth_shop_staff_url() ) . '#my-packs">Turn it on for everyone on your staff shop page</a></p>';
-		return $note . '<div class="ps-mine" data-api="' . esc_url( rest_url( 'pixelsloth/v1/buyer/' ) ) . '" data-shop="' . esc_url( home_url( '/shop/' ) ) . '" data-discord="' . esc_url( pixelsloth_discord_invite() ) . '" aria-live="polite"><p class="ps-mine-wait">Getting your packs...</p><noscript>This page needs JavaScript.</noscript></div>';
+		return $note . '<div class="ps-mine" aria-live="polite"><p class="ps-mine-wait">Getting your packs...</p><noscript>This page needs JavaScript.</noscript></div>';
 	}
 );
 

@@ -976,7 +976,7 @@ function pixelsloth_shop_delete_pack( $post ) {
 		return array( array( 'error', 'People have bought this pack and still need to download it. Hide it instead.' ) );
 	}
 	foreach ( pixelsloth_bot_buyers() as $own ) {
-		if ( isset( $own[ $key ] ) ) {
+		if ( in_array( $key, array_column( $own, 'pack' ), true ) ) {
 			return array( array( 'error', 'People have bought this pack on Discord and can still download it here. Hide it instead.' ) );
 		}
 	}

@@ -1,0 +1,65 @@
+/* The account button and menu in the header. Filled in by account.js. */
+.ps-acct { position: relative; flex: none; }
+.ps-acct button, .ps-acct a { font-family: inherit; }
+.ps-acct-btn { position: relative; display: flex; align-items: center; gap: 0.55rem; min-height: 46px; padding: 0 1rem; border: 1px solid var(--ps-border-hot); border-radius: 14px; background: rgba(239, 74, 86, 0.06); color: #fff; cursor: pointer; font-size: 1rem; font-weight: 600; transition: background 0.2s, border-color 0.2s; }
+.ps-acct-btn:hover, .ps-acct-btn[aria-expanded="true"] { border-color: var(--ps-red); background: rgba(239, 74, 86, 0.16); }
+.ps-acct-name { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-acct-badge { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--ps-red); color: #fff; font-size: 0.8rem; font-weight: 700; }
+.ps-acct :focus-visible { outline: 3px solid var(--ps-red-light); outline-offset: 2px; }
+.ps-acct-menu { position: absolute; z-index: 60; top: calc(100% + 12px); right: 0; box-sizing: border-box; width: min(580px, calc(100vw - 2rem)); max-height: calc(100dvh - 110px); overflow-y: auto; border: 1px solid var(--ps-border-hot); border-radius: 20px; background: #16161b; color: #fff; box-shadow: 0 30px 80px -20px #000; }
+.ps-acct-menu[hidden] { display: none; }
+.ps-acct-menu p, .ps-acct-menu h2 { margin: 0; }
+.ps-acct-menu small { display: block; color: #b9b9c2; font-size: 0.88rem; font-weight: 400; line-height: 1.4; }
+.ps-acct-menu b { font-weight: 600; }
+.ps-acct-who { display: flex; align-items: center; gap: 0.9rem; padding: 1.1rem 1.3rem; border-bottom: 1px solid var(--ps-border); }
+.ps-acct-who > div { min-width: 0; overflow-wrap: anywhere; }
+.ps-acct-face { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--ps-red); font-size: 1.2rem; font-weight: 700; }
+.ps-acct-cols { display: grid; grid-template-columns: 1fr 1.1fr; }
+.ps-acct-cols > div { min-width: 0; padding: 0.8rem; }
+.ps-acct-cols > div + div { padding: 1.1rem 1.2rem; border-left: 1px solid var(--ps-border); }
+.ps-acct-cols.is-out > div:first-child { padding: 1.1rem 1.3rem; }
+.ps-acct-cols.is-out > div > p { color: #b9b9c2; font-size: 0.88rem; line-height: 1.5; }
+.ps-acct-menu h2 { margin-bottom: 0.7rem; color: #d4d4d8; font-family: inherit; font-size: 0.98rem; font-weight: 600; line-height: 1.4; }
+.ps-acct-row { display: flex; align-items: center; gap: 0.8rem; min-height: 46px; padding: 0 0.6rem; border-radius: 12px; color: #fff; font-weight: 500; text-decoration: none; }
+.ps-acct-row:hover, .ps-acct-pack:hover { background: rgba(255, 255, 255, 0.07); }
+.ps-acct-row small { margin-left: auto; }
+.ps-acct-row small.is-hot { min-width: 24px; box-sizing: border-box; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--ps-red); color: #fff; font-weight: 700; text-align: center; }
+.ps-acct-i { display: grid; flex: none; color: var(--ps-red-light); }
+.ps-acct-pack { display: flex; align-items: center; gap: 0.8rem; margin: 0 -0.5rem; padding: 0.45rem 0.5rem; border-radius: 12px; color: #fff; line-height: 1.35; text-decoration: none; }
+.ps-acct-pack img { flex: none; width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
+.ps-acct-pack span { min-width: 0; }
+.ps-acct-pack b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-acct-pack small.is-new { color: #7cc6ff; font-weight: 600; }
+.ps-acct-cols .wp-element-button { display: inline-block; margin-top: 0.9rem; }
+.ps-acct-perk { display: flex; gap: 0.8rem; margin-top: 0.8rem; line-height: 1.35; }
+.ps-acct-perk b { display: block; }
+.ps-acct-discord { width: 100%; min-height: 50px; margin: 0.8rem 0; border: 0; border-radius: 14px; background: #5865f2; color: #fff; cursor: pointer; font-size: 1rem; font-weight: 600; }
+.ps-acct-discord:hover { background: #6b77f5; }
+.ps-acct-menu button:disabled { opacity: 0.6; }
+.ps-acct-said { padding: 0 1.3rem 1rem; color: var(--ps-red-light); }
+.ps-acct-said:empty { display: none; }
+.ps-acct-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.4rem 1.3rem; border-top: 1px solid var(--ps-border); }
+.ps-acct-foot > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #b9b9c2; cursor: pointer; font-size: 0.93rem; text-decoration: none; }
+.ps-acct-foot > a:last-child { margin-left: auto; }
+.ps-acct-foot > *:hover { color: #fff; }
+@media (max-width: 1100px) {
+	.ps-acct-btn { width: 46px; padding: 0; justify-content: center; }
+	.ps-acct-name { display: none; }
+}
+@media (max-width: 600px) {
+	.ps-header-inner > .ps-nav { order: 3; }
+	.ps-acct { position: static; margin-left: auto; }
+	.ps-acct-btn { width: 44px; min-height: 44px; }
+	.ps-acct-menu { top: calc(100% + 6px); right: 1rem; left: 1rem; width: auto; }
+	.ps-acct-cols { grid-template-columns: minmax(0, 1fr); }
+	.ps-acct-cols > div + div { border-top: 1px solid var(--ps-border); border-left: 0; }
+}
+/* Keep the account button next to Let's Talk, with the menu links centered in the space that's left. */
+@media (min-width: 601px) {
+	.ps-header-inner:has(.ps-acct) > .ps-nav { margin-inline: auto; }
+	.ps-header-inner:has(.ps-acct) { gap: 1.1rem; }
+}
+/* On tablets the header is too narrow for everything. Discord is in the account menu too. */
+@media (min-width: 601px) and (max-width: 1000px) {
+	.ps-header-inner:has(.ps-acct) > .wp-block-buttons { display: none; }
+}

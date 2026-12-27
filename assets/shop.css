@@ -272,8 +272,6 @@
 .ps-mine-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .ps-mine-top p { min-width: 0; overflow-wrap: anywhere; color: #d4d4d8; }
 .ps-mine-top b { color: #fff; }
-.ps-mine-out { flex: none; min-height: 44px; padding: 0 1rem; border: 1px solid var(--ps-border); border-radius: 12px; background: none; color: #d4d4d8; cursor: pointer; font: inherit; }
-.ps-mine-out:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 .ps-mine-packs { display: grid; gap: 1rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
 .ps-mine-pack { --a: 88, 183, 255; display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; align-items: center; gap: 1.3rem; margin: 0; padding: 1rem; border: 1px solid var(--ps-border); border-radius: 20px; background: var(--ps-surface); }
 .ps-mine-pack img { display: block; width: 150px; height: 100px; border-radius: 12px; object-fit: cover; }
@@ -284,8 +282,6 @@
 .ps-mine-do { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; max-width: 11rem; }
 .ps-mine-do .ps-pack-btn { display: grid; place-items: center; min-width: 10rem; }
 .ps-mine-help { display: inline-flex; align-items: center; min-height: 36px; color: #d4d4d8; font-size: 0.93rem; }
-.ps-mine-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; margin-top: 1.2rem; padding: 1rem 1.2rem; border: 1px solid var(--ps-border-hot); border-radius: 20px; background: var(--ps-surface); }
-.ps-mine-found .ps-mine-said { flex-basis: 100%; margin: 0; }
 .ps-mine-add { margin-top: 1.8rem; border-top: 1px solid var(--ps-border); }
 .ps-mine-add summary { display: flex; align-items: center; min-height: 56px; cursor: pointer; font-weight: 600; }
 .ps-mine-add summary::before { content: "+"; width: 1.4rem; color: var(--ps-red-light); font-size: 1.4rem; line-height: 1; }
@@ -293,10 +289,28 @@
 .ps-mine-add label { display: block; margin: 1rem 0 0.4rem; font-weight: 600; }
 .ps-mine-row { display: flex; gap: 0.7rem; max-width: 34rem; }
 .ps-mine-row .ps-field { box-sizing: border-box; flex: 1; min-width: 0; min-height: 50px; }
-.ps-buy .ps-buy-keep { display: grid; place-items: center; min-height: 48px; margin-top: 0.8rem; border: 1px solid var(--ps-border-hot); border-radius: 14px; color: #fff; font-weight: 600; text-decoration: none; }
+.ps-buy .ps-buy-keep { width: 100%; background: none; cursor: pointer; font: inherit; display: grid; place-items: center; min-height: 48px; margin-top: 0.8rem; border: 1px solid var(--ps-border-hot); border-radius: 14px; color: #fff; font-weight: 600; text-decoration: none; }
 .ps-buy .ps-buy-keep:hover { background: rgba(255, 255, 255, 0.08); }
 .ps-buy .ps-buy-small a { color: #fff; }
+.ps-buy .ps-buy-in-btn { box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; border: 0; cursor: pointer; font-family: inherit; font-size: 1rem; }
+.ps-buy .ps-buy-in-btn ~ .ps-paypal { margin-top: 0.6rem; }
+.ps-buy .ps-buy-in-btn ~ .ps-buy-small { margin-bottom: 0.4rem; }
+.ps-mine-tabs { display: flex; gap: 0.5rem; }
+.ps-mine .ps-mine-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 12px; color: #d4d4d8; font-weight: 600; text-decoration: none; }
+.ps-mine .ps-mine-tabs a:hover { background: rgba(255, 255, 255, 0.08); }
+.ps-mine .ps-mine-tabs a[aria-current] { background: var(--ps-red); color: #fff; }
+.ps-mine-none { padding: 2rem 0; color: #d4d4d8; }
+.ps-mine-history { width: 100%; margin-top: 1.2rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ps-mine-history th { padding: 0.6rem 0.8rem 0.6rem 0; border: 0; color: #b9b9c2; font-size: 0.9rem; font-weight: 600; text-align: left; }
+.ps-mine-history td { padding: 0.9rem 0.8rem 0.9rem 0; border: 0; border-top: 1px solid var(--ps-border); }
+.ps-mine-history code { font-size: 0.88rem; }
+.ps-mine-tag { margin-left: 0.6rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 0.82rem; }
 @media (max-width: 720px) {
+	.ps-mine-top { flex-wrap: wrap; }
+	.ps-mine-history thead { position: absolute; clip-path: inset(50%); }
+	.ps-mine-history tr { display: block; padding: 0.9rem 0; border-top: 1px solid var(--ps-border); }
+	.ps-mine .ps-mine-history td { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; border: 0; text-align: right; }
+	.ps-mine-history td::before { content: attr(data-label); color: #b9b9c2; }
 	.ps-mine-bar { justify-content: space-between; }
 	.ps-mine-pack { grid-template-columns: 96px minmax(0, 1fr); gap: 0.9rem 1rem; }
 	.ps-mine-pack img { width: 96px; height: 72px; }

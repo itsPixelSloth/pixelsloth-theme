@@ -435,7 +435,7 @@ add_filter(
 	'render_block',
 	function ( $content, $block ) {
 		if ( 'core/navigation-link' === $block['blockName'] && isset( $block['attrs']['className'] ) && false !== strpos( $block['attrs']['className'], 'ps-login-link' ) ) {
-			if ( is_user_logged_in() ) {
+			if ( is_user_logged_in() || pixelsloth_mine_visible() ) { // With My Packs on, the staff login is in the account menu.
 				return '';
 			}
 			$url = esc_url( wp_login_url( pixelsloth_staff_url() ) );

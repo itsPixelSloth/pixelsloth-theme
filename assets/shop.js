@@ -45,18 +45,33 @@
 		try { localStorage.setItem( 'ps-packs', JSON.stringify( all ) ); } catch ( e ) {}
 	}
 
+	var account = window.psAccount, me = { in: false }; // account.js only loads when My Packs is on.
+
+	function paypal( text ) {
+		return '<button class="wp-element-button ps-pack-btn ps-paypal" type="button">' + text + '</button><p class="ps-buy-err" role="alert"></p>';
+	}
+	var rules = '<p class="ps-buy-small">For use on your own server. Please don\'t resell or share the files.</p>';
+
 	function start() {
-		var old = mine()[ pack.key ];
+		var old = mine()[ pack.key ], own = me.in && me.packs.filter( function ( p ) { return p.key === pack.key; } )[ 0 ];
 		if ( old && old.until * 1000 < Date.now() ) { old = null; }
+		if ( own ) {
+			show( say( 'talk', 'You have this one!' ) + item +
+				( own.zip ? '<a class="wp-element-button ps-pack-btn ps-zip">Download the zip</a>' : '' ) +
+				'<p class="ps-buy-small">You bought it already, so you don\'t need to pay again. It\'s always in <a data-mine>My Packs</a>.</p>' + discord( 'Need help? Join my Discord' ) );
+			if ( own.zip ) { body.querySelector( '.ps-zip' ).href = own.zip; }
+			return;
+		}
 		show( say( 'talk', old ? 'You have this one!' : 'Great pick!' ) + item +
 			( old ? '<a class="wp-element-button ps-pack-btn ps-zip">Download the zip again</a><p class="ps-buy-small">Or buy it again:</p>' : '' ) +
-			'<button class="wp-element-button ps-pack-btn ps-paypal" type="button">Pay with PayPal or card</button>' +
-			'<p class="ps-buy-err" role="alert"></p>' +
-			'<p class="ps-buy-small">Your zip downloads right here after you pay.' + ( box.dataset.mine ? ' Bought it before? It\'s in <a data-mine>My Packs</a>.' : '' ) + '</p>' +
-			discord( 'Need help? Join my Discord' ) +
-			'<p class="ps-buy-small">For use on your own server. Please don\'t resell or share the files.</p>' );
+			( ! account ? paypal( 'Pay with PayPal or card' ) + '<p class="ps-buy-small">Your zip downloads right here after you pay.</p>' :
+				me.in ? paypal( 'Pay with PayPal or card' ) + '<p class="ps-buy-small">Signed in as <b data-me></b>. Your pack saves to <a data-mine>My Packs</a> by itself.</p>' :
+				'<button class="ps-discord ps-buy-in-btn" type="button">Sign in with Discord to buy</button><p class="ps-buy-small">Your pack saves to your account, so you can download it any time and get every update.</p>' +
+				paypal( 'Pay as a guest' ) + '<p class="ps-buy-small">Guests get a download link that works for 30 days.</p>' ) +
+			( account && ! me.in ? '' : discord( 'Need help? Join my Discord' ) ) + rules );
 		if ( old ) { body.querySelector( '.ps-zip' ).href = old.url; }
-		var pay = body.querySelector( '.ps-paypal' );
+		if ( me.in ) { body.querySelector( '[data-me]' ).textContent = me.name; }
+		var pay = body.querySelector( '.ps-paypal' ), sign = body.querySelector( '.ps-buy-in-btn' ), err = body.querySelector( '.ps-buy-err' ), label = pay.textContent;
 		pay.addEventListener( 'click', function () {
 			pay.disabled = true;
 			pay.textContent = 'Opening PayPal...';
@@ -64,21 +79,40 @@
 				location.href = r.url;
 			}, function ( e ) {
 				pay.disabled = false;
-				pay.textContent = 'Pay with PayPal or card';
-				body.querySelector( '.ps-buy-err' ).textContent = e.text;
+				pay.textContent = label;
+				err.textContent = e.text;
 			} );
 		} );
+		if ( sign ) {
+			sign.addEventListener( 'click', function () {
+				sign.disabled = true;
+				account.login( location.pathname + '?buy=' + pack.key ).catch( function ( e ) { // Comes back to this window.
+					sign.disabled = false;
+					err.textContent = e.text;
+				} );
+			} );
+		}
 	}
 
 	function done( sale ) {
 		show( say( 'wave', 'Thank you! Your pack is ready' ) + item +
 			'<a class="wp-element-button ps-pack-btn ps-zip">Download the zip</a>' +
-			( sale.mine ? '<p class="ps-buy-small">It\'s in <a data-mine>My Packs</a> too, so you can always get it again. Order number: <b data-number></b></p>' :
-				box.dataset.mine ? '<a class="ps-buy-keep" data-mine>Save it to My Packs</a><p class="ps-buy-small">Sign in with Discord, and you can download it again any time and get new versions. Without that, this link works for 30 days. Order number: <b data-number></b></p>' :
+			( sale.mine ? '<p class="ps-buy-small">It\'s saved to <a data-mine>My Packs</a>, so you can always get it again. Order number: <b data-number></b></p>' :
+				box.dataset.mine ? '<button class="ps-buy-keep" type="button">Save it to my account</button><p class="ps-buy-small">Signs you in with Discord, so you can download it any time and get every update. Without that, this link works for 30 days. Order number: <b data-number></b></p>' :
 				'<p class="ps-buy-small">Save the file somewhere safe. This link works for 30 days. Order number: <b data-number></b></p>' ) +
 			discord( 'Join my Discord for help' ) );
 		body.querySelector( '.ps-zip' ).href = sale.url;
 		body.querySelector( '[data-number]' ).textContent = sale.number;
+		var save = body.querySelector( '.ps-buy-keep' );
+		if ( save ) {
+			save.addEventListener( 'click', function () { // Back on My Packs, account.js adds the pack by itself.
+				save.disabled = true;
+				account.login( new URL( box.dataset.mine ).pathname ).catch( function ( e ) {
+					save.disabled = false;
+					save.textContent = e.text;
+				} );
+			} );
+		}
 		var bits = document.createElement( 'span' ), colors = [ '#58b7ff', '#ab74ff', '#ff5c68', '#ffbe46', '#fffaf3' ];
 		bits.className = 'ps-bits';
 		for ( var i = 0; i < 36; i++ ) {
@@ -99,6 +133,7 @@
 			pack = { key: sale.pack, name: sale.name, price: sale.price, img: button ? button.dataset.img : '' };
 			keep( sale );
 			done( sale );
+			if ( account && sale.mine ) { account.load().catch( function () {} ); } // So the account menu shows it too.
 		}, function ( e ) {
 			var again = e.code === 'ps_shop_retry';
 			body.innerHTML = say( 'idle', again ? 'Almost there' : 'That didn\'t work' ) + '<p class="ps-buy-err" role="alert"></p>' +
@@ -112,12 +147,18 @@
 		} );
 	}
 
-	document.querySelectorAll( '[data-pack]' ).forEach( function ( b ) {
-		b.addEventListener( 'click', function () {
-			pack = { key: b.dataset.pack, name: b.dataset.name, price: b.dataset.price, img: b.dataset.img };
+	function open( b ) {
+		pack = { key: b.dataset.pack, name: b.dataset.name, price: b.dataset.price, img: b.dataset.img };
+		function go() {
 			start();
-			box.showModal();
-		} );
+			if ( ! box.open ) { box.showModal(); }
+		}
+		if ( ! account ) { go(); return; }
+		account.ready.then( go, go );
+	}
+	if ( account ) { account.on( function ( now ) { me = now; } ); }
+	document.querySelectorAll( '[data-pack]' ).forEach( function ( b ) {
+		b.addEventListener( 'click', function () { open( b ); } );
 	} );
 	box.querySelector( '.ps-buy-x' ).addEventListener( 'click', function () { box.close(); } );
 	box.addEventListener( 'click', function ( e ) { if ( e.target === box ) { box.close(); } } );
@@ -128,6 +169,11 @@
 		box.showModal();
 	} else if ( back.has( 'ps_paid' ) ) { // They pressed cancel on PayPal's page.
 		history.replaceState( null, '', location.pathname );
+	} else if ( back.has( 'buy' ) ) { // Back from signing in, so carry on with the pack they picked.
+		history.replaceState( null, '', location.pathname );
+		document.querySelectorAll( 'button[data-pack]:not(:disabled)' ).forEach( function ( b ) {
+			if ( b.dataset.pack === back.get( 'buy' ) && ! box.open ) { open( b ); }
+		} );
 	}
 }() );
 

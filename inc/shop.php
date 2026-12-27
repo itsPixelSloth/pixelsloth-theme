@@ -98,7 +98,7 @@ function pixelsloth_shop_packs( $original = false ) {
 function pixelsloth_shop_assets() {
 	$version = wp_get_theme()->get( 'Version' );
 	wp_enqueue_style( 'pixelsloth-shop', get_theme_file_uri( 'assets/shop.css' ), array( 'pixelsloth-style' ), $version );
-	wp_enqueue_script( 'pixelsloth-shop', get_theme_file_uri( 'assets/shop.js' ), array(), $version, array( 'strategy' => 'defer', 'in_footer' => true ) );
+	wp_enqueue_script( 'pixelsloth-shop', get_theme_file_uri( 'assets/shop.js' ), pixelsloth_mine_visible() ? array( 'pixelsloth-account' ) : array(), $version, array( 'strategy' => 'defer', 'in_footer' => true ) );
 }
 
 /** The address of a picture in the theme. Browsers keep pictures for a year, so the version makes them fetch changed ones. */
