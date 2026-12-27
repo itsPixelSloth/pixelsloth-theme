@@ -153,7 +153,7 @@ window.psAccount = ( function () {
 			} );
 			body = [
 				el( 'div', 'ps-acct-cols is-out', '', [
-					el( 'div', '', '', [ el( 'b', '', 'Not signed in' ), into, el( 'p', '', 'No password needed. I only get your Discord name and account number.' ) ] ),
+					el( 'div', '', '', [ el( 'b', '', 'Not signed in' ), into, el( 'p', '', 'You sign in on Discord\'s own page, so I never see your password. I only get your Discord name and account number.' ) ] ),
 					el( 'div', '', '', [
 						el( 'h2', '', 'What you get' ),
 						el( 'div', 'ps-acct-perk', '', [ icon( icons.down ), el( 'span', '', '', [ el( 'b', '', 'Your packs, any time' ), el( 'small', '', 'Download anything you bought again.' ) ] ) ] ),
