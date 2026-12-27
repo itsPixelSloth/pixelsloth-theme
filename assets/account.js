@@ -163,11 +163,11 @@ window.psAccount = ( function () {
 				] )
 			];
 		}
-		if ( data.staff ) { // The staff login, as a small paw so visitors don't take it for theirs.
-			var paw = link( data.staff, 'ps-acct-paw' );
-			paw.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g fill="currentColor"><ellipse cx="3.6" cy="9.2" rx="1.8" ry="2.3"/><ellipse cx="7.6" cy="5" rx="1.9" ry="2.5"/><ellipse cx="12.4" cy="5" rx="1.9" ry="2.5"/><ellipse cx="16.4" cy="9.2" rx="1.8" ry="2.3"/><path d="M10 9.2c2.6 0 5 3.2 5 5.4 0 1.7-1.3 2.5-2.7 2.2-1.6-.4-3-.4-4.6 0C6.3 17.1 5 16.3 5 14.600c0-2.2 2.4-5.4 5-5.400z"/></g></svg>';
-			paw.setAttribute( 'aria-label', 'Login' );
-			foot.append( paw );
+		if ( data.staff ) { // The staff login, as a small shield so visitors don't take it for theirs.
+			var shield = link( data.staff, 'ps-acct-shield' );
+			shield.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M10 1.8 17 4.3v5.2c0 4.2-2.8 7.2-7 8.7-4.2-1.5-7-4.5-7-8.7V4.3z"/><path fill="currentColor" d="M10 1.8 17 4.3v5.2c0 4.2-2.8 7.2-7 8.7z"/></svg>';
+			shield.setAttribute( 'aria-label', 'Login' );
+			foot.append( shield );
 		}
 		root.classList.toggle( 'is-in', !! ( me && me.in ) );
 		button.querySelector( '.ps-acct-name' ).textContent = me && me.in ? me.name : 'Sign in';
