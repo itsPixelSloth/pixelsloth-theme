@@ -41,6 +41,7 @@
 .ps-acct-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.4rem 1.3rem; border-top: 1px solid var(--ps-border); }
 .ps-acct-foot > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #b9b9c2; cursor: pointer; font-size: 0.93rem; text-decoration: none; }
 .ps-acct-foot > a:last-child { margin-left: auto; }
+.ps-acct-foot > .ps-acct-paw { justify-content: flex-end; min-width: 44px; color: #5f5f69; }
 .ps-acct-foot > *:hover { color: #fff; }
 @media (max-width: 1100px) {
 	.ps-acct-btn { width: 46px; padding: 0; justify-content: center; }
