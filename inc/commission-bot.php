@@ -43,6 +43,51 @@ function pixelsloth_bot_check_key( WP_REST_Request $request ) {
 	return true;
 }
 
+/**
+ * Keep this answer out of the host's page cache, for answers that aren't for everyone.
+ *
+ * The page cache goes by the address alone and doesn't follow "Cache-Control: no-store", so every
+ * answer that depends on a key or a cookie has to call this.
+ */
+function pixelsloth_never_save() {
+	if ( function_exists( 'batcache_cancel' ) ) {
+		batcache_cancel();
+	}
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true ); // Other page caches look at this one.
+	}
+}
+
+/** True for the theme's own answers for the bot, buyers and calendar apps. Only the head list is for everyone. */
+function pixelsloth_private_route( WP_REST_Request $request ) {
+	$route = strtolower( $request->get_route() );
+	return 0 === strpos( $route, '/pixelsloth/v1/' ) && 0 !== strpos( $route, '/pixelsloth/v1/heads' );
+}
+
+// Runs before the key is checked, so "wrong key" answers aren't saved either (the bot could get one of those).
+add_filter(
+	'rest_pre_dispatch',
+	function ( $result, $server, $request ) {
+		if ( pixelsloth_private_route( $request ) ) {
+			pixelsloth_never_save();
+		}
+		return $result;
+	},
+	10,
+	3
+);
+add_filter(
+	'rest_post_dispatch',
+	function ( $response, $server, $request ) {
+		if ( pixelsloth_private_route( $request ) ) {
+			$response->header( 'Cache-Control', 'no-store, private' );
+		}
+		return $response;
+	},
+	10,
+	3
+);
+
 add_action(
 	'rest_api_init',
 	function () {

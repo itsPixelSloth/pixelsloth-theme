@@ -488,6 +488,7 @@ function pixelsloth_shop_discord( $key, $price, $mode, $receipt, $code = '' ) {
 /* ---------- Downloading ---------- */
 
 function pixelsloth_shop_send_zip() {
+	pixelsloth_never_save();
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the long key in the link is the check.
 	$order = get_post( absint( $_GET['order'] ?? 0 ) );
 	$key   = sanitize_text_field( wp_unslash( $_GET['key'] ?? '' ) );

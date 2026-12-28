@@ -421,6 +421,7 @@ function pixelsloth_bot_save_buyers( WP_REST_Request $request ) {
 /* ---------- Downloading ---------- */
 
 function pixelsloth_buyer_send_zip() {
+	pixelsloth_never_save();
 	nocache_headers();
 	$buyer = pixelsloth_buyer();
 	if ( ! $buyer ) {
