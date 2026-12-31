@@ -159,7 +159,8 @@ function pixelsloth_shop_details( $key, $original = false ) {
 		$more[ $field ] = $list;
 	}
 	foreach ( $pack['more'] ?? array() as $id ) {
-		$more['pictures'][] = array( "pic:$id", $pack['name'] );
+		$caption = trim( wp_strip_all_tags( (string) wp_get_attachment_caption( $id ) ) ); // From the Media Library.
+		$more['pictures'][] = array( "pic:$id", '' === $caption ? $pack['name'] : html_entity_decode( $caption, ENT_QUOTES ) );
 	}
 	return $more;
 }
