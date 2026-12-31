@@ -116,10 +116,16 @@ function pixelsloth_shop_details( $key, $original = false ) {
 			'notes'    => array( $tags_note ),
 		),
 	);
+	// Packs added on the staff shop page: the models from the pack that can be turned.
+	$turns = array(
+		'spirit_wolf_set' => array( array( 'spin:spirit-wolf', 'Wolf armor and hat from every side' ), array( 'spin:wolf-sword', 'Spirit Wolf sword' ), array( 'spin:wolf-shield', 'Spirit Wolf shield' ), array( 'spin:wolf-bow', 'Spirit Wolf bow' ), array( 'spin:wolf-backpack', 'Spirit Wolf backpack' ) ),
+		'crystal_tools'   => array( array( 'spin:ruby-sword', 'Ruby sword' ), array( 'spin:sapphire-pickaxe', 'Sapphire pickaxe' ), array( 'spin:jade-axe', 'Jade axe' ), array( 'spin:topaz-bow', 'Topaz bow' ) ),
+		'crate_pack'      => array( array( 'spin:crate-red', 'Red crate' ), array( 'spin:crate-yellow', 'Yellow crate' ), array( 'spin:crate-aqua', 'Aqua crate' ), array( 'spin:crate-purple', 'Purple crate, open' ), array( 'spin:crate-green', 'Green crate, open' ) ),
+	);
 	$pack = pixelsloth_shop_packs()[ $key ] ?? array();
 	$more = $details[ $key ] ?? array(
 		'about'    => array(),
-		'pictures' => array( array( 'art', $pack['name'] ?? '' ) ),
+		'pictures' => array_merge( array( array( 'art', $pack['name'] ?? '' ) ), $turns[ $key ] ?? array() ),
 		'lists'    => array(),
 		'use'      => array(),
 		'folders'  => array( 'items', 'pack' ),
