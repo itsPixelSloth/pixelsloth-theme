@@ -312,15 +312,33 @@ function pixelsloth_shop_product( $key ) {
 	$more  = pixelsloth_shop_details( $key );
 	$code  = array( 'code' => array() );
 
-	// Pictures: one big, the rest as small buttons under it.
+	// Pictures: one big, the rest as small buttons under it. Models that can be turned share one box, with arrows to flip between them.
 	$slides = '';
 	$thumbs = '';
+	$models = array_values( array_filter( $more['pictures'], function ( $pic ) {
+		return 0 === strpos( $pic[0], 'spin:' );
+	} ) );
+	$turned = false;
 	foreach ( $more['pictures'] as $i => $pic ) {
+		$cap = esc_html( $pic[1] );
 		if ( 'art' === $pic[0] ) {
 			$in    = pixelsloth_shop_art( $key );
 			$small = str_replace( ' data-spin', '', $in );
 		} elseif ( 0 === strpos( $pic[0], 'spin:' ) ) {
-			$in    = '<div class="ps-art ps-art--' . esc_attr( $key ) . ' ps-art--one">' . pixelsloth_shop_spin( substr( $pic[0], 5 ) ) . '<small>Drag to turn</small></div>';
+			if ( $turned ) {
+				continue;
+			}
+			$turned = true;
+			$count  = count( $models );
+			$in     = '';
+			foreach ( $models as $n => $model ) {
+				$in .= '<div class="ps-art ps-art--' . esc_attr( $key ) . ' ps-art--one" data-name="' . esc_attr( $model[1] ) . '"' . ( $n ? ' hidden' : '' ) . '>' . pixelsloth_shop_spin( substr( $model[0], 5 ) ) . '<small>Drag to turn</small></div>';
+			}
+			if ( $count > 1 ) {
+				$arrow = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="%s"/></svg>';
+				$in    = '<div class="ps-flip">' . $in . '<button type="button" class="ps-flip-btn" data-step="-1" aria-label="Previous model">' . sprintf( $arrow, 'M15 5l-7 7 7 7' ) . '</button><button type="button" class="ps-flip-btn" data-step="1" aria-label="Next model">' . sprintf( $arrow, 'M9 5l7 7-7 7' ) . '</button></div>';
+				$cap   = '<span class="ps-flip-cap" aria-live="polite"><span>' . $cap . '</span> <span>1 of ' . $count . '</span></span>';
+			}
 			$small = '<span class="ps-art ps-art--' . esc_attr( $key ) . ' ps-art--one">' . str_replace( ' data-spin', '', pixelsloth_shop_spin( substr( $pic[0], 5 ) ) ) . '</span>';
 		} elseif ( 0 === strpos( $pic[0], 'pic:' ) ) {
 			$id    = (int) substr( $pic[0], 4 );
@@ -333,8 +351,8 @@ function pixelsloth_shop_product( $key ) {
 			$in    = pixelsloth_shop_img( $pic[0], 'ps-shot', $pic[1] );
 			$small = pixelsloth_shop_img( $pic[0] );
 		}
-		$slides .= '<figure' . ( $i ? ' hidden' : '' ) . '>' . ( $i ? $in : str_replace( ' loading="lazy"', '', $in ) ) . '<figcaption>' . esc_html( $pic[1] ) . '</figcaption></figure>';
-		$thumbs .= '<button type="button" aria-label="' . esc_attr( $pic[1] ) . '" aria-pressed="' . ( $i ? 'false' : 'true' ) . '">' . $small . '</button>';
+		$slides .= '<figure' . ( $i ? ' hidden' : '' ) . '>' . ( $i ? $in : str_replace( ' loading="lazy"', '', $in ) ) . '<figcaption>' . $cap . '</figcaption></figure>';
+		$thumbs .= '<button type="button" aria-label="' . esc_attr( 0 === strpos( $pic[0], 'spin:' ) && count( $models ) > 1 ? 'Models you can turn' : $pic[1] ) . '" aria-pressed="' . ( $i ? 'false' : 'true' ) . '">' . $small . '</button>';
 	}
 
 	$updates = array_reverse( $pack['updates'] ?? array() );

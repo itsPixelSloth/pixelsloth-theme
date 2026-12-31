@@ -221,6 +221,19 @@
 		} );
 	} );
 
+	// Arrows on the box flip between the models that can be turned.
+	document.querySelectorAll( '.ps-flip' ).forEach( function ( box ) {
+		var models = box.querySelectorAll( '.ps-art--one' ), text = box.parentNode.querySelectorAll( '.ps-flip-cap > span' ), now = 0;
+		box.querySelectorAll( '.ps-flip-btn' ).forEach( function ( b ) {
+			b.addEventListener( 'click', function () {
+				now = ( now + Number( b.dataset.step ) + models.length ) % models.length;
+				models.forEach( function ( m, n ) { m.hidden = n !== now; m.querySelector( 'img' ).loading = 'eager'; } );
+				text[ 0 ].textContent = models[ now ].dataset.name;
+				text[ 1 ].textContent = ( now + 1 ) + ' of ' + models.length;
+			} );
+		} );
+	} );
+
 	// Sale pop-up. The full bubble shows once per visit, then only the sloth with a small tag. Closing it hides that sale for good.
 	var pop = document.querySelector( '.ps-pop' ), timer;
 	if ( ! pop ) { return; }

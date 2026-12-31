@@ -114,6 +114,14 @@
 .ps-art--one .ps-spin.is-hat, .ps-art--one .ps-spin.is-tail { bottom: 21%; height: 58%; }
 .ps-art--one .ps-spin { filter: drop-shadow(0 1cqw 0.8cqw rgba(0, 0, 0, 0.4)); }
 .ps-art--one small { bottom: 2.2%; padding: 0.2rem 0.8rem; border-radius: 999px; background: rgba(10, 10, 14, 0.75); color: #fff; font-size: 0.85rem; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+.ps-flip { position: relative; }
+.ps-flip .ps-art[hidden] { display: none; }
+.ps-flip-btn { position: absolute; top: 50%; translate: 0 -50%; left: 2.5%; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 14px; background: rgba(10, 10, 14, 0.78); color: #fff; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.ps-flip-btn[data-step="1"] { left: auto; right: 2.5%; }
+.ps-flip-btn:hover { border-color: rgb(var(--a)); background: #0a0a0e; }
+.ps-flip-btn:focus-visible { outline: 3px solid var(--ps-red-light); outline-offset: 3px; }
+.ps-flip-cap { display: flex; justify-content: space-between; gap: 1rem; }
+.ps-flip-cap > span + span { flex: none; color: var(--ps-muted); }
 .ps-thumbs { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 0.9rem; }
 .ps-thumbs button { width: 112px; padding: 0; overflow: hidden; border: 2px solid var(--ps-border); border-radius: 14px; background: none; cursor: pointer; opacity: 0.75; transition: opacity 0.2s; }
 .ps-thumbs button:hover, .ps-thumbs button[aria-pressed="true"] { opacity: 1; }
